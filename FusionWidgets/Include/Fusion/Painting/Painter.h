@@ -111,11 +111,11 @@ namespace Fusion
         bool PathStrokeInternal(bool closed);
         bool PathFillInternal();
 
-        using FPathArray = FStableGrowthArray<FVec2, 128>;
-        using FFloatArray = FStableGrowthArray<f32, 128>;
-        using FOpacityStack = FStableGrowthArray<f32, 32>;
-        using FTransformStack = FStableGrowthArray<FAffineTransform, 128>;
-        using FClipStack = FStableGrowthArray<int, 32>;
+        using FPathArray = TStableGrowthArray<FVec2, 128>;
+        using FFloatArray = TStableGrowthArray<f32, 128>;
+        using FOpacityStack = TStableGrowthArray<f32, 32>;
+        using FTransformStack = TStableGrowthArray<FAffineTransform, 128>;
+        using FClipStack = TStableGrowthArray<int, 32>;
 
         static constexpr u32 kArcFastTableSize = 48;
 

@@ -16,8 +16,8 @@ namespace Fusion
 		SizeT DrawCmdCount = 0;
 	};
 
-	using FUISplitRangeArray = FStableGrowthArray<FSplitRange,   64>;
-	using FUIRenderPassArray = FStableGrowthArray<FUIRenderPass, 32>;
+	using FUISplitRangeArray = TStableGrowthArray<FSplitRange,   64>;
+	using FUIRenderPassArray = TStableGrowthArray<FUIRenderPass, 32>;
 
     class FUSIONRENDERER_API FRenderSnapshot : public FIntrusiveBase
     {

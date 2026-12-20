@@ -1419,7 +1419,7 @@ TEST(FColorTest, PredefinedColors)
 
 TEST(FStableDynamicArrayTest, DefaultConstructor)
 {
-    FStableGrowthArray<int> arr;
+    TStableGrowthArray<int> arr;
     EXPECT_TRUE(arr.IsEmpty());
     EXPECT_EQ(arr.GetCount(), 0);
     EXPECT_EQ(arr.GetCapacity(), 0);
@@ -1428,7 +1428,7 @@ TEST(FStableDynamicArrayTest, DefaultConstructor)
 
 TEST(FStableDynamicArrayTest, InsertAndCount)
 {
-    FStableGrowthArray<int> arr;
+    TStableGrowthArray<int> arr;
     arr.Insert(1);
     arr.Insert(2);
     arr.Insert(3);
@@ -1441,7 +1441,7 @@ TEST(FStableDynamicArrayTest, InsertAndCount)
 
 TEST(FStableDynamicArrayTest, GrowthIncrement)
 {
-    FStableGrowthArray<int, 4> arr;
+    TStableGrowthArray<int, 4> arr;
     arr.Insert(1);
     arr.Insert(2);
     arr.Insert(3);
@@ -1456,7 +1456,7 @@ TEST(FStableDynamicArrayTest, GrowthIncrement)
 
 TEST(FStableDynamicArrayTest, FirstAndLast)
 {
-    FStableGrowthArray<int> arr;
+    TStableGrowthArray<int> arr;
     arr.Insert(10);
     arr.Insert(20);
     arr.Insert(30);
@@ -1466,7 +1466,7 @@ TEST(FStableDynamicArrayTest, FirstAndLast)
 
 TEST(FStableDynamicArrayTest, RemoveAll)
 {
-    FStableGrowthArray<int> arr;
+    TStableGrowthArray<int> arr;
     arr.Insert(1);
     arr.Insert(2);
     arr.RemoveAll();
@@ -1478,7 +1478,7 @@ TEST(FStableDynamicArrayTest, RemoveAll)
 
 TEST(FStableDynamicArrayTest, RemoveAt)
 {
-    FStableGrowthArray<int> arr;
+    TStableGrowthArray<int> arr;
     arr.Insert(1);
     arr.Insert(2);
     arr.Insert(3);
@@ -1490,7 +1490,7 @@ TEST(FStableDynamicArrayTest, RemoveAt)
 
 TEST(FStableDynamicArrayTest, RemoveAtFirst)
 {
-    FStableGrowthArray<int> arr;
+    TStableGrowthArray<int> arr;
     arr.Insert(10);
     arr.Insert(20);
     arr.Insert(30);
@@ -1502,7 +1502,7 @@ TEST(FStableDynamicArrayTest, RemoveAtFirst)
 
 TEST(FStableDynamicArrayTest, RemoveAtOutOfBounds)
 {
-    FStableGrowthArray<int> arr;
+    TStableGrowthArray<int> arr;
     arr.Insert(1);
     arr.RemoveAt(5); // should not crash, no-op
     EXPECT_EQ(arr.GetCount(), 1);
@@ -1510,7 +1510,7 @@ TEST(FStableDynamicArrayTest, RemoveAtOutOfBounds)
 
 TEST(FStableDynamicArrayTest, RemoveLast)
 {
-    FStableGrowthArray<int> arr;
+    TStableGrowthArray<int> arr;
     arr.Insert(1);
     arr.Insert(2);
     arr.Insert(3);
@@ -1521,7 +1521,7 @@ TEST(FStableDynamicArrayTest, RemoveLast)
 
 TEST(FStableDynamicArrayTest, InsertRange)
 {
-    FStableGrowthArray<int> arr;
+    TStableGrowthArray<int> arr;
     arr.Insert(3, 42);
     EXPECT_EQ(arr.GetCount(), 3);
     EXPECT_EQ(arr[0], 42);
@@ -1531,7 +1531,7 @@ TEST(FStableDynamicArrayTest, InsertRange)
 
 TEST(FStableDynamicArrayTest, InsertMultipleValues)
 {
-    FStableGrowthArray<int> arr;
+    TStableGrowthArray<int> arr;
     int values[] = { 5, 10, 15 };
     arr.InsertRange(values, 3);
     EXPECT_EQ(arr.GetCount(), 3);
@@ -1542,7 +1542,7 @@ TEST(FStableDynamicArrayTest, InsertMultipleValues)
 
 TEST(FStableDynamicArrayTest, GetByteSize)
 {
-    FStableGrowthArray<int> arr;
+    TStableGrowthArray<int> arr;
     arr.Insert(1);
     arr.Insert(2);
     EXPECT_EQ(arr.GetByteSize(), 2 * sizeof(int));
@@ -1550,12 +1550,12 @@ TEST(FStableDynamicArrayTest, GetByteSize)
 
 TEST(FStableDynamicArrayTest, CopyConstructor)
 {
-    FStableGrowthArray<int> a;
+    TStableGrowthArray<int> a;
     a.Insert(1);
     a.Insert(2);
     a.Insert(3);
 
-    FStableGrowthArray<int> b(a);
+    TStableGrowthArray<int> b(a);
     EXPECT_EQ(b.GetCount(), 3);
     EXPECT_EQ(b[0], 1);
     EXPECT_EQ(b[1], 2);
@@ -1568,11 +1568,11 @@ TEST(FStableDynamicArrayTest, CopyConstructor)
 
 TEST(FStableDynamicArrayTest, CopyAssignment)
 {
-    FStableGrowthArray<int> a;
+    TStableGrowthArray<int> a;
     a.Insert(10);
     a.Insert(20);
 
-    FStableGrowthArray<int> b;
+    TStableGrowthArray<int> b;
     b.Insert(99);
     b = a;
 
@@ -1584,11 +1584,11 @@ TEST(FStableDynamicArrayTest, CopyAssignment)
 
 TEST(FStableDynamicArrayTest, MoveConstructor)
 {
-    FStableGrowthArray<int> a;
+    TStableGrowthArray<int> a;
     a.Insert(1);
     a.Insert(2);
 
-    FStableGrowthArray<int> b(std::move(a));
+    TStableGrowthArray<int> b(std::move(a));
     EXPECT_EQ(b.GetCount(), 2);
     EXPECT_EQ(b[0], 1);
     EXPECT_TRUE(a.IsEmpty());
@@ -1597,11 +1597,11 @@ TEST(FStableDynamicArrayTest, MoveConstructor)
 
 TEST(FStableDynamicArrayTest, MoveAssignment)
 {
-    FStableGrowthArray<int> a;
+    TStableGrowthArray<int> a;
     a.Insert(1);
     a.Insert(2);
 
-    FStableGrowthArray<int> b;
+    TStableGrowthArray<int> b;
     b = std::move(a);
     EXPECT_EQ(b.GetCount(), 2);
     EXPECT_TRUE(a.IsEmpty());
@@ -1610,7 +1610,7 @@ TEST(FStableDynamicArrayTest, MoveAssignment)
 
 TEST(FStableDynamicArrayTest, SelfCopyAssignment)
 {
-    FStableGrowthArray<int> a;
+    TStableGrowthArray<int> a;
     a.Insert(1);
     a = a;
     EXPECT_EQ(a.GetCount(), 1);
@@ -1619,7 +1619,7 @@ TEST(FStableDynamicArrayTest, SelfCopyAssignment)
 
 TEST(FStableDynamicArrayTest, SelfMoveAssignment)
 {
-    FStableGrowthArray<int> a;
+    TStableGrowthArray<int> a;
     a.Insert(1);
     a = std::move(a);
     EXPECT_EQ(a.GetCount(), 1);
@@ -1627,7 +1627,7 @@ TEST(FStableDynamicArrayTest, SelfMoveAssignment)
 
 TEST(FStableDynamicArrayTest, RangeBasedFor)
 {
-    FStableGrowthArray<int> arr;
+    TStableGrowthArray<int> arr;
     arr.Insert(10);
     arr.Insert(20);
     arr.Insert(30);
@@ -1640,7 +1640,7 @@ TEST(FStableDynamicArrayTest, RangeBasedFor)
 
 TEST(FStableDynamicArrayTest, Free)
 {
-    FStableGrowthArray<int> arr;
+    TStableGrowthArray<int> arr;
     arr.Insert(1);
     arr.Insert(2);
     arr.Free();
@@ -1652,7 +1652,7 @@ TEST(FStableDynamicArrayTest, Free)
 
 TEST(FStableDynamicArrayTest, InsertAfterFree)
 {
-    FStableGrowthArray<int> arr;
+    TStableGrowthArray<int> arr;
     arr.Insert(1);
     arr.Free();
     arr.Insert(2);

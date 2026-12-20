@@ -4,27 +4,27 @@ namespace Fusion
 {
     
     template<typename T, SizeT GrowthIncrement = 128>
-    class FStableGrowthArray
+    class TStableGrowthArray
     {
         static_assert(GrowthIncrement > 0);
     public:
 
         static constexpr SizeT IncrementSize = GrowthIncrement;
 
-        FStableGrowthArray()
+        TStableGrowthArray()
         {}
 
-        ~FStableGrowthArray()
+        ~TStableGrowthArray()
         {
             Free();
         }
 
-        FStableGrowthArray(const FStableGrowthArray& copy)
+        TStableGrowthArray(const TStableGrowthArray& copy)
         {
             CopyFrom(copy);
         }
 
-        FStableGrowthArray& operator=(const FStableGrowthArray& copy)
+        TStableGrowthArray& operator=(const TStableGrowthArray& copy)
         {
             if (this == &copy)
                 return *this;
@@ -33,7 +33,7 @@ namespace Fusion
             return *this;
         }
 
-        FStableGrowthArray(FStableGrowthArray&& move) noexcept
+        TStableGrowthArray(TStableGrowthArray&& move) noexcept
         {
             data = move.data;
             count = move.count;
@@ -43,7 +43,7 @@ namespace Fusion
             move.count = move.capacity = 0;
         }
 
-        FStableGrowthArray& operator=(FStableGrowthArray&& move) noexcept
+        TStableGrowthArray& operator=(TStableGrowthArray&& move) noexcept
         {
             if (this == &move)
                 return *this;
@@ -249,7 +249,7 @@ namespace Fusion
             }
         }
 
-        void CopyFrom(const FStableGrowthArray& copy)
+        void CopyFrom(const TStableGrowthArray& copy)
         {
             Free();
 

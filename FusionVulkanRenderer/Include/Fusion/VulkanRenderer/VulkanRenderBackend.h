@@ -82,8 +82,6 @@ namespace Fusion::Vulkan
         TArray<VkSemaphore> m_ImageAcquiredSemaphores{};
 
         // Signaled by the frame's submit and waited on by vkQueuePresentKHR.
-        // Indexed by swapchain image index (not frame slot): acquiring image N again
-        // guarantees the previous present of image N no longer uses its semaphore.
         TArray<VkSemaphore> m_RenderFinishedSemaphores{};
 
         uint32_t m_CurrentImageIndex = -1;
@@ -265,8 +263,8 @@ namespace Fusion::Vulkan
 
     private:
 
-        using FArena = FStableGrowthArray<u8, kUploadArenaGrowSize>;
-        using FBufferImageCopyArray = FStableGrowthArray<VkBufferImageCopy, 128>;
+        using FArena = TStableGrowthArray<u8, kUploadArenaGrowSize>;
+        using FBufferImageCopyArray = TStableGrowthArray<VkBufferImageCopy, 128>;
 
         THashMap<FInstanceHandle, IntrusivePtr<FRenderInstance>> m_Instances;
 

@@ -135,7 +135,7 @@
 #define FUSION_STATE_PROPERTY(PropertyType, PropertyName) __FUSION_PROPERTY(PropertyType, PropertyName, );
 
 #define FUSION_PROPERTY_GET(PropertyType, PropertyName) \
-	PropertyType PropertyName()
+	PropertyType PropertyName() const
 
 #define FUSION_PROPERTY_SET(PropertyType, PropertyName) \
 	template<typename TSelf>\

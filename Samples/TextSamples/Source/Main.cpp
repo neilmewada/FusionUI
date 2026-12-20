@@ -71,6 +71,25 @@ public:
 					})
 				),
 
+				FNew(FExpanderBox)
+				.Title("Expander Box")
+				.Child(
+					FNew(FVerticalStack)
+					(
+						FNew(FLabel)
+						.Text("Header")
+						.FontSize(16),
+
+						FNew(FLabel)
+						.Text("Section Title")
+						.FontSize(12),
+
+						FNew(FLabel)
+						.Text("This is the content body.")
+						.FontSize(10)
+					)
+				),
+
 				FNew(FWidget)
 				.FillRatio(1.0f)
 			)
