@@ -182,6 +182,17 @@ namespace Fusion::Vulkan
 		}
 		m_ImageAcquiredSemaphores.Clear();
 
+		for (int i = 0; i < m_RenderFinishedSemaphores.Size(); i++)
+		{
+			VkSemaphore semaphore = m_RenderFinishedSemaphores[i];
+
+			m_RenderBackend->DeferDestruction([device, semaphore]
+			{
+				vkDestroySemaphore(device, semaphore, VULKAN_CPU_ALLOCATOR);
+			});
+		}
+		m_RenderFinishedSemaphores.Clear();
+
 		m_Images.Clear();
 
 		for (int i = 0; i < m_FrameBuffers.Size(); i++)
@@ -457,6 +468,7 @@ namespace Fusion::Vulkan
 
 		TArray<VkSemaphore> waitSemaphores;
 		TArray<VkPipelineStageFlags> waitSemaphoreStages;
+		TArray<VkSemaphore> renderFinishedSemaphores;
 
 		TArray<VkSwapchainKHR> presentSwapChains{};
 		TArray<uint32_t> presentImageIndices{};
@@ -877,6 +889,8 @@ namespace Fusion::Vulkan
 			waitSemaphores.Add(swapChain->m_ImageAcquiredSemaphores[m_FrameSlot]);
 			waitSemaphoreStages.Add(VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT);
 
+			renderFinishedSemaphores.Add(swapChain->m_RenderFinishedSemaphores[swapChain->m_CurrentImageIndex]);
+
 			presentSwapChains.Add(swapChain->m_SwapChain);
 			presentImageIndices.Add(swapChain->m_CurrentImageIndex);
 		}
@@ -1067,8 +1081,8 @@ namespace Fusion::Vulkan
 		submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
 		submitInfo.commandBufferCount = 1;
 		submitInfo.pCommandBuffers = &cmdBuffer;
-		submitInfo.signalSemaphoreCount = 1;
-		submitInfo.pSignalSemaphores = &m_RenderFinishedSemaphores[m_FrameSlot];
+		submitInfo.signalSemaphoreCount = (uint32_t)renderFinishedSemaphores.Size();
+		submitInfo.pSignalSemaphores = renderFinishedSemaphores.Data();
 		submitInfo.waitSemaphoreCount = (uint32_t)waitSemaphores.Size();
 		submitInfo.pWaitDstStageMask = waitSemaphoreStages.Data();
 		submitInfo.pWaitSemaphores = waitSemaphores.Data();
@@ -1080,8 +1094,8 @@ namespace Fusion::Vulkan
 
 		VkPresentInfoKHR presentInfo{};
 		presentInfo.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
-		presentInfo.waitSemaphoreCount = 1;
-		presentInfo.pWaitSemaphores = &m_RenderFinishedSemaphores[m_FrameSlot];
+		presentInfo.waitSemaphoreCount = (uint32_t)renderFinishedSemaphores.Size();
+		presentInfo.pWaitSemaphores = renderFinishedSemaphores.Data();
 		presentInfo.swapchainCount = (uint32_t)presentSwapChains.Size();
 		presentInfo.pSwapchains = presentSwapChains.Data();
 		presentInfo.pImageIndices = presentImageIndices.Data();
@@ -1392,24 +1406,6 @@ namespace Fusion::Vulkan
 		
 		result = vkAllocateCommandBuffers(m_Device, &commandBufferInfo, m_CommandBuffers.Data());
 		VULKAN_CHECK(result, "Failed to allocate VkCommandBuffer");
-
-
-		// - Semaphores -
-
-		VkSemaphoreCreateInfo semaphoreCI{};
-		semaphoreCI.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
-		
-		m_RenderFinishedSemaphores.Resize(kImageCount);
-
-		for (int i = 0; i < kImageCount; i++)
-		{
-			VkSemaphore semaphore = VK_NULL_HANDLE;
-
-			result = vkCreateSemaphore(m_Device, &semaphoreCI, VULKAN_CPU_ALLOCATOR, &semaphore);
-			VULKAN_CHECK(result, "Failed to create Render Finished semaphore.");
-
-			m_RenderFinishedSemaphores[i] = semaphore;
-		}
 
 
 		// - Fences -
@@ -2051,12 +2047,6 @@ namespace Fusion::Vulkan
 		}
 		m_RenderFinishedFences.Clear();
 
-		for (int i = 0; i < m_RenderFinishedSemaphores.Size(); i++)
-		{
-			vkDestroySemaphore(m_Device, m_RenderFinishedSemaphores[i], VULKAN_CPU_ALLOCATOR);
-		}
-		m_RenderFinishedSemaphores.Clear();
-
 		m_CommandBuffers.Clear();
 
 		if (m_CommandPool)
@@ -2193,6 +2183,13 @@ namespace Fusion::Vulkan
 
 			m_SwapChainsByWindowHandle[window] = swapChain;
 		}
+		else if (swapChain->m_SwapChain != VK_NULL_HANDLE)
+		{
+			// Without VK_KHR_swapchain_maintenance1 there is no way to know when a present has finished
+			// using its wait semaphore (or the swapchain), so idle the device before replacing them.
+			// Swapchain recreation is rare (resize, out-of-date), so the stall is acceptable.
+			vkDeviceWaitIdle(m_Device);
+		}
 
 		swapChain->m_Images.Clear();
 
@@ -2268,6 +2265,28 @@ namespace Fusion::Vulkan
 
 		TArray<VkImage> swapChainImages(swapChainImageCount);
 		vkGetSwapchainImagesKHR(m_Device, swapChain->m_SwapChain, &swapChainImageCount, swapChainImages.Data());
+
+		// - Render Finished (present-wait) semaphores: one per swapchain image -
+		// The device was idled above, so no present still waits on the old ones.
+
+		for (int i = 0; i < swapChain->m_RenderFinishedSemaphores.Size(); i++)
+		{
+			vkDestroySemaphore(m_Device, swapChain->m_RenderFinishedSemaphores[i], VULKAN_CPU_ALLOCATOR);
+		}
+		swapChain->m_RenderFinishedSemaphores.Clear();
+		swapChain->m_RenderFinishedSemaphores.Resize(swapChainImageCount);
+
+		for (uint32_t i = 0; i < swapChainImageCount; i++)
+		{
+			VkSemaphoreCreateInfo semaphoreCI{
+				.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO,
+				.pNext = nullptr,
+				.flags = 0
+			};
+
+			result = vkCreateSemaphore(m_Device, &semaphoreCI, VULKAN_CPU_ALLOCATOR, &swapChain->m_RenderFinishedSemaphores[i]);
+			VULKAN_CHECK(result, "Failed to create Render Finished semaphore.");
+		}
 
 		for (uint32_t i = 0; i < swapChainImageCount; i++)
 		{
@@ -2363,6 +2382,9 @@ namespace Fusion::Vulkan
 		{
 			return;
 		}
+
+		// Pending presents may still use the swapchain and its semaphores (see CreateOrUpdateSwapChain).
+		vkDeviceWaitIdle(m_Device);
 
 		swapChain = nullptr;
 		m_SwapChainsByWindowHandle.Remove(window);
