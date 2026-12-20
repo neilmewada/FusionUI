@@ -44,10 +44,10 @@ if(FUSION_USE_SDL3)
     add_subdirectory(FusionSDL3Platform)
 endif()
 
-add_subdirectory(FusionRHI)
+add_subdirectory(FusionRenderer)
 
 if(FUSION_USE_VULKAN)
-    add_subdirectory(FusionVulkanRHI)
+    add_subdirectory(FusionVulkanRenderer)
 endif()
 
 add_subdirectory(FusionWidgets)

@@ -12,8 +12,8 @@ target_link_libraries(Sandbox
         Fusion::Core
         Fusion::Platform
         Fusion::SDL3Platform
-        Fusion::RHI
-        Fusion::VulkanRHI
+        Fusion::Renderer
+        Fusion::VulkanRenderer
         Fusion::Widgets
 )
 

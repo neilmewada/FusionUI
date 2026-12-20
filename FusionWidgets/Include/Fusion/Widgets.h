@@ -7,10 +7,10 @@
 #include <Fusion/SDL3Platform.h>
 #endif
 
-#include <Fusion/RHI.h>
+#include <Fusion/Renderer.h>
 
 #if FUSION_USE_VULKAN
-#include <Fusion/VulkanRHI.h>
+#include <Fusion/VulkanRenderer.h>
 #endif
 
 #include <freetype/config/ftconfig.h>
