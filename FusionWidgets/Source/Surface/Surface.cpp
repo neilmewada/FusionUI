@@ -86,12 +86,41 @@ namespace Fusion
 
 	void FSurface::AddChildSurface(Ref<FSurface> surface)
 	{
+        Ref<FSurface> self = this;
 
+        if (surface->GetParentSurface() == self || m_ChildSurfaces.Contains(surface)) // Prevents re-adding of a child surface
+            return;
+
+        if (surface->GetParentSurface() != nullptr)
+        {
+            surface->GetParentSurface()->RemoveChildSurface(surface);
+        }
+
+        AttachSubobject(surface);
+
+        m_ChildSurfaces.Add(surface);
+        surface->m_Application = GetApplication();
+        surface->m_ParentSurface = self;
 	}
 
 	void FSurface::RemoveChildSurface(Ref<FSurface> surface)
 	{
+        if (!surface)
+            return;
 
+        Ref<FSurface> self = this;
+
+        if (surface->GetParentSurface() != self && !m_ChildSurfaces.Contains(surface))
+            return;
+
+        if (Ref<FSurface> parent = surface->GetParentSurface(); parent.Get() == this)
+        {
+            surface->m_ParentSurface = nullptr;
+        }
+
+        m_ChildSurfaces.Remove(surface); // Just in case the parent does not match. should never happen tho.
+
+        DetachSubobject(surface);
 	}
 
 	void FSurface::DispatchSurfaceUnfocusEvent()
@@ -723,6 +752,7 @@ namespace Fusion
 		if (m_RenderTarget.IsValid())
 		{
 			application->ReleaseRenderTarget(m_RenderTarget);
+            m_RenderTarget = {};
 		}
 	}
 
@@ -951,6 +981,13 @@ namespace Fusion
             return;
 
         widget->RefreshStyleRecursively();
+
+        auto children = m_ChildSurfaces;
+
+        for (Ref<FSurface> childSurface : children)
+        {
+            childSurface->RefreshStyleRecursively();
+        }
 	}
 
 	void FSurface::UpdateCursor(Ref<FWidget> hoveredWidget, FVec2 surfaceMousePos)
