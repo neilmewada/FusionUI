@@ -86,10 +86,21 @@ namespace Fusion
 
 	void FSurface::AddChildSurface(Ref<FSurface> surface)
 	{
+        if (!surface)
+            return;
+
         Ref<FSurface> self = this;
 
         if (surface->GetParentSurface() == self || m_ChildSurfaces.Contains(surface)) // Prevents re-adding of a child surface
             return;
+
+        // Adding itself or an ancestor would create a cycle, and ticking would recurse forever.
+        for (Ref<FSurface> ancestor = self; ancestor != nullptr; ancestor = ancestor->GetParentSurface())
+        {
+            FUSION_ASSERT(ancestor != surface, "Cannot add a surface as a child of itself or of its own descendant.");
+        }
+
+        FUSION_ASSERT(GetApplication().IsValid(), "Cannot add a child surface to a parent that has no Application Instance.");
 
         if (surface->GetParentSurface() != nullptr)
         {
