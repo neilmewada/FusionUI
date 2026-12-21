@@ -52,6 +52,9 @@ namespace Fusion
 
         FWidget* HitTestWidget(FVec2 pos, FWidget* widget = nullptr);
 
+        void AddChildSurface(Ref<FSurface> surface);
+        void RemoveChildSurface(Ref<FSurface> surface);
+
         // - Coordinate Transforms -
 
         //! @brief Converts a window-relative point in logical window pixels to

@@ -84,6 +84,16 @@ namespace Fusion
         return nullptr;
 	}
 
+	void FSurface::AddChildSurface(Ref<FSurface> surface)
+	{
+
+	}
+
+	void FSurface::RemoveChildSurface(Ref<FSurface> surface)
+	{
+
+	}
+
 	void FSurface::DispatchSurfaceUnfocusEvent()
 	{
 
