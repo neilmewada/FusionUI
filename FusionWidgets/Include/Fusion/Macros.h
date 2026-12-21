@@ -253,6 +253,7 @@
 
 // Declares every (Type, Name, DirtyKind) style property AND generates the ApplyStyle override.
 // Replaces individual FUSION_STYLE_PROPERTY calls + the hand-written ApplyStyle body.
+// DirtyKind can be one of these: Layout, Paint, LayoutAndPaint or PaintAndLayout
 #define FUSION_STYLE_PROPERTIES(...) \
     FUSION_MACRO_EXPAND(FUSION_FOR_EACH(__FUSION_SP_DECL, __VA_ARGS__)) \
     void ApplyStyle(FStyle& style) override \

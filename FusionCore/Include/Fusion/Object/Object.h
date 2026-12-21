@@ -171,7 +171,7 @@ namespace Fusion
 
     private:
 
-		TArray<Ref<FObject>, 4> m_Subobjects;
+		TArray<Ref<FObject>> m_Subobjects;
 
         FName m_Name;
 		WeakRef<FObject> m_Outer;

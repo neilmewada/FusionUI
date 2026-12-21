@@ -9,7 +9,11 @@ namespace Fusion
 	FPlatformCapabilities FSDL3PlatformBackend::GetCapabilities()
 	{
 		return {
-			.SupportsMultipleNativeSurface = true
+#if FUSION_PLATFORM_DESKTOP
+			.SupportsMultipleNativeSurface = true,
+#else
+			.SupportsMultipleNativeSurface = false,
+#endif
 		};
 	}
 

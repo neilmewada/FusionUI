@@ -40,7 +40,7 @@ namespace Fusion
 
 		int returnCode = 0;
 
-		// TODO: This is all sample code for now
+		// TODO: FApplication::Run() implementation is subject to change.
 
 		if (m_MainTheme)
 			m_MainApplication->SetRootTheme(m_MainTheme);

@@ -721,7 +721,7 @@ namespace Fusion
 
 		ZoneScoped;
 
-		// - Layout
+		// - Layout -
 
 		THashSet<FWidget*> pendingSet;
 		for (auto& root : m_PendingLayoutRoots)
@@ -766,15 +766,15 @@ namespace Fusion
 			root->ArrangeContent(availableSize);
 		}
 
-		// - Layer Tree Sync
+		// - Layer Tree Sync -
 
 		m_LayerTree->DoSyncIfNeeded(m_RootWidget.Get());
 
-		// - Paint
+		// - Paint -
 
 		m_LayerTree->DoPaintIfNeeded();
 
-		// - Composite
+		// - Composite -
 
 		IPtr<FRenderSnapshot> snapshot = new FRenderSnapshot();
 

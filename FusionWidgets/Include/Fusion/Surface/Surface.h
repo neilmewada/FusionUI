@@ -101,7 +101,7 @@ namespace Fusion
 
         void MarkLayerTreeDirty();
 
-        void CompositeLayer(IntrusivePtr<FRenderSnapshot> snapshot, Ref<FLayer> layer, int layerIndex);
+        static void CompositeLayer(IntrusivePtr<FRenderSnapshot> snapshot, Ref<FLayer> layer, int layerIndex);
 
         // - Style -
 
