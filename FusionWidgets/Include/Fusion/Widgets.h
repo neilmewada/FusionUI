@@ -21,7 +21,6 @@
 // Application
 #include "Application/Cursor.h"
 #include "Application/ApplicationInstance.h"
-#include "Application/Service.h"
 #include "Application/Application.h"
 
 // Event
@@ -76,6 +75,7 @@
 // Surface
 #include "Surface/Surface.h"
 #include "Surface/NativeSurface.h"
+#include "Surface/OverlaySurface.h"
 
 // Widgets
 #include "Widget/Widget.h"

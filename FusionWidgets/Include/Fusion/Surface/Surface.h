@@ -39,6 +39,8 @@ namespace Fusion
 
         Ref<FApplicationInstance> GetApplication() const { return m_Application.Lock(); }
 
+        bool HasRenderTarget() const { return m_RenderTarget.IsValid(); }
+
         virtual bool IsNativeSurface() const { return false; }
 
         //! @brief Window this surface belongs to, if any.

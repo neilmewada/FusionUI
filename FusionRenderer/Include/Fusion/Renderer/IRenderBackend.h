@@ -19,6 +19,7 @@ namespace Fusion
 	{
 		None = 0,
 		Vulkan,
+		DX12,
 		Metal,
 		Other,
 	};

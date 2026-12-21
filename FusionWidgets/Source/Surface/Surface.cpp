@@ -701,6 +701,12 @@ namespace Fusion
 
 	void FSurface::Shutdown()
 	{
+        auto children = m_ChildSurfaces;
+        for (auto childSurface : children)
+        {
+            childSurface->Shutdown();
+        }
+
 		Ref<FApplicationInstance> application = GetApplication();
 		FUSION_ASSERT(application.IsValid(), "Application Instance not found!");
 
@@ -712,7 +718,7 @@ namespace Fusion
 
 	void FSurface::TickSurface()
 	{
-		if (!m_RootWidget || m_RenderTarget.IsNull())
+		if (!m_RootWidget)
 			return;
 
 		Ref<FApplicationInstance> application = GetApplication();
@@ -774,30 +780,34 @@ namespace Fusion
 
 		m_LayerTree->DoPaintIfNeeded();
 
-		// - Composite -
+        // - Tick Children -
 
-		IPtr<FRenderSnapshot> snapshot = new FRenderSnapshot();
+        auto childSurfaces = m_ChildSurfaces;
 
-		CompositeLayer(snapshot, m_LayerTree->GetRootLayer(), 0);
-
-        if (Ref<FLayer> overlayLayer = m_LayerTree->GetOverlayLayer())
+        for (Ref<FSurface> childSurface : childSurfaces)
         {
-            if (overlayLayer->m_NeedsCompositing)
-            {
-	            CompositeLayer(snapshot, overlayLayer, (int)snapshot->vertexSplits.GetCount());
-            }
+            childSurface->TickSurface();
         }
 
-		snapshot->viewData.PixelResolution = m_PixelSize;
-		snapshot->viewData.ProjectionMatrix = FMat4::OrthographicProjection(
-			0, m_AvailableSize.x,
-			0, m_AvailableSize.y,
-			-1.0f, 1.0f
-		);
-		snapshot->viewData.ViewMatrix = FMat4::Identity();
-		snapshot->viewData.ViewProjectionMatrix = snapshot->viewData.ProjectionMatrix * snapshot->viewData.ViewMatrix;
+		// - Composite -
 
-		application->SubmitSnapshot(m_RenderTarget, snapshot);
+        if (m_RenderTarget.IsValid())
+		{
+            IPtr<FRenderSnapshot> snapshot = new FRenderSnapshot();
+
+            CompositeLayer(snapshot, m_LayerTree->GetRootLayer(), 0);
+
+            snapshot->viewData.PixelResolution = m_PixelSize;
+            snapshot->viewData.ProjectionMatrix = FMat4::OrthographicProjection(
+                0, m_AvailableSize.x,
+                0, m_AvailableSize.y,
+                -1.0f, 1.0f
+            );
+            snapshot->viewData.ViewMatrix = FMat4::Identity();
+            snapshot->viewData.ViewProjectionMatrix = snapshot->viewData.ProjectionMatrix * snapshot->viewData.ViewMatrix;
+
+			application->SubmitSnapshot(m_RenderTarget, snapshot);
+		}
 	}
 
 	void FSurface::OnSurfaceResize()

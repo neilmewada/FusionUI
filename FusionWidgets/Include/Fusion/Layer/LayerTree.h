@@ -25,14 +25,11 @@ namespace Fusion
 
         Ref<FLayer> GetRootLayer() { return m_RootLayer; }
 
-        Ref<FLayer> GetOverlayLayer() { return m_OverlayLayer; }
-
     protected:
 
         void SyncWidget(Ref<FWidget> widget, Ref<FLayer> parentLayer, THashSet<FUuid>& visited);
 
         Ref<FLayer> m_RootLayer;
-        Ref<FLayer> m_OverlayLayer;
 
         FAffineTransform m_RootLayerTransform;
 

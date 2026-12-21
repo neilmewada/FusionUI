@@ -43,7 +43,7 @@ namespace Fusion
 
 		if (!m_IsInitialized)
 		{
-			SDL_SetHint(SDL_HINT_APP_NAME, "SDL3Application");
+			SDL_SetHint(SDL_HINT_APP_NAME, "Fusion Application");
 
 			SDL_SetHint(SDL_HINT_MOUSE_FOCUS_CLICKTHROUGH, "1");
 
