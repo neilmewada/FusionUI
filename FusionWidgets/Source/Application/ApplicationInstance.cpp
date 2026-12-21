@@ -393,6 +393,8 @@ namespace Fusion
 
 		m_NativeSurfacesByWindow.Remove(window);
 		m_Surfaces.Remove(nativeSurface);
+
+		DetachSubobject(nativeSurface);
 	}
 
 	void FApplicationInstance::OnWindowResized(FWindowHandle window, u32 newWidth, u32 newHeight)

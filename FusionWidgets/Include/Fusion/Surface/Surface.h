@@ -17,6 +17,8 @@ namespace Fusion
 
     public:
 
+        ~FSurface();
+
         // - Getters -
 
         FVec2 GetAvailableSize() const { return m_AvailableSize; }
@@ -118,6 +120,9 @@ namespace Fusion
 
         // Applies m_NextFocusWidget: fires FocusChanged events and updates m_CurFocusedWidget.
         void ApplyPendingFocus();
+
+        // Drops hover, press, capture and focus, and notifies the affected widgets.
+        void ResetInputState();
 
         Ref<FLayerTree> m_LayerTree;
 

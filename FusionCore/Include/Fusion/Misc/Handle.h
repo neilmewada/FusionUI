@@ -9,7 +9,7 @@
         HandleTypeName() = default;\
         explicit HandleTypeName(THandle<__VA_ARGS__> value) : m_Value(value) {}\
         bool IsNull() const { return m_Value.IsNull(); }\
-        bool IsValid() const { return m_Value.IsNull(); }\
+        bool IsValid() const { return !m_Value.IsNull(); }\
         SizeT GetHash() const { return m_Value.GetHash(); }\
         auto Get() const { return m_Value.Get(); }\
         bool operator==(const HandleTypeName& rhs) const { return m_Value == rhs.m_Value; }\

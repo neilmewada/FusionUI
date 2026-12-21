@@ -10,6 +10,14 @@ namespace Fusion
 		
 	}
 
+	FSurface::~FSurface()
+	{
+		if (m_RenderTarget.IsValid())
+		{
+			FUSION_LOG_ERROR("Surface", "Surface [{}] was destroyed without calling Shutdown(). Its render target is leaked.", GetName());
+		}
+	}
+
 	Ref<FTheme> FSurface::GetTheme() const
 	{
         if (m_Theme)
@@ -123,6 +131,9 @@ namespace Fusion
 
         if (surface->GetParentSurface() != self && !m_ChildSurfaces.Contains(surface))
             return;
+
+        // Done while still linked, because widgets may need the surface to release text input.
+        surface->ResetInputState();
 
         if (Ref<FSurface> parent = surface->GetParentSurface(); parent.Get() == this)
         {
@@ -733,6 +744,71 @@ namespace Fusion
         m_CurFocusedWidget = nextFocus;
 	}
 
+	void FSurface::ResetInputState()
+	{
+		// State is cleared before notifying widgets, so a handler that removes or
+		// shuts down this surface again cannot recurse.
+		TArray<WeakRef<FWidget>> hoveredWidgets = m_HoveredWidgetStack;
+		Ref<FWidget> focusedWidget = m_CurFocusedWidget.Lock();
+		const bool hadCursorOverride = m_CapturedWidgetCursorOverride;
+
+		m_HoveredWidgetStack.Clear();
+		m_PressedWidgetPerButton.fill(nullptr);
+		m_CapturedWidget = nullptr;
+		m_CapturedWidgetCursorOverride = false;
+		m_CurFocusedWidget = nullptr;
+		m_NextFocusWidget = nullptr;
+
+		if (Ref<FApplicationInstance> application = GetApplication())
+		{
+			if (hadCursorOverride)
+				application->PopCursorOverride();
+
+			application->UnfocusSurface(this);
+		}
+
+		for (WeakRef<FWidget>& weakWidget : hoveredWidgets)
+		{
+			Ref<FWidget> widget = weakWidget.Lock();
+			if (!widget)
+				continue;
+
+			FMouseEvent event{};
+			event.Type = EEventType::MouseLeave;
+			event.Sender = widget;
+			event.Target = widget;
+			event.bIsInside = false;
+
+			FUSION_TRY
+			{
+				widget->OnMouseLeave(event);
+			}
+			FUSION_CATCH (const FException& e)
+			{
+				widget->SetFaulted();
+				FUSION_LOG_ERROR("Widget", "FException in {}::OnMouseLeave(): {}\n{}", widget->GetClassName(), e.what(), e.GetStackTraceString(true));
+			}
+		}
+
+		if (focusedWidget)
+		{
+			FFocusEvent event{};
+			event.Type = EEventType::FocusChanged;
+			event.bGotFocus = false;
+			event.Sender = focusedWidget;
+
+			FUSION_TRY
+			{
+				focusedWidget->OnFocusChanged(event);
+			}
+			FUSION_CATCH (const FException& e)
+			{
+				focusedWidget->SetFaulted();
+				FUSION_LOG_ERROR("Widget", "FException in {}::OnFocusChanged(): {}\n{}", focusedWidget->GetClassName(), e.what(), e.GetStackTraceString(true));
+			}
+		}
+	}
+
 	void FSurface::Initialize()
 	{
 		Ref<FApplicationInstance> application = GetApplication();
@@ -760,10 +836,30 @@ namespace Fusion
 		Ref<FApplicationInstance> application = GetApplication();
 		FUSION_ASSERT(application.IsValid(), "Application Instance not found!");
 
+		ResetInputState();
+
 		if (m_RenderTarget.IsValid())
 		{
 			application->ReleaseRenderTarget(m_RenderTarget);
             m_RenderTarget = {};
+		}
+
+		// These hold strong refs to widgets, so they would keep the old tree alive.
+		m_PendingLayoutRoots.Clear();
+		m_PendingLayoutRootIds.Clear();
+
+		if (m_RootWidget)
+		{
+			// Content held elsewhere outlives the root, and must not keep pointing at this surface.
+			m_RootWidget->SetParentSurfaceRecursive(nullptr);
+			DetachSubobject(m_RootWidget);
+			m_RootWidget = nullptr;
+		}
+
+		if (m_LayerTree)
+		{
+			DetachSubobject(m_LayerTree);
+			m_LayerTree = nullptr;
 		}
 	}
 
@@ -837,7 +933,9 @@ namespace Fusion
 
         for (Ref<FSurface> childSurface : childSurfaces)
         {
-            childSurface->TickSurface();
+            // An earlier sibling's tick may have removed this one.
+            if (childSurface->GetParentSurface().Get() == this)
+                childSurface->TickSurface();
         }
 
 		// - Composite -
@@ -868,7 +966,14 @@ namespace Fusion
 
 	void FSurface::SetOwningWidget(Ref<FWidget> widget)
 	{
-		if (!m_RootWidget || m_RootWidget->Content() == widget)
+		if (!m_RootWidget)
+		{
+			if (widget)
+				FUSION_LOG_ERROR("Surface", "SetOwningWidget() ignored on surface [{}]: call Initialize() first.", GetName());
+			return;
+		}
+
+		if (m_RootWidget->Content() == widget)
 			return;
 
 		if (!widget)
@@ -908,7 +1013,8 @@ namespace Fusion
 
 	void FSurface::MarkLayerTreeDirty()
 	{
-		m_LayerTree->MarkSyncNeeded();
+		if (m_LayerTree)
+			m_LayerTree->MarkSyncNeeded();
 	}
 
 	void FSurface::CompositeLayer(IntrusivePtr<FRenderSnapshot> snapshot, Ref<FLayer> layer, int layerIndex)
