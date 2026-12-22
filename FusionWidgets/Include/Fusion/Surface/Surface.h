@@ -110,7 +110,7 @@ namespace Fusion
 
         void MarkLayerTreeDirty();
 
-        static void CompositeLayer(IPtr<FRenderSnapshot> snapshot, Ref<FLayer> layer, int layerIndex, FMat4 surfaceTransform = FMat4::Identity());
+        static void CompositeLayer(IPtr<FRenderSnapshot> snapshot, Ref<FLayer> layer, int layerIndex, FMat4 surfaceTransform);
 
         void CompositeSurface(IPtr<FRenderSnapshot> snapshot, FMat4 surfaceTransform = FMat4::Identity());
 

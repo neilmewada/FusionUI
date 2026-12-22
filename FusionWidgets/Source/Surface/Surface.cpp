@@ -1096,9 +1096,7 @@ namespace Fusion
 
         CompositeLayer(snapshot, m_LayerTree->GetRootLayer(), snapshot->vertexSplits.GetCount(), surfaceTransform);
 
-        auto children = m_ChildSurfaces;
-
-        for (Ref<FSurface> child : children)
+        for (Ref<FSurface> child : m_ChildSurfaces)
         {
 	        if (child->HasRenderTarget())
                 continue;
