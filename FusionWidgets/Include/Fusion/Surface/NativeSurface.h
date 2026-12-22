@@ -35,6 +35,10 @@ namespace Fusion
     protected:
 
         FWindowHandle m_WindowHandle = FWindowHandle::NullValue;
+
+        WeakRef<FSurface> m_FocusedSurface;
+
+        friend class FApplicationInstance;
     };
     
 } // namespace Fusion

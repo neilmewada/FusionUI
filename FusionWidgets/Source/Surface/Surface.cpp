@@ -256,7 +256,7 @@ namespace Fusion
         }
 
         // Mouse Enter
-        for (int i = newHoverStack.Size() - 1; i >= 0; i--)
+        for (int i = (int)newHoverStack.Size() - 1; i >= 0; i--)
         {
             Ref<FWidget> widget = newHoverStack[i];
 
@@ -763,8 +763,6 @@ namespace Fusion
 		{
 			if (hadCursorOverride)
 				application->PopCursorOverride();
-
-			application->UnfocusSurface(this);
 		}
 
 		for (WeakRef<FWidget>& weakWidget : hoveredWidgets)
@@ -1099,7 +1097,7 @@ namespace Fusion
         if (!snapshot || m_LayerTree.IsNull() || m_LayerTree->GetRootLayer().IsNull())
             return;
 
-        CompositeLayer(snapshot, m_LayerTree->GetRootLayer(), snapshot->vertexSplits.GetCount(), surfaceTransform);
+        CompositeLayer(snapshot, m_LayerTree->GetRootLayer(), (int)snapshot->vertexSplits.GetCount(), surfaceTransform);
 
         for (Ref<FSurface> child : m_ChildSurfaces)
         {

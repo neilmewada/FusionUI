@@ -74,9 +74,6 @@ namespace Fusion
 
 		Ref<FNativeSurface> CreateNativeSurfaceForWindow(FWindowHandle window);
 
-		void FocusSurface(Ref<FSurface> surface);
-		void UnfocusSurface(Ref<FSurface> surface);
-
 		FInstanceHandle            GetInstanceHandle()      const { return m_InstanceHandle; }
 		FRenderBackendCapabilities GetRenderCapabilities()  const { return m_RenderCapabilities; }
 
@@ -141,9 +138,6 @@ namespace Fusion
 		TArray<Ref<FSurface>>                        m_Surfaces;
 		THashMap<FWindowHandle, Ref<FNativeSurface>> m_NativeSurfacesByWindow;
 
-		WeakRef<FSurface> m_CurFocusSurface;
-		WeakRef<FSurface> m_FocusSurface;
-
 		Ref<FTheme> m_RootTheme;
 
 		FVec2 m_WindowMousePos;
@@ -171,6 +165,14 @@ namespace Fusion
 
 		FCursor m_ActiveCursor;
 		TArray<FCursor> m_CursorOverrideStack;
+
+		// - Input Routing -
+
+		WeakRef<FNativeSurface> m_MouseWindow;
+		WeakRef<FNativeSurface> m_ActiveWindow;
+		WeakRef<FSurface> m_CaptureSurface;
+		WeakRef<FSurface> m_MouseSurface;
+		WeakRef<FSurface> m_KeyboardSurface;
 
 	private:
 

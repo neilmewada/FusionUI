@@ -150,17 +150,14 @@ namespace Fusion
 
 		// - Events -
 
-		Ref<FSurface> curFocus = m_CurFocusSurface.Lock();
-		Ref<FSurface> focus = m_FocusSurface.Lock();
+		Ref<FNativeSurface> mouseWindow = m_MouseWindow.Lock();
 
-		// Window-relative, in logical window pixels. SDL_GetGlobalMouseState()
-		// always returns (0,0) on Wayland, so it cannot drive hit testing.
-		FWindowHandle mouseWindow = focus.IsValid() ? focus->GetWindowHandle() : FWindowHandle();
+		FWindowHandle mouseWindowHandle = mouseWindow.IsValid() ? mouseWindow->GetWindowHandle() : FWindowHandle();
 
 		m_PrevWindowMousePos = m_WindowMousePos;
-		m_bMouseOverWindow = !mouseWindow.IsNull() && m_PlatformBackend->IsMouseOverWindow(mouseWindow);
+		m_bMouseOverWindow = !mouseWindowHandle.IsNull() && m_PlatformBackend->IsMouseOverWindow(mouseWindowHandle);
 		if (m_bMouseOverWindow)
-			m_WindowMousePos = m_PlatformBackend->GetMousePosition(mouseWindow);
+			m_WindowMousePos = m_PlatformBackend->GetMousePosition(mouseWindowHandle);
 		m_WheelDelta = m_PlatformBackend->GetMouseWheelDelta();
 
 		if (m_IsFirstTick)
@@ -169,21 +166,26 @@ namespace Fusion
 			m_PrevWindowMousePos = m_WindowMousePos;
 		}
 
-		// TODO: Fix Surface focus logic
-
-		if (focus != curFocus)
+		// Positions are window-relative, so a delta across two windows is meaningless.
+		Ref<FSurface> prevMouseSurface = m_MouseSurface.Lock();
+		if (!prevMouseSurface || prevMouseSurface->GetWindowHandle() != mouseWindowHandle)
 		{
-			if (curFocus) curFocus->DispatchSurfaceUnfocusEvent();
-			if (focus)    focus->DispatchSurfaceFocusEvent();
+			m_PrevWindowMousePos = m_WindowMousePos;
 		}
 
-		if (focus)
+		m_MouseSurface = mouseWindow;
+
+		// TODO: Add surface focus and unfocus events later
+
+		if (mouseWindow.IsValid())
 		{
-			focus->DispatchMouseEvents();  // surface resolves coords + runs state machine
-			focus->DispatchKeyEvents();    // routes to curFocusedWidget
+			mouseWindow->DispatchMouseEvents();
 		}
 
-		m_CurFocusSurface = m_FocusSurface;
+		if (Ref<FNativeSurface> keyboardWindow = m_ActiveWindow.Lock())
+		{
+			keyboardWindow->DispatchKeyEvents();
+		}
 
 		// - Tick Surface -
 
@@ -212,22 +214,6 @@ namespace Fusion
 		nativeSurface->Initialize();
 
 		return nativeSurface;
-	}
-
-	void FApplicationInstance::FocusSurface(Ref<FSurface> surface)
-	{
-		m_FocusSurface = surface;
-	}
-
-	void FApplicationInstance::UnfocusSurface(Ref<FSurface> surface)
-	{
-		if (Ref<FSurface> focus = m_FocusSurface.Lock())
-		{
-			if (surface == focus)
-			{
-				m_FocusSurface = nullptr;
-			}
-		}
 	}
 
 	FRenderTargetHandle FApplicationInstance::AcquireWindowRenderTarget(FWindowHandle window)
@@ -389,6 +375,16 @@ namespace Fusion
 		if (!nativeSurface)
 			return;
 
+		if (m_MouseWindow == nativeSurface)
+		{
+			m_MouseWindow = nullptr;
+		}
+
+		if (m_ActiveWindow == nativeSurface)
+		{
+			m_ActiveWindow = nullptr;
+		}
+
 		nativeSurface->Shutdown();
 
 		m_NativeSurfacesByWindow.Remove(window);
@@ -419,14 +415,19 @@ namespace Fusion
 
 	void FApplicationInstance::OnWindowKeyboardFocusChanged(FWindowHandle window, bool gotFocus)
 	{
-		if (!gotFocus)
-			return;
-
 		auto it = m_NativeSurfacesByWindow.Find(window);
 		if (it == m_NativeSurfacesByWindow.End() || it->second.IsNull())
 			return;
 
-		FocusSurface(it->second);
+		if (gotFocus)
+		{
+			m_ActiveWindow = it->second;
+		}
+		else if (m_ActiveWindow == it->second)
+		{
+			// Another window may have gained focus already, so only clear our own.
+			m_ActiveWindow = nullptr;
+		}
 	}
 
 	void FApplicationInstance::OnWindowMouseFocusChanged(FWindowHandle window, bool gotFocus)
@@ -438,7 +439,7 @@ namespace Fusion
 		if (it == m_NativeSurfacesByWindow.End() || it->second.IsNull())
 			return;
 
-		FocusSurface(it->second);
+		m_MouseWindow = it->second;
 	}
 
 	void FApplicationInstance::OnWindowDisplayChanged(FWindowHandle window, FDisplayId displayId)
