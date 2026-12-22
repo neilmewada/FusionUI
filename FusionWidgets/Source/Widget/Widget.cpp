@@ -444,6 +444,9 @@ namespace Fusion
 
 	void FWidget::SetFaulted()
 	{
+		// The parent owns this widget, so detaching may release the last other reference.
+		Ref<FWidget> self = this;
+
 		SetWidgetFlag(EWidgetFlags::Faulted, true);
 
 		if (Ref<FWidget> parent = GetParentWidget())
@@ -460,6 +463,11 @@ namespace Fusion
 	void FWidget::AttachChildWidget(Ref<FWidget> child)
 	{
 		child->DetachFromParent();
+
+		// FNew makes the creating object the owner. Move ownership to the parent widget,
+		// or the child stays alive after it is removed, until its creator is destroyed.
+		AttachSubobject(child);
+
 		child->SetParentWidget(this);
 		child->SetParentSurfaceRecursive(GetParentSurface());
 		child->UpdateBoundaryFlags();
@@ -477,6 +485,8 @@ namespace Fusion
 		child->OnDetachedFromParent(this);
 		child->SetParentSurfaceRecursive(nullptr);
 		child->SetParentWidget(nullptr);
+
+		DetachSubobject(child);
 
 		if (Ref<FSurface> surface = GetParentSurface())
 			surface->MarkLayerTreeDirty();

@@ -51,6 +51,9 @@ namespace Fusion
     {
         ZoneScoped;
 
+        // SetFaulted() below detaches this widget while it is still being measured.
+        Ref<FWidget> self = this;
+
         FVec2 contentAvailable = FVec2(
             FMath::Max(0.0f, availableSize.x - m_Padding.left - m_Padding.right),
             FMath::Max(0.0f, availableSize.y - m_Padding.top - m_Padding.bottom)

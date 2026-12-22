@@ -405,7 +405,7 @@ namespace Fusion
                     while (current)
                     {
                         downEvent.Sender = current;
-                        FWidget* parent = current->GetParentWidget().Get();
+                        Ref<FWidget> parent = current->GetParentWidget();
 
                         FUSION_TRY
                         {
@@ -456,11 +456,11 @@ namespace Fusion
                     upEvent.KeyModifiers = keyModifiers;
 
                     // Bubble up from the pressed/captured widget
-                    FWidget* current = upTarget;
+                    Ref<FWidget> current = upTarget;
                     while (current)
                     {
                         upEvent.Sender = current;
-                        FWidget* parent = current->GetParentWidget().Get();
+                        Ref<FWidget> parent = current->GetParentWidget();
 
                         FUSION_TRY
                         {
@@ -509,11 +509,11 @@ namespace Fusion
 			event.Key = key;
 			event.Modifiers = modifiers;
 
-			FWidget* current = focusedWidget.Get();
+			Ref<FWidget> current = focusedWidget;
 			while (current)
 			{
 				event.Sender = current;
-				FWidget* parent = current->GetParentWidget().Get();
+				Ref<FWidget> parent = current->GetParentWidget();
 
 				FUSION_TRY
 				{
@@ -541,11 +541,11 @@ namespace Fusion
 			event.Key = key;
 			event.Modifiers = modifiers;
 
-			FWidget* current = focusedWidget.Get();
+			Ref<FWidget> current = focusedWidget;
 			while (current)
 			{
 				event.Sender = current;
-				FWidget* parent = current->GetParentWidget().Get();
+				Ref<FWidget> parent = current->GetParentWidget();
 
 				FUSION_TRY
 				{
@@ -573,11 +573,11 @@ namespace Fusion
 			event.Type = EEventType::TextInput;
 			event.Text = MoveTemp(textInput);
 
-			FWidget* current = focusedWidget.Get();
+			Ref<FWidget> current = focusedWidget;
 			while (current)
 			{
 				event.Sender = current;
-				FWidget* parent = current->GetParentWidget().Get();
+				Ref<FWidget> parent = current->GetParentWidget();
 
 				FUSION_TRY
 				{
