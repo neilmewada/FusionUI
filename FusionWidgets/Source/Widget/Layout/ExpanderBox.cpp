@@ -213,7 +213,7 @@ namespace Fusion
 		{
             (*m_Content)
             .SubStyle("Content")
-			.ClipContent(false);
+			.ClipContent(true);
 		}
 	}
 

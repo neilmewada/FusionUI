@@ -6,29 +6,15 @@
 namespace Fusion
 {
 
-    class FUSIONWIDGETS_API FSurfaceRoot : public FSlottedWidget
+    class FUSIONWIDGETS_API FSurfaceRoot : public FCompoundWidget
     {
-        FUSION_WIDGET(FSurfaceRoot, FSlottedWidget)
+        FUSION_WIDGET(FSurfaceRoot, FCompoundWidget)
     protected:
 
         FSurfaceRoot();
 
-        void Construct() override;
-
     public:
 
-        // - Layout -
-
-        FVec2 MeasureContent(FVec2 availableSize) override;
-
-        void ArrangeContent(FVec2 finalSize) override;
-
-        // - Fusion Properties -
-
-        FUSION_SLOTS(
-            (FWidget, Content),
-			(FContainerWidget, OverlayStack)
-        );
 
     };
     

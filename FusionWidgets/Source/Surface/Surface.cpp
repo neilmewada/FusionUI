@@ -973,19 +973,19 @@ namespace Fusion
 			return;
 		}
 
-		if (m_RootWidget->Content() == widget)
+		if (m_RootWidget->Child() == widget)
 			return;
 
 		if (!widget)
 		{
-			if (Ref<FWidget> content = m_RootWidget->Content())
+			if (Ref<FWidget> content = m_RootWidget->Child())
 			{
 				m_RootWidget->DetachChild(content);
 			}
 			return;
 		}
 
-		m_RootWidget->Content(*widget);
+		m_RootWidget->Child(*widget);
 	}
 
 	void FSurface::AddPendingLayoutRoot(Ref<FWidget> layoutRoot)
