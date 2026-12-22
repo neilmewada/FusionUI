@@ -40,14 +40,14 @@ namespace Fusion
 
 		if (m_Slots[slot].IsValid())
 		{
-			DetachChildWidget(m_Slots[slot]);
+			UnlinkChild(m_Slots[slot]);
 		}
 
 		m_Slots[slot] = widget;
 
 		if (m_Slots[slot])
 		{
-			AttachChildWidget(m_Slots[slot]);
+			LinkChild(m_Slots[slot]);
 		}
 
 		return true;
@@ -90,7 +90,7 @@ namespace Fusion
 		{
 			if (m_Slots[i] == child)
 			{
-				DetachChildWidget(child);
+				UnlinkChild(child);
 				m_Slots[i] = nullptr;
 				return;
 			}

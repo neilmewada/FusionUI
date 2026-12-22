@@ -25,7 +25,7 @@ namespace Fusion
 
 		if (!child || m_Children.Contains(child)) return;
 		m_Children.Add(child);
-		AttachChildWidget(child);
+		LinkChild(child);
 	}
 
 	void FContainerWidget::RemoveChildWidget(Ref<FWidget> child)
@@ -33,7 +33,7 @@ namespace Fusion
 		int index = (int)m_Children.IndexOf(child);
 		if (index < 0) return;
 		m_Children.RemoveAt(index);
-		DetachChildWidget(child);
+		UnlinkChild(child);
 	}
 
 	void FContainerWidget::DetachChild(Ref<FWidget> child)

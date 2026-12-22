@@ -227,8 +227,8 @@ namespace Fusion
 
     protected:
 
-        void AttachChildWidget(Ref<FWidget> child);
-        void DetachChildWidget(Ref<FWidget> child);
+        void LinkChild(Ref<FWidget> child);
+        void UnlinkChild(Ref<FWidget> child);
 
         // For internal use only!
         void SetWidgetFlag(EWidgetFlags flag, bool set);
