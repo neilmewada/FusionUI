@@ -146,16 +146,16 @@
 		SignalType m_##SignalName;\
 	public:\
 		auto& SignalName() { return this->m_##SignalName; }\
-		template<typename TSelf, typename TLambda>\
-		TSelf& SignalName(this TSelf& self, const TLambda& lambda)\
+		template<typename TSelf, typename THandler>\
+		TSelf& SignalName(this TSelf& self, const THandler& handler)\
 		{\
-			self.m_##SignalName.Add(lambda);\
+			self.m_##SignalName.Add(handler);\
 			return self;\
 		}\
-		template<typename TSelf, typename TLambda>\
-		TSelf& SignalName(this TSelf& self, FSignalHandle& outHandle, const TLambda& lambda)\
+		template<typename TSelf, typename THandler>\
+		TSelf& SignalName(this TSelf& self, FSignalHandle& outHandle, const THandler& handler)\
 		{\
-			outHandle = self.m_##SignalName.Add(lambda);\
+			outHandle = self.m_##SignalName.Add(handler);\
 			return self;\
 		}
 

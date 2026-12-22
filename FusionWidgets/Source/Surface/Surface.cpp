@@ -988,6 +988,11 @@ namespace Fusion
 		m_RootWidget->Child(*widget);
 	}
 
+	void FSurface::SetOwningWidget(FWidget& widget)
+	{
+        SetOwningWidget(Ref<FWidget>(&widget));
+	}
+
 	void FSurface::AddPendingLayoutRoot(Ref<FWidget> layoutRoot)
 	{
 		if (!layoutRoot)

@@ -11,9 +11,67 @@ class SampleWindow : public FScrollBox
 	FUSION_WIDGET(SampleWindow, FScrollBox)
 public:
 
+	Ref<FOverlaySurface> overlay;
+	Ref<FOverlaySurface> secondOverlay;
+
+	FOverlaySurface* secondPtr = nullptr;
+
 	void SpawnOverlaySurface()
 	{
-		FUSION_LOG(FLogLevel::Info, "Debug", "Clicked!");
+		if (overlay.IsValid())
+			return;
+
+		overlay = NewObject<FOverlaySurface>(this, "Overlay");
+		GetParentSurface()->AddChildSurface(overlay);
+
+		overlay->Initialize();
+
+		overlay->SetPositionInParent(FVec2(100, 50));
+		overlay->SetSize(FVec2(200, 150));
+
+		overlay->SetOwningWidget(
+			FNew(FDecoratedBox)
+			.Background(FColors::White)
+			.Child(
+				FNew(FLabel)
+				.Color(FColors::Black)
+				.Text("Hello World!")
+			)
+		);
+	}
+
+	void SpawnSecondOverlay()
+	{
+		if (overlay.IsNull() || secondOverlay.IsValid())
+			return;
+
+		secondOverlay = NewObject<FOverlaySurface>(this, "SecondOverlay");
+
+		overlay->AddChildSurface(secondOverlay);
+
+		secondOverlay->Initialize();
+
+		secondOverlay->SetPositionInParent(FVec2(50, 50));
+		secondOverlay->SetSize(FVec2(50, 50));
+
+		secondOverlay->SetOwningWidget(
+			FNew(FDecoratedBox)
+			.Background(FColors::Red)
+		);
+	}
+
+	void DestroyOverlaySurface()
+	{
+		if (overlay.IsNull())
+			return;
+
+		overlay->Shutdown();
+		GetParentSurface()->RemoveChildSurface(overlay);
+		overlay = nullptr;
+
+		secondPtr = secondOverlay.Get();
+
+		secondOverlay = nullptr;
 	}
 
 	void Construct() override
@@ -45,25 +103,21 @@ public:
 					.Height(32)
 					.Style("Button/Primary")
 					.Text("Primary")
-					.OnClick([this]
-					{
-					}),
+					.OnClick(FUSION_HANDLER(this, SpawnOverlaySurface)),
 
 					FNew(FTextButton)
 					.FillRatio(1.0f)
 					.Height(32)
 					.Text("Secondary")
 					.Style("Button/Secondary")
-					.OnClick(FUSION_HANDLER(this, SpawnOverlaySurface)),
+					.OnClick(FUSION_HANDLER(this, SpawnSecondOverlay)),
 
 					FNew(FTextButton)
 					.FillRatio(1.0f)
 					.Height(32)
 					.Text("Destructive")
 					.Style("Button/Destructive")
-					.OnClick([this]
-					{
-					}),
+					.OnClick(FUSION_HANDLER(this, DestroyOverlaySurface)),
 
 					FNew(FTextInput)
 					.Style("TextInput/Base")

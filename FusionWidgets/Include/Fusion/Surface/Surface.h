@@ -100,6 +100,8 @@ namespace Fusion
 
         void SetOwningWidget(Ref<FWidget> widget);
 
+        void SetOwningWidget(FWidget& widget);
+
         // - Layout -
 
         void AddPendingLayoutRoot(Ref<FWidget> layoutRoot);

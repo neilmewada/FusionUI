@@ -1978,3 +1978,61 @@ TEST(FStringViewTest, GetHashEmptyView)
 }
 
 #pragma endregion FStringView
+
+// ----------------------------------------------------------------
+// FObject ownership
+// ----------------------------------------------------------------
+
+class FOwnershipTest : public FObject
+{
+    FUSION_CLASS(FOwnershipTest, FObject)
+public:
+    int attachCount = 0;
+    int detachCount = 0;
+
+protected:
+    void OnAttachToOuter() override { attachCount++; }
+    void OnDetachFromOuter() override { detachCount++; }
+};
+
+TEST(FObjectOwnershipTest, AttachMovesFromPreviousOuter)
+{
+    Ref<FOwnershipTest> a = NewObject<FOwnershipTest>(nullptr);
+    Ref<FOwnershipTest> b = NewObject<FOwnershipTest>(nullptr);
+    Ref<FOwnershipTest> child = NewObject<FOwnershipTest>(a.Get());
+
+    b->AttachSubobject(child);
+
+    EXPECT_EQ(a->GetSubobjectCount(), 0u);
+    EXPECT_EQ(b->GetSubobjectCount(), 1u);
+    EXPECT_TRUE(child->GetOuter().Get() == b.Get());
+    EXPECT_EQ(child->attachCount, 2);
+    EXPECT_EQ(child->detachCount, 1);
+}
+
+TEST(FObjectOwnershipTest, DetachAfterMoveFreesObject)
+{
+    Ref<FOwnershipTest> a = NewObject<FOwnershipTest>(nullptr);
+    Ref<FOwnershipTest> b = NewObject<FOwnershipTest>(nullptr);
+    Ref<FOwnershipTest> child = NewObject<FOwnershipTest>(a.Get());
+    WeakRef<FOwnershipTest> weak = child;
+
+    b->AttachSubobject(child);
+    b->DetachSubobject(child);
+    EXPECT_TRUE(child->GetOuter().Get() == nullptr);
+
+    child = nullptr;
+    EXPECT_TRUE(weak.Lock().Get() == nullptr);
+}
+
+TEST(FObjectOwnershipTest, AttachTwiceToSameOuterDoesNothing)
+{
+    Ref<FOwnershipTest> a = NewObject<FOwnershipTest>(nullptr);
+    Ref<FOwnershipTest> child = NewObject<FOwnershipTest>(a.Get());
+
+    a->AttachSubobject(child);
+
+    EXPECT_EQ(a->GetSubobjectCount(), 1u);
+    EXPECT_EQ(child->attachCount, 1);
+    EXPECT_EQ(child->detachCount, 0);
+}
