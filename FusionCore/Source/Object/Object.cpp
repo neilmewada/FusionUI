@@ -1,4 +1,5 @@
 #include "Fusion/Object/Object.h"
+#include "Fusion/Misc/Assert.h"
 
 // Copyright (c) 2026 Neil Mewada
 // SPDX-License-Identifier: MIT
@@ -17,8 +18,14 @@ namespace Fusion
 			return;
 		}
 
+		FUSION_ASSERT(subobject.Get() != this, "An object cannot own itself.");
+
 		if (m_Subobjects.Contains(subobject))
 			return;
+
+		// An object has a single owner, so attaching it here moves it from its previous outer.
+		if (Ref<FObject> oldOuter = subobject->GetOuter())
+			oldOuter->DetachSubobject(subobject);
 
 		m_Subobjects.Add(subobject);
 		subobject->m_Outer = Ref<FObject>(this);
@@ -34,16 +41,16 @@ namespace Fusion
 			return;
 		}
 
-		i64 index = m_Subobjects.IndexOf(subobject);
+		// Removed before the callbacks, because they may modify m_Subobjects.
+		if (!m_Subobjects.Remove(subobject))
+			return;
 
-		if (index != TArray<>::npos)
-		{
-			subobject->OnDetachFromOuter();
-			OnSubobjectDetached(subobject);
+		subobject->OnDetachFromOuter();
+		OnSubobjectDetached(subobject);
 
+		// A callback may have attached it to another outer already.
+		if (subobject->GetOuter().Get() == this)
 			subobject->m_Outer = nullptr;
-			m_Subobjects.RemoveAt(index);
-		}
 	}
 
 	void FObject::BeginDestroy()
