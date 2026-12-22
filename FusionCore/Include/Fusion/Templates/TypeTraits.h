@@ -256,5 +256,14 @@ namespace Fusion
 
         static constexpr bool Value = TCastedFuncTraits::Value;
     };
+
+    template<class TCastClassType, typename TRetType, class TClassType, class... TArgs>
+    struct TMemberFunctionCast<TCastClassType, TRetType(TClassType::*)(TArgs...) const>
+    {
+        using TCastedFuncTraits = TFunctionTraits<TRetType(TCastClassType::*)(TArgs...) const>;
+        using TCastedFuncSignature = TCastedFuncTraits::FuncSignature;
+
+        static constexpr bool Value = TCastedFuncTraits::Value;
+    };
     
 } // namespace Fusion

@@ -8,8 +8,23 @@
 
 #define FUSION_SIGNAL_TYPE(SignalType, ...) using SignalType = ::Fusion::FSignal<void(__VA_ARGS__)>;
 
+#define FUSION_HANDLER(Object, Method) \
+	::Fusion::Internal::FSignalHandler<::Fusion::TPtrType<decltype(Object)>::Type, \
+		::Fusion::TMemberFunctionCast<::Fusion::TPtrType<decltype(Object)>::Type, ::Fusion::TFunctionTraits<decltype(&::Fusion::TPtrType<decltype(Object)>::Type::Method)>::FuncSignature>::TCastedFuncSignature>{ \
+		Object, &::Fusion::TPtrType<decltype(Object)>::Type::Method \
+	}
+
 namespace Fusion
 {
+    namespace Internal
+    {
+        template<typename TObject, typename TMethod>
+        struct FSignalHandler
+        {
+            Ref<TObject> Target = nullptr;
+            TMethod FuncPtr = nullptr;
+        };
+    }
 
     struct FSignalHandle
     {
@@ -95,6 +110,15 @@ namespace Fusion
             FSignalHandle handle{ m_NextID++ };
             auto& binding = m_Bindings.Emplace(handle.ID, FDelegate<TReturn(TArgs...)>{});
             binding.Delegate.Bind(object, method);
+            return handle;
+        }
+
+        template<typename TObject, typename TMethod>
+        FSignalHandle Add(Internal::FSignalHandler<TObject, TMethod> handler)
+        {
+            FSignalHandle handle{ m_NextID++ };
+            auto& binding = m_Bindings.Emplace(handle.ID, FDelegate<TReturn(TArgs...)>{});
+            binding.Delegate.Bind(handler.Target, handler.FuncPtr);
             return handle;
         }
 

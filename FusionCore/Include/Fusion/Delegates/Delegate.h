@@ -69,14 +69,17 @@ namespace Fusion
             m_Target = ref;
             m_bHasTarget = true;
 
-            m_Function = [this, method](TArgs... args) -> TReturn
+            m_Function = [weakTarget = m_Target, method](TArgs... args) -> TReturn
             {
-                Ref<FObject> target = m_Target.Lock();
+                Ref<FObject> target = weakTarget.Lock();
                 FUSION_ASSERT(target.IsValid(), "Delegate called on a destroyed object!");
 
                 Ref<TObject> casted = FObject::CastTo<TObject>(target);
 
-                return (casted.Get()->*method)(std::forward<TArgs>(args)...);
+                if constexpr (std::is_invocable_v<TMethod, TObject*, TArgs...>)
+                    return (casted.Get()->*method)(std::forward<TArgs>(args)...);
+                else
+                    return (casted.Get()->*method)();
             };
         }
 
@@ -90,14 +93,17 @@ namespace Fusion
             m_Target = object;
             m_bHasTarget = true;
 
-            m_Function = [this, method](TArgs... args) -> TReturn
+            m_Function = [weakTarget = m_Target, method](TArgs... args) -> TReturn
             {
-                Ref<FObject> target = m_Target.Lock();
+                Ref<FObject> target = weakTarget.Lock();
                 FUSION_ASSERT(target.IsValid(), "Delegate called on a destroyed object!");
 
                 Ref<TObject> casted = FObject::CastTo<TObject>(target);
 
-                return (casted.Get()->*method)(std::forward<TArgs>(args)...);
+                if constexpr (std::is_invocable_v<TMethod, TObject*, TArgs...>)
+                    return (casted.Get()->*method)(std::forward<TArgs>(args)...);
+                else
+                    return (casted.Get()->*method)();
             };
         }
 
@@ -113,15 +119,18 @@ namespace Fusion
             m_Target = object;
             m_bHasTarget = true;
 
-            m_Function = [this, method](TArgs... args) -> TReturn
-                {
-                    Ref<FObject> target = m_Target.Lock();
-                    FUSION_ASSERT(target.IsValid(), "Delegate called on a destroyed object!");
+            m_Function = [weakTarget = m_Target, method](TArgs... args) -> TReturn
+            {
+                Ref<FObject> target = weakTarget.Lock();
+                FUSION_ASSERT(target.IsValid(), "Delegate called on a destroyed object!");
 
-                    Ref<TObject> casted = FObject::CastTo<TObject>(target);
+                Ref<TObject> casted = FObject::CastTo<TObject>(target);
 
+                if constexpr (std::is_invocable_v<TMethod, TObject*, TArgs...>)
                     return (casted.Get()->*method)(std::forward<TArgs>(args)...);
-                };
+                else
+                    return (casted.Get()->*method)();
+            };
         }
 
         bool IsBound() const { return static_cast<bool>(m_Function) && (!m_bHasTarget || m_Target.IsValid()); }

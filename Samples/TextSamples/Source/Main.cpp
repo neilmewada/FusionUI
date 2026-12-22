@@ -11,6 +11,11 @@ class SampleWindow : public FScrollBox
 	FUSION_WIDGET(SampleWindow, FScrollBox)
 public:
 
+	void SpawnOverlaySurface()
+	{
+		FUSION_LOG(FLogLevel::Info, "Debug", "Clicked!");
+	}
+
 	void Construct() override
 	{
 		Super::Construct();
@@ -49,9 +54,7 @@ public:
 					.Height(32)
 					.Text("Secondary")
 					.Style("Button/Secondary")
-					.OnClick([this]
-					{
-					}),
+					.OnClick(FUSION_HANDLER(this, SpawnOverlaySurface)),
 
 					FNew(FTextButton)
 					.FillRatio(1.0f)
@@ -66,7 +69,7 @@ public:
 					.Style("TextInput/Base")
 					.Placeholder("Type here...")
 					.FillRatio(1.0f)
-					.OnTextChanged([this](const FString& text)
+					.OnTextChanged([this](const FString&)
 					{
 					})
 				),
