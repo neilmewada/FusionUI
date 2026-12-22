@@ -74,6 +74,16 @@ namespace Fusion
             });
         }
 
+        static FMat4 Translation(FVec2 txy)
+        {
+            return FMat4({
+                FVec4{ 1, 0, 0, txy.x },
+                FVec4{ 0, 1, 0, txy.y },
+                FVec4{ 0, 0, 1, 0 },
+                FVec4{ 0, 0, 0, 1 },
+            });
+        }
+
         static FMat4 Scale(float sx, float sy)
         {
             return FMat4({

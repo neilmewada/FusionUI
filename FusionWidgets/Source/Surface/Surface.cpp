@@ -944,7 +944,7 @@ namespace Fusion
 		{
             IPtr<FRenderSnapshot> snapshot = new FRenderSnapshot();
 
-            CompositeLayer(snapshot, m_LayerTree->GetRootLayer(), 0);
+            CompositeSurface(snapshot);
 
             snapshot->viewData.PixelResolution = m_PixelSize;
             snapshot->viewData.ProjectionMatrix = FMat4::OrthographicProjection(
@@ -1017,7 +1017,7 @@ namespace Fusion
 			m_LayerTree->MarkSyncNeeded();
 	}
 
-	void FSurface::CompositeLayer(IntrusivePtr<FRenderSnapshot> snapshot, Ref<FLayer> layer, int layerIndex)
+	void FSurface::CompositeLayer(IPtr<FRenderSnapshot> snapshot, Ref<FLayer> layer, int layerIndex, FMat4 surfaceTransform)
 	{
 		ZoneScoped;
 
@@ -1050,7 +1050,7 @@ namespace Fusion
 		SizeT prevSplit = 0;
 
 		FMat4 layerGlobalMatrix = layer->GetGlobalTransform().ToMat4();
-		snapshot->transformMatricesPerLayer.Insert(layerGlobalMatrix);
+		snapshot->transformMatricesPerLayer.Insert(surfaceTransform * layerGlobalMatrix);
 
 		for (u32 i = 0; i < drawCmdSplitCount; i++)
 		{
@@ -1072,7 +1072,7 @@ namespace Fusion
 			}
 
 			// Child's index in the split arrays = current count before it inserts
-			CompositeLayer(snapshot, layer->GetChild(i), (int)snapshot->vertexSplits.GetCount());
+			CompositeLayer(snapshot, layer->GetChild(i), (int)snapshot->vertexSplits.GetCount(), surfaceTransform);
 		}
 
 		FUIRenderPass rp2 = {
@@ -1087,6 +1087,24 @@ namespace Fusion
 
 		// Final segment after the last split (or the whole thing if no splits)
 		snapshot->renderPassArray.Insert(rp2);
+	}
+
+	void FSurface::CompositeSurface(IPtr<FRenderSnapshot> snapshot, FMat4 surfaceTransform)
+	{
+        if (!snapshot || m_LayerTree.IsNull() || m_LayerTree->GetRootLayer().IsNull())
+            return;
+
+        CompositeLayer(snapshot, m_LayerTree->GetRootLayer(), snapshot->vertexSplits.GetCount(), surfaceTransform);
+
+        auto children = m_ChildSurfaces;
+
+        for (Ref<FSurface> child : children)
+        {
+	        if (child->HasRenderTarget())
+                continue;
+
+            child->CompositeSurface(snapshot, surfaceTransform * FMat4::Translation(child->GetPositionInParent()));
+        }
 	}
 
 	void FSurface::RefreshStyleRecursively(Ref<FWidget> widget)

@@ -64,6 +64,8 @@ namespace Fusion
         //! it unchanged; nested surfaces offset by their own origin.
         virtual FVec2 WindowToSurfacePoint(FVec2 position) = 0;
 
+        virtual FVec2 GetPositionInParent() { return {}; }
+
         // - Events -
 
         virtual void RequestTextInput() {}
@@ -108,7 +110,9 @@ namespace Fusion
 
         void MarkLayerTreeDirty();
 
-        static void CompositeLayer(IntrusivePtr<FRenderSnapshot> snapshot, Ref<FLayer> layer, int layerIndex);
+        static void CompositeLayer(IPtr<FRenderSnapshot> snapshot, Ref<FLayer> layer, int layerIndex, FMat4 surfaceTransform = FMat4::Identity());
+
+        void CompositeSurface(IPtr<FRenderSnapshot> snapshot, FMat4 surfaceTransform = FMat4::Identity());
 
         // - Style -
 
