@@ -392,7 +392,8 @@ namespace Fusion
 	{
 		if (Ref<FWidget> parent = m_ParentWidget.Lock())
 		{
-			parent->DetachChildWidget(this);
+			// Not DetachChildWidget: the parent must also drop this widget from its own child list or slot.
+			parent->DetachChild(this);
 		}
 	}
 

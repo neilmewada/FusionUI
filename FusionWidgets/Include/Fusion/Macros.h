@@ -272,7 +272,10 @@
 	    auto& Name(this auto& self, Type& widget)\
 	    {\
 			if (self.m_##Name == &widget) return self;\
-	        self.m_##Name = &widget;\
+			/* Detach before storing: the old parent may be this widget, and detaching clears every slot holding it. */\
+			Ref<Type> newWidget = &widget;\
+			newWidget->DetachFromParent();\
+	        self.m_##Name = newWidget;\
 			self.SetSlotWidget(static_cast<Self&>(self).Super::GetSlotCount() + i, self.m_##Name);\
 			thread_local const FName slotName = #Name;\
 			static_cast<Self&>(self).OnSlotSet(slotName);\
