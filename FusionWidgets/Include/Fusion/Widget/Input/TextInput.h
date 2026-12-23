@@ -74,6 +74,7 @@ namespace Fusion
         int  SelectionMax() const { return FMath::Max(m_CursorPos, m_SelectionAnchor); }
         void ClearSelection()     { m_SelectionAnchor = -1; }
 
+        void EnterEditingOnFocus(); // enters now if already focused, otherwise once focus is gained
         void EnterEditing();
         void ExitEditing();
 
@@ -87,6 +88,7 @@ namespace Fusion
         f32     m_ScrollOffset    = 0.0f;
         bool    m_CursorVisible   = false;
         bool    m_IsDragging      = false;
+        bool    m_EnterEditingOnFocus = false; // set by a click, consumed by the next focus change
         FString m_TextBeforeEdit;         // snapshot taken when editing starts; restored on cancel
 
         // Text area bounds — set by ArrangeContent, used by Paint and hit-testing.

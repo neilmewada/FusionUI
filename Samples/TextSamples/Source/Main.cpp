@@ -71,9 +71,15 @@ public:
 			FNew(FDecoratedBox)
 			.Background(FColors::Cyan)
 			.Child(
-				FNew(FTextInput)
-				.Placeholder("Type...")
-				.Style("TextInput/Base")
+				FNew(FVerticalStack)
+				(
+					FNew(FTextInput)
+					.Placeholder("Type...")
+					.Style("TextInput/Base"),
+
+					FNew(FWidget)
+					.FillRatio(1.0f)
+				)
 			)
 		);
 	}

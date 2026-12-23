@@ -485,7 +485,7 @@ namespace Fusion
             m_CursorPos       = CpCount(m_Text);
             m_IsDragging      = false;
 
-            EnterEditing();
+            EnterEditingOnFocus();
             ResetBlink();
             MarkPaintDirty();
             return FEventReply::Handled().FocusSelf();
@@ -529,7 +529,7 @@ namespace Fusion
 
             m_IsDragging = false;
 
-            EnterEditing();
+            EnterEditingOnFocus();
             ResetBlink();
             MarkPaintDirty();
             return FEventReply::Handled().FocusSelf();
@@ -540,7 +540,7 @@ namespace Fusion
         m_SelectionAnchor = m_CursorPos;
         m_IsDragging      = true;
 
-        EnterEditing();
+        EnterEditingOnFocus();
         ResetBlink();
         MarkPaintDirty();
         return FEventReply::Handled().FocusSelf().CaptureMouse();
@@ -836,6 +836,16 @@ namespace Fusion
         return FEventReply::Handled();
     }
 
+    void FTextInput::EnterEditingOnFocus()
+    {
+        // The previously focused input turns off the window's text input when it loses focus,
+        // so we must not turn it on until we have gained focus.
+        if (TestStyleState(EStyleState::Focused))
+            EnterEditing();
+        else
+            m_EnterEditingOnFocus = true;
+    }
+
     void FTextInput::EnterEditing()
     {
         ZoneScoped;
@@ -898,6 +908,9 @@ namespace Fusion
         SetStyleStateFlag(EStyleState::Focused,      event.GotFocus());
         SetStyleStateFlag(EStyleState::FocusVisible, event.GotFocus() && event.bFromKeyboard);
 
+        const bool enterEditing = m_EnterEditingOnFocus;
+        m_EnterEditingOnFocus = false;
+
         if (!event.GotFocus())
         {
             bool wasEditing = TestStyleState(EStyleState::Editing);
@@ -908,6 +921,8 @@ namespace Fusion
         }
         else
         {
+            if (enterEditing)
+                EnterEditing();
             MarkPaintDirty();
         }
     }
