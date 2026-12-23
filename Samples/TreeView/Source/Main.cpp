@@ -654,10 +654,10 @@ int main(int argc, char* argv[])
 	app.CreateMainWindow<SampleWindow>();
 
     app.SetDefaultWindowConfig({
-        .maximised = false,
-        .fullscreen = false,
-        .resizable = true,
-        .hidden = false,
+        .Maximised = false,
+        .Fullscreen = false,
+        .Resizable = true,
+        .Hidden = false,
         .titleBarStyle = ETitleBarStyle::Default,
         .openCentered = true,
         .windowFlags = EPlatformWindowFlags::DestroyOnClose

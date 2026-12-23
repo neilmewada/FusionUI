@@ -33,22 +33,24 @@ namespace Fusion
         ToolTip = FUSION_BIT(0),
         PopupMenu = FUSION_BIT(1),
         Utility = FUSION_BIT(2),
-        DestroyOnClose = FUSION_BIT(3),
+        Modal = FUSION_BIT(3),
+        DestroyOnClose = FUSION_BIT(4),
     };
     FUSION_ENUM_CLASS_FLAGS(EPlatformWindowFlags);
 
     struct FPlatformWindowInfo
     {
-        bool maximised = false;
-        bool fullscreen = false;
-        bool resizable = true;
-        bool hidden = false;
-        ETitleBarStyle titleBarStyle = ETitleBarStyle::Default;
+        bool Maximised = false;
+        bool Fullscreen = false;
+        bool Resizable = true;
+        bool Hidden = false;
+        ETitleBarStyle TitleBarStyle = ETitleBarStyle::Default;
 
-		FDisplayId displayId = FDisplayId::NullValue;
-        bool openCentered = true;
-        FVec2i openPos = FVec2i();
-        EPlatformWindowFlags windowFlags = EPlatformWindowFlags::DestroyOnClose;
+		FDisplayId DisplayId = FDisplayId::NullValue;
+        bool OpenCentered = true;
+        FVec2i OpenPos = FVec2i();
+        EPlatformWindowFlags WindowFlags = EPlatformWindowFlags::DestroyOnClose;
+        FWindowHandle ParentWindow = FWindowHandle::NullValue;
     };
 
     struct FPlatformCapabilities

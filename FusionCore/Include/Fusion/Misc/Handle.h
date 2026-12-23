@@ -39,27 +39,27 @@ namespace Fusion
 
         }
 
-        inline operator T() const
+        operator T() const
         {
             return value;
         }
 
-        inline bool IsNull() const
+        bool IsNull() const
         {
             return value == NullValue;
         }
 
-        inline bool IsValid() const
+        bool IsValid() const
         {
             return !IsNull();
         }
 
-        inline T Get() const
+        T Get() const
         {
             return value;
         }
 
-        inline void Reset()
+        void Reset()
         {
             value = NullValue;
         }

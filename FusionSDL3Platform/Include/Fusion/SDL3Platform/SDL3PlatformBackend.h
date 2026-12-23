@@ -96,6 +96,8 @@ namespace Fusion
 
         // - Windowing -
 
+        FSDL3PlatformWindow* GetWindow(FWindowHandle windowHandle);
+
         FWindowHandle CreateWindow(FInstanceHandle instance, const FString& title, u32 width, u32 height, const FPlatformWindowInfo& info) override;
 
 		void DestroyWindow(FWindowHandle window) override;
@@ -162,7 +164,6 @@ namespace Fusion
         TArray<u64> m_FocusLostWindows{};
 
         THashMap<EKeyCode, bool> m_KeyStates{};
-        //HashMap<FKeyCode, Internal::KeyStateDelayed> keyStatesDelayed{};
         THashMap<EMouseButton, int> m_MouseButtonStates{};
 
         // Per-Tick changes

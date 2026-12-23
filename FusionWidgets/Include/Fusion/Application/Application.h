@@ -48,13 +48,13 @@ namespace Fusion
         FVec2i m_InitialWindowSize = FVec2i(1200, 900);
 
         FPlatformWindowInfo m_DefaultWindowConfig = {
-            .maximised = false,
-            .fullscreen = false,
-            .resizable = true,
-            .hidden = false,
-            .titleBarStyle = ETitleBarStyle::Default,
-            .openCentered = true,
-            .windowFlags = EPlatformWindowFlags::DestroyOnClose
+            .Maximised = false,
+            .Fullscreen = false,
+            .Resizable = true,
+            .Hidden = false,
+            .TitleBarStyle = ETitleBarStyle::Default,
+            .OpenCentered = true,
+            .WindowFlags = EPlatformWindowFlags::DestroyOnClose
         };
 
 		Ref<FApplicationInstance> m_MainApplication;

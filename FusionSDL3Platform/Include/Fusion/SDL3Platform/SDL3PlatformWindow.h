@@ -10,13 +10,15 @@ namespace Fusion
     {
     public:
 
-        FSDL3PlatformWindow(const FString& title, u32 width, u32 height, const FPlatformWindowInfo& info);
+        FSDL3PlatformWindow(const FString& title, u32 width, u32 height, const FPlatformWindowInfo& info, FSDL3PlatformWindow* parentWindow = nullptr);
 
 		~FSDL3PlatformWindow();
 
-		bool IsValid() const { return windowHandle.IsValid(); }
+		bool IsValid() const { return m_WindowHandle.IsValid(); }
 
-		FWindowHandle GetWindowHandle() const { return windowHandle; }
+		FWindowHandle GetWindowHandle() const { return m_WindowHandle; }
+
+		FWindowHandle GetParentWindowHandle() const { return m_ParentWindowHandle; }
 
 		FVec2i GetSizeInPixels();
 		FVec2i GetSize();
@@ -25,19 +27,20 @@ namespace Fusion
 
 		f32 GetDpiScale();
 
-		EPlatformWindowFlags GetInitialFlags() const { return initialFlags; }
+		EPlatformWindowFlags GetInitialFlags() const { return m_InitialFlags; }
 
-		SDL_Window* GetSdlHandle() const { return sdlWindow; }
+		SDL_Window* GetSdlHandle() const { return m_SdlWindow; }
 
-	    ETitleBarStyle GetWindowTitleBarStyle() const { return titleBarStyle; }
+	    ETitleBarStyle GetWindowTitleBarStyle() const { return m_TitleBarStyle; }
 
     private:
 
-		FWindowHandle windowHandle = FWindowHandle::NullValue;
-		SDL_Window* sdlWindow = nullptr;
+		FWindowHandle m_WindowHandle = FWindowHandle::NullValue;
+		FWindowHandle m_ParentWindowHandle = FWindowHandle::NullValue;
+		SDL_Window* m_SdlWindow = nullptr;
 
-		EPlatformWindowFlags initialFlags = EPlatformWindowFlags::None;
-	    ETitleBarStyle titleBarStyle = ETitleBarStyle::Default;
+		EPlatformWindowFlags m_InitialFlags = EPlatformWindowFlags::None;
+	    ETitleBarStyle m_TitleBarStyle = ETitleBarStyle::Default;
     };
 
 } // namespace Fusion

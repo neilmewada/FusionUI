@@ -382,9 +382,27 @@ namespace Fusion
 		return m_InputState.modifierStates;
 	}
 
-    FWindowHandle FSDL3PlatformBackend::CreateWindow(FInstanceHandle instance, const FString& title, u32 width, u32 height, const FPlatformWindowInfo& info)
+	FSDL3PlatformWindow* FSDL3PlatformBackend::GetWindow(FWindowHandle windowHandle)
 	{
-		FSDL3PlatformWindow* newWindow = new FSDL3PlatformWindow(title, width, height, info);
+		auto it = m_WindowsByHandle.Find(windowHandle);
+		
+		if (it != m_WindowsByHandle.end())
+		{
+			return it->second;
+		}
+
+		return nullptr;
+	}
+
+	FWindowHandle FSDL3PlatformBackend::CreateWindow(FInstanceHandle instance, const FString& title, u32 width, u32 height, const FPlatformWindowInfo& info)
+	{
+		FSDL3PlatformWindow* parentWindow = nullptr;
+		if (info.ParentWindow.IsValid())
+		{
+			parentWindow = GetWindow(info.ParentWindow);
+		}
+
+		FSDL3PlatformWindow* newWindow = new FSDL3PlatformWindow(title, width, height, info, parentWindow);
 		
 		if (newWindow->IsValid())
 		{
@@ -491,7 +509,14 @@ namespace Fusion
 			return {};
 		}
 
-		return sdlWindow->GetPosition();
+		FVec2i parentPosition = {};
+
+		if (FWindowHandle parentWindow = sdlWindow->GetParentWindowHandle(); parentWindow.IsValid())
+		{
+			parentPosition = GetWindowPosition(parentWindow);
+		}
+
+		return parentPosition + sdlWindow->GetPosition();
 	}
 
 	f32 FSDL3PlatformBackend::GetDpiScaleForWindow(FWindowHandle window)

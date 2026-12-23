@@ -14,8 +14,9 @@ add_fusion_target(FusionWidgets STATIC
             Fusion::Core
             Fusion::Platform
             Fusion::Renderer
+            Freetype::Freetype
+        PRIVATE
             $<$<BOOL:${FUSION_USE_SDL3}>:Fusion::SDL3Platform>
             $<$<BOOL:${FUSION_USE_VULKAN}>:Fusion::VulkanRenderer>
-            Freetype::Freetype
 )
 
