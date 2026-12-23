@@ -57,18 +57,19 @@ namespace Fusion
 		if (FEnumHasFlag(info.WindowFlags, EPlatformWindowFlags::Utility))
 			flags |= SDL_WINDOW_UTILITY;
 
+		const bool isPopup = FEnumHasFlag(info.WindowFlags, EPlatformWindowFlags::ToolTip) || 
+			FEnumHasFlag(info.WindowFlags, EPlatformWindowFlags::PopupMenu) ||
+			FEnumHasFlag(info.WindowFlags, EPlatformWindowFlags::Modal);
+
 		int x = SDL_WINDOWPOS_CENTERED;
 		int y = SDL_WINDOWPOS_CENTERED;
 
-		if (!info.OpenCentered)
+		// Popup positions are relative to the parent window, so centering on the screen does not apply.
+		if (isPopup || !info.OpenCentered)
 		{
 			x = info.OpenPos.x;
 			y = info.OpenPos.y;
 		}
-
-		const bool isPopup = FEnumHasFlag(info.WindowFlags, EPlatformWindowFlags::ToolTip) || 
-			FEnumHasFlag(info.WindowFlags, EPlatformWindowFlags::PopupMenu) ||
-			FEnumHasFlag(info.WindowFlags, EPlatformWindowFlags::Modal);
 
 		if (isPopup)
 		{

@@ -30,12 +30,12 @@ namespace Fusion
                                | NSWindowStyleMaskClosable
                                | NSWindowStyleMaskMiniaturizable;
 
-            if (info.resizable)
+            if (info.Resizable)
                 nswindow.styleMask |= NSWindowStyleMaskResizable;
             else
                 nswindow.styleMask &= ~NSWindowStyleMaskResizable;
 
-            switch (info.titleBarStyle)
+            switch (info.TitleBarStyle)
             {
             case ETitleBarStyle::Default:
                 nswindow.styleMask &= ~NSWindowStyleMaskFullSizeContentView;

@@ -658,9 +658,9 @@ int main(int argc, char* argv[])
         .Fullscreen = false,
         .Resizable = true,
         .Hidden = false,
-        .titleBarStyle = ETitleBarStyle::Default,
-        .openCentered = true,
-        .windowFlags = EPlatformWindowFlags::DestroyOnClose
+        .TitleBarStyle = ETitleBarStyle::Default,
+        .OpenCentered = true,
+        .WindowFlags = EPlatformWindowFlags::DestroyOnClose
     });
 
 #if FUSION_PLATFORM_MAC
