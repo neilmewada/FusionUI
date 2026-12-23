@@ -126,7 +126,7 @@ namespace Fusion
 
 	bool FSurface::SelfHitTest(FVec2 mousePositionInWindow)
 	{
-        return FRect::FromSize(FVec2(), m_AvailableSize).Contains(WindowToSurfacePoint(mousePositionInWindow));
+        return m_AcceptsMouse && FRect::FromSize(FVec2(), m_AvailableSize).Contains(WindowToSurfacePoint(mousePositionInWindow));
 	}
 
 	void FSurface::AddChildSurface(Ref<FSurface> surface)
@@ -673,7 +673,7 @@ namespace Fusion
         if (!application)
             return;
 
-        switch (reply.GetFocusOp())
+        switch (m_AcceptsKeyboard ? reply.GetFocusOp() : FEventReply::FocusOp::None)
         {
         case FEventReply::FocusOp::Self:
             m_NextFocusWidget = sender;

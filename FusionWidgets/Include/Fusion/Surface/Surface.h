@@ -60,6 +60,18 @@ namespace Fusion
 
         virtual bool SelfHitTest(FVec2 mousePositionInWindow);
 
+        // - Input Settings -
+
+        //! @brief If false, the mouse goes to whatever is behind this surface. Child surfaces are not affected.
+        bool AcceptsMouse() const { return m_AcceptsMouse; }
+        void SetAcceptsMouse(bool value) { m_AcceptsMouse = value; }
+
+        //! @brief If false, pressing this surface leaves the keyboard where it is, and its widgets cannot gain focus.
+        bool AcceptsKeyboard() const { return m_AcceptsKeyboard; }
+        void SetAcceptsKeyboard(bool value) { m_AcceptsKeyboard = value; }
+
+        // - Hierarchy -
+
         void AddChildSurface(Ref<FSurface> surface);
         void RemoveChildSurface(Ref<FSurface> surface);
 
@@ -170,6 +182,9 @@ namespace Fusion
         Ref<FTheme> m_Theme;
 
         // - Event -
+
+        bool m_AcceptsMouse    = true;
+        bool m_AcceptsKeyboard = true;
 
         TArray<WeakRef<FWidget>> m_HoveredWidgetStack;
         std::array<WeakRef<FWidget>, 5> m_PressedWidgetPerButton;

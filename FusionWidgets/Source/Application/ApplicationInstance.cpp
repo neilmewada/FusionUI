@@ -213,10 +213,13 @@ namespace Fusion
 		{
 			m_CaptureSurface = mouseSurface;
 
-			mouseWindow->m_FocusedSurface = mouseSurface;
+			if (mouseSurface->AcceptsKeyboard())
+			{
+				mouseWindow->m_FocusedSurface = mouseSurface;
 
-			// Before the dispatch, so the old widget loses focus before the pressed one gains it.
-			UpdateKeyboardSurface();
+				// Before the dispatch, so the old widget loses focus before the pressed one gains it.
+				UpdateKeyboardSurface();
+			}
 		}
 
 		if (mouseSurface.IsValid())
