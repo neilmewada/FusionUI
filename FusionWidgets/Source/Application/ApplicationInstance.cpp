@@ -212,6 +212,8 @@ namespace Fusion
 		if (capture.IsNull() && mouseSurface.IsValid() && anyButtonPressed)
 		{
 			m_CaptureSurface = mouseSurface;
+
+			mouseWindow->m_FocusedSurface = mouseSurface;
 		}
 
 		if (mouseSurface.IsValid())
@@ -227,7 +229,11 @@ namespace Fusion
 
 		if (Ref<FNativeSurface> keyboardWindow = m_ActiveWindow.Lock())
 		{
-			keyboardWindow->DispatchKeyEvents();
+			Ref<FSurface> keyboardSurface = keyboardWindow->GetFocusedSurface();
+			if (keyboardSurface.IsNull() || keyboardSurface->GetNativeSurface() != keyboardWindow)
+				keyboardSurface = keyboardWindow;
+
+			keyboardSurface->DispatchKeyEvents();
 		}
 
 		// - Tick Surface -

@@ -27,7 +27,7 @@ public:
 		overlay->Initialize();
 
 		overlay->SetPositionInParent(FVec2(100, 50));
-		overlay->SetSize(FVec2(200, 150));
+		overlay->SetSize(FVec2(250, 150));
 
 		overlay->SetOwningWidget(
 			FNew(FDecoratedBox)
@@ -65,11 +65,16 @@ public:
 		secondOverlay->Initialize();
 
 		secondOverlay->SetPositionInParent(FVec2(50, 50));
-		secondOverlay->SetSize(FVec2(50, 50));
+		secondOverlay->SetSize(FVec2(120, 50));
 
 		secondOverlay->SetOwningWidget(
 			FNew(FDecoratedBox)
-			.Background(FColors::Red)
+			.Background(FColors::Cyan)
+			.Child(
+				FNew(FTextInput)
+				.Placeholder("Type...")
+				.Style("TextInput/Base")
+			)
 		);
 	}
 
@@ -81,6 +86,19 @@ public:
 		overlay->Shutdown();
 		GetParentSurface()->RemoveChildSurface(overlay);
 		overlay = nullptr;
+
+		secondPtr = secondOverlay.Get();
+
+		secondOverlay = nullptr;
+	}
+
+	void DestroySecondOverlaySurface()
+	{
+		if (overlay.IsNull() || secondOverlay.IsNull())
+			return;
+
+		secondOverlay->Shutdown();
+		overlay->RemoveChildSurface(secondOverlay);
 
 		secondPtr = secondOverlay.Get();
 
@@ -131,6 +149,13 @@ public:
 					.Text("Destructive")
 					.Style("Button/Destructive")
 					.OnClick(FUSION_HANDLER(this, DestroyOverlaySurface)),
+
+					FNew(FTextButton)
+					.FillRatio(1.0f)
+					.Height(32)
+					.Text("Destructive 2")
+					.Style("Button/Destructive")
+					.OnClick(FUSION_HANDLER(this, DestroySecondOverlaySurface)),
 
 					FNew(FTextInput)
 					.Style("TextInput/Base")

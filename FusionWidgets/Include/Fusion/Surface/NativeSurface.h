@@ -25,6 +25,8 @@ namespace Fusion
 
         FWindowHandle GetWindowHandle() const override { return m_WindowHandle; }
 
+        Ref<FSurface> GetFocusedSurface() const { return m_FocusedSurface.Lock(); }
+
         FVec2 WindowToSurfacePoint(FVec2 position) override;
 
         void RequestTextInput() override;
