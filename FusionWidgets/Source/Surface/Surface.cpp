@@ -656,6 +656,17 @@ namespace Fusion
         }
 	}
 
+	void FSurface::OnKeyboardGained()
+	{
+        Ref<FWidget> focusedWidget = m_CurFocusedWidget.Lock();
+        NotifyFocusChanged(focusedWidget, true, focusedWidget);
+	}
+
+	void FSurface::OnKeyboardLost()
+	{
+        NotifyFocusChanged(m_CurFocusedWidget.Lock(), false, nullptr);
+	}
+
 	void FSurface::ProcessReply(Ref<FWidget> sender, const FEventReply& reply)
 	{
         Ref<FApplicationInstance> application = m_Application.Lock();
@@ -750,6 +761,29 @@ namespace Fusion
         return focusable[next];
 	}
 
+	void FSurface::NotifyFocusChanged(Ref<FWidget> widget, bool gotFocus, Ref<FWidget> focusedWidget)
+	{
+        if (!widget)
+            return;
+
+        FFocusEvent event{};
+        event.Type          = EEventType::FocusChanged;
+        event.bGotFocus     = gotFocus;
+        event.bFromKeyboard = gotFocus && m_bNextFocusFromKeyboard;
+        event.FocusedWidget = focusedWidget;
+        event.Sender        = widget;
+
+        FUSION_TRY
+        {
+            widget->OnFocusChanged(event);
+        }
+        FUSION_CATCH (const FException& e)
+        {
+            widget->SetFaulted();
+            FUSION_LOG_ERROR("Widget", "FException in {}::OnFocusChanged(): {}\n{}", widget->GetClassName(), e.what(), e.GetStackTraceString(true));
+        }
+	}
+
 	void FSurface::ApplyPendingFocus()
 	{
         Ref<FWidget> nextFocus = m_NextFocusWidget.Lock();
@@ -758,44 +792,8 @@ namespace Fusion
         if (nextFocus == curFocus)
             return;
 
-        if (curFocus)
-        {
-            FFocusEvent lostEvent{};
-            lostEvent.Type         = EEventType::FocusChanged;
-            lostEvent.bGotFocus    = false;
-            lostEvent.FocusedWidget = nextFocus;
-            lostEvent.Sender       = curFocus;
-
-            FUSION_TRY
-            {
-                curFocus->OnFocusChanged(lostEvent);
-            }
-            FUSION_CATCH (const FException& e)
-            {
-                curFocus->SetFaulted();
-                FUSION_LOG_ERROR("Widget", "FException in {}::OnFocusChanged(): {}\n{}", curFocus->GetClassName(), e.what(), e.GetStackTraceString(true));
-            }
-        }
-
-        if (nextFocus)
-        {
-            FFocusEvent gotEvent{};
-            gotEvent.Type          = EEventType::FocusChanged;
-            gotEvent.bGotFocus     = true;
-            gotEvent.bFromKeyboard = m_bNextFocusFromKeyboard;
-            gotEvent.FocusedWidget = nextFocus;
-            gotEvent.Sender        = nextFocus;
-
-            FUSION_TRY
-            {
-                nextFocus->OnFocusChanged(gotEvent);
-            }
-            FUSION_CATCH (const FException& e)
-            {
-                nextFocus->SetFaulted();
-                FUSION_LOG_ERROR("Widget", "FException in {}::OnFocusChanged(): {}\n{}", nextFocus->GetClassName(), e.what(), e.GetStackTraceString(true));
-            }
-        }
+        NotifyFocusChanged(curFocus, false, nextFocus);
+        NotifyFocusChanged(nextFocus, true, nextFocus);
 
         m_CurFocusedWidget = nextFocus;
 	}
@@ -821,23 +819,7 @@ namespace Fusion
 
         OnMouseLeftSurface();
 
-		if (focusedWidget)
-		{
-			FFocusEvent event{};
-			event.Type = EEventType::FocusChanged;
-			event.bGotFocus = false;
-			event.Sender = focusedWidget;
-
-			FUSION_TRY
-			{
-				focusedWidget->OnFocusChanged(event);
-			}
-			FUSION_CATCH (const FException& e)
-			{
-				focusedWidget->SetFaulted();
-				FUSION_LOG_ERROR("Widget", "FException in {}::OnFocusChanged(): {}\n{}", focusedWidget->GetClassName(), e.what(), e.GetStackTraceString(true));
-			}
-		}
+		NotifyFocusChanged(focusedWidget, false, nullptr);
 	}
 
 	void FSurface::Initialize()

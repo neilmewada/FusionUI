@@ -82,6 +82,11 @@ namespace Fusion
 
         virtual void OnMouseLeftSurface();
 
+        // Called when this surface starts or stops receiving key events. The focused widget
+        // is notified but remembered, so it regains focus along with the surface.
+        virtual void OnKeyboardGained();
+        virtual void OnKeyboardLost();
+
         void ProcessReply(Ref<FWidget> sender, const FEventReply& reply);
 
         // Returns the next/prev focusable widget in depth-first order, wrapping around.
@@ -127,6 +132,9 @@ namespace Fusion
     protected:
 
         void UpdateCursor(Ref<FWidget> hoveredWidget, FVec2 surfaceMousePos);
+
+        // Sends OnFocusChanged to `widget`, if any. `focusedWidget` is the one that has focus afterwards.
+        void NotifyFocusChanged(Ref<FWidget> widget, bool gotFocus, Ref<FWidget> focusedWidget);
 
         // Applies m_NextFocusWidget: fires FocusChanged events and updates m_CurFocusedWidget.
         void ApplyPendingFocus();

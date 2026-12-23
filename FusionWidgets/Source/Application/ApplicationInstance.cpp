@@ -214,6 +214,9 @@ namespace Fusion
 			m_CaptureSurface = mouseSurface;
 
 			mouseWindow->m_FocusedSurface = mouseSurface;
+
+			// Before the dispatch, so the old widget loses focus before the pressed one gains it.
+			UpdateKeyboardSurface();
 		}
 
 		if (mouseSurface.IsValid())
@@ -227,12 +230,11 @@ namespace Fusion
 			m_CaptureSurface = nullptr;
 		}
 
-		if (Ref<FNativeSurface> keyboardWindow = m_ActiveWindow.Lock())
-		{
-			Ref<FSurface> keyboardSurface = keyboardWindow->GetFocusedSurface();
-			if (keyboardSurface.IsNull() || keyboardSurface->GetNativeSurface() != keyboardWindow)
-				keyboardSurface = keyboardWindow;
+		// Again after the dispatch, in case the active window changed or a surface was removed.
+		UpdateKeyboardSurface();
 
+		if (Ref<FSurface> keyboardSurface = m_KeyboardSurface.Lock())
+		{
 			keyboardSurface->DispatchKeyEvents();
 		}
 
@@ -413,6 +415,33 @@ namespace Fusion
 		{
 			m_PlatformBackend->SetSystemCursor(ESystemCursor::Default);
 		}
+	}
+
+	void FApplicationInstance::UpdateKeyboardSurface()
+	{
+		Ref<FSurface> newSurface = nullptr;
+
+		if (Ref<FNativeSurface> window = m_ActiveWindow.Lock())
+		{
+			newSurface = window->GetFocusedSurface();
+
+			// Nothing was pressed yet, or the surface was removed from this window.
+			if (newSurface.IsNull() || newSurface->GetNativeSurface() != window)
+				newSurface = window;
+		}
+
+		Ref<FSurface> oldSurface = m_KeyboardSurface.Lock();
+		if (newSurface == oldSurface)
+			return;
+
+		m_KeyboardSurface = newSurface;
+
+		// Lost must come first: text input is a per-window switch, so the old widget
+		// would otherwise turn it off after the new one turned it on.
+		if (oldSurface)
+			oldSurface->OnKeyboardLost();
+		if (newSurface)
+			newSurface->OnKeyboardGained();
 	}
 
 	void FApplicationInstance::OnWindowDestroyed(FWindowHandle window)

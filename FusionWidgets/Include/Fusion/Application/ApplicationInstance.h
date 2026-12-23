@@ -120,6 +120,10 @@ namespace Fusion
 
 		void ApplyCursor();
 
+		//! @brief Finds the surface that should receive key events, and notifies the
+		//! old and new surfaces if it changed since the last call.
+		void UpdateKeyboardSurface();
+
 		void OnWindowDestroyed(FWindowHandle window) override;
 		void OnWindowResized(FWindowHandle window, u32 newWidth, u32 newHeight) override;
 		void OnWindowMaximized(FWindowHandle window) override;
