@@ -32,10 +32,22 @@ public:
 		overlay->SetOwningWidget(
 			FNew(FDecoratedBox)
 			.Background(FColors::White)
+			.Padding(FMargin(2.5f))
 			.Child(
-				FNew(FLabel)
-				.Color(FColors::Black)
-				.Text("Hello World!")
+				FNew(FVerticalStack)
+				(
+					FNew(FTextButton)
+					.Text("Hello World!")
+					.Style("Button/Primary")
+					.Height(32)
+					.Name("TestBtn")
+					.OnClick([]
+					{
+					}),
+
+					FNew(FWidget)
+					.FillRatio(1.0f)
+				)
 			)
 		);
 	}

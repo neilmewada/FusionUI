@@ -156,14 +156,15 @@ namespace Fusion
 
 		m_PrevWindowMousePos = m_WindowMousePos;
 		m_bMouseOverWindow = !mouseWindowHandle.IsNull() && m_PlatformBackend->IsMouseOverWindow(mouseWindowHandle);
-		if (m_bMouseOverWindow)
+		if (m_bMouseOverWindow) // FIXME: What if the mouse was dragging a scroll bar but went outside the all windows?
 			m_WindowMousePos = m_PlatformBackend->GetMousePosition(mouseWindowHandle);
 		m_WheelDelta = m_PlatformBackend->GetMouseWheelDelta();
 
-		if (m_IsFirstTick)
+		Ref<FSurface> mouseSurface = nullptr;
+		
+		if (mouseWindow.IsValid() && m_bMouseOverWindow)
 		{
-			m_IsFirstTick = false;
-			m_PrevWindowMousePos = m_WindowMousePos;
+			mouseSurface = mouseWindow->HitTestSurface(m_WindowMousePos);
 		}
 
 		// Positions are window-relative, so a delta across two windows is meaningless.
@@ -173,13 +174,16 @@ namespace Fusion
 			m_PrevWindowMousePos = m_WindowMousePos;
 		}
 
-		m_MouseSurface = mouseWindow;
-
-		// TODO: Add surface focus and unfocus events later
-
-		if (mouseWindow.IsValid())
+		if (prevMouseSurface && prevMouseSurface != mouseSurface)
 		{
-			mouseWindow->DispatchMouseEvents();
+			prevMouseSurface->OnMouseLeftSurface();
+		}
+
+		m_MouseSurface = mouseSurface;
+
+		if (mouseSurface.IsValid())
+		{
+			mouseSurface->DispatchMouseEvents();
 		}
 
 		if (Ref<FNativeSurface> keyboardWindow = m_ActiveWindow.Lock())

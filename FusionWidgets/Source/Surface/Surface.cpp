@@ -92,6 +92,28 @@ namespace Fusion
         return nullptr;
 	}
 
+	Ref<FSurface> FSurface::HitTestSurface(FVec2 mousePositionInWindow)
+	{
+        for (int i = (int)m_ChildSurfaces.Size() - 1; i >= 0; --i)
+        {
+            if (m_ChildSurfaces[i]->IsNativeSurface())
+				continue;
+
+            if (Ref<FSurface> hit = m_ChildSurfaces[i]->HitTestSurface(mousePositionInWindow))
+                return hit;
+        }
+
+        if (SelfHitTest(mousePositionInWindow))
+            return this;
+		
+		return nullptr;
+	}
+
+	bool FSurface::SelfHitTest(FVec2 mousePositionInWindow)
+	{
+        return FRect::FromSize(FVec2(), m_AvailableSize).Contains(WindowToSurfacePoint(mousePositionInWindow));
+	}
+
 	void FSurface::AddChildSurface(Ref<FSurface> surface)
 	{
         if (!surface)
@@ -143,16 +165,6 @@ namespace Fusion
         m_ChildSurfaces.Remove(surface); // Just in case the parent does not match. should never happen tho.
 
         DetachSubobject(surface);
-	}
-
-	void FSurface::DispatchSurfaceUnfocusEvent()
-	{
-
-	}
-
-	void FSurface::DispatchSurfaceFocusEvent()
-	{
-
 	}
 
     static void BuildHoverStack(FWidget* leaf, TArray<Ref<FWidget>>& outStack)
@@ -600,6 +612,35 @@ namespace Fusion
 		ApplyPendingFocus();
 	}
 
+	void FSurface::OnMouseLeftSurface()
+	{
+        TArray<WeakRef<FWidget>> hoveredWidgets = m_HoveredWidgetStack;
+        m_HoveredWidgetStack.Clear();
+
+        for (WeakRef<FWidget>& weakWidget : hoveredWidgets)
+        {
+            Ref<FWidget> widget = weakWidget.Lock();
+            if (!widget)
+                continue;
+
+            FMouseEvent event{};
+            event.Type = EEventType::MouseLeave;
+            event.Sender = widget;
+            event.Target = widget;
+            event.bIsInside = false;
+
+            FUSION_TRY
+            {
+                widget->OnMouseLeave(event);
+            }
+                FUSION_CATCH(const FException & e)
+            {
+                widget->SetFaulted();
+                FUSION_LOG_ERROR("Widget", "FException in {}::OnMouseLeave(): {}\n{}", widget->GetClassName(), e.what(), e.GetStackTraceString(true));
+            }
+        }
+	}
+
 	void FSurface::ProcessReply(Ref<FWidget> sender, const FEventReply& reply)
 	{
         Ref<FApplicationInstance> application = m_Application.Lock();
@@ -748,11 +789,9 @@ namespace Fusion
 	{
 		// State is cleared before notifying widgets, so a handler that removes or
 		// shuts down this surface again cannot recurse.
-		TArray<WeakRef<FWidget>> hoveredWidgets = m_HoveredWidgetStack;
 		Ref<FWidget> focusedWidget = m_CurFocusedWidget.Lock();
 		const bool hadCursorOverride = m_CapturedWidgetCursorOverride;
 
-		m_HoveredWidgetStack.Clear();
 		m_PressedWidgetPerButton.fill(nullptr);
 		m_CapturedWidget = nullptr;
 		m_CapturedWidgetCursorOverride = false;
@@ -765,28 +804,7 @@ namespace Fusion
 				application->PopCursorOverride();
 		}
 
-		for (WeakRef<FWidget>& weakWidget : hoveredWidgets)
-		{
-			Ref<FWidget> widget = weakWidget.Lock();
-			if (!widget)
-				continue;
-
-			FMouseEvent event{};
-			event.Type = EEventType::MouseLeave;
-			event.Sender = widget;
-			event.Target = widget;
-			event.bIsInside = false;
-
-			FUSION_TRY
-			{
-				widget->OnMouseLeave(event);
-			}
-			FUSION_CATCH (const FException& e)
-			{
-				widget->SetFaulted();
-				FUSION_LOG_ERROR("Widget", "FException in {}::OnMouseLeave(): {}\n{}", widget->GetClassName(), e.what(), e.GetStackTraceString(true));
-			}
-		}
+        OnMouseLeftSurface();
 
 		if (focusedWidget)
 		{
@@ -984,6 +1002,8 @@ namespace Fusion
 		}
 
 		m_RootWidget->Child(*widget);
+
+        RefreshStyleRecursively();
 	}
 
 	void FSurface::SetOwningWidget(FWidget& widget)

@@ -50,7 +50,7 @@ namespace Fusion
 		return position;
 	}
 
-	void FNativeSurface::RequestTextInput()
+    void FNativeSurface::RequestTextInput()
 	{
 		if (Ref<FApplicationInstance> app = GetApplication())
 			app->GetPlatformBackend()->StartTextInput(m_WindowHandle);

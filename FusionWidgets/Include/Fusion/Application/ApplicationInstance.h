@@ -145,7 +145,6 @@ namespace Fusion
 		bool  m_bMouseOverWindow = false;
 		FVec2 m_WheelDelta;
 
-		bool m_IsFirstTick = true;
 		f32 m_DeltaTime = 0.0f;
 		std::chrono::steady_clock::time_point m_PreviousTime = std::chrono::steady_clock::now();
 

@@ -54,6 +54,10 @@ namespace Fusion
 
         FWidget* HitTestWidget(FVec2 pos, FWidget* widget = nullptr);
 
+        Ref<FSurface> HitTestSurface(FVec2 mousePositionInWindow);
+
+        virtual bool SelfHitTest(FVec2 mousePositionInWindow);
+
         void AddChildSurface(Ref<FSurface> surface);
         void RemoveChildSurface(Ref<FSurface> surface);
 
@@ -71,12 +75,10 @@ namespace Fusion
         virtual void RequestTextInput() {}
         virtual void ReleaseTextInput() {}
 
-        virtual void DispatchSurfaceUnfocusEvent();
-
-        virtual void DispatchSurfaceFocusEvent();
-
         virtual void DispatchMouseEvents();
         virtual void DispatchKeyEvents();
+
+        virtual void OnMouseLeftSurface();
 
         void ProcessReply(Ref<FWidget> sender, const FEventReply& reply);
 
