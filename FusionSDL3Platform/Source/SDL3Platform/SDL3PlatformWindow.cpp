@@ -52,14 +52,11 @@ namespace Fusion
 			flags |= SDL_WINDOW_POPUP_MENU;
 		if (FEnumHasFlag(info.WindowFlags, EPlatformWindowFlags::ToolTip))
 			flags |= SDL_WINDOW_TOOLTIP;
-		if (FEnumHasFlag(info.WindowFlags, EPlatformWindowFlags::Modal))
-			flags |= SDL_WINDOW_MODAL;
 		if (FEnumHasFlag(info.WindowFlags, EPlatformWindowFlags::Utility))
 			flags |= SDL_WINDOW_UTILITY;
 
-		const bool isPopup = FEnumHasFlag(info.WindowFlags, EPlatformWindowFlags::ToolTip) || 
-			FEnumHasFlag(info.WindowFlags, EPlatformWindowFlags::PopupMenu) ||
-			FEnumHasFlag(info.WindowFlags, EPlatformWindowFlags::Modal);
+		const bool isPopup = FEnumHasFlag(info.WindowFlags, EPlatformWindowFlags::ToolTip) ||
+			FEnumHasFlag(info.WindowFlags, EPlatformWindowFlags::PopupMenu);
 
 		int x = SDL_WINDOWPOS_CENTERED;
 		int y = SDL_WINDOWPOS_CENTERED;
