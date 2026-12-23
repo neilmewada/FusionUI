@@ -13,7 +13,13 @@ namespace Fusion
 
 		FOverlaySurface(FName name = "OverlaySurface");
 
+		// - Lifecycle -
+
+		void Initialize() override;
+
 	public:
+
+		// - Public API -
 
 		FVec2 GetPositionInParent() override;
 
@@ -27,10 +33,6 @@ namespace Fusion
 
 		void RequestTextInput() override;
 		void ReleaseTextInput() override;
-
-		// - Lifecycle -
-
-		void Initialize() override;
 
 	protected:
 

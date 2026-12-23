@@ -107,13 +107,25 @@ namespace Fusion
 
         // - Lifecycle -
 
-        virtual void Initialize();
-
-        virtual void Shutdown();
-
         virtual void TickSurface();
 
         virtual void OnSurfaceResize();
+
+        //! @brief Closes this surface and its child surfaces for good. It cannot be reopened.
+        //! Safe to call from its own widgets: the cleanup runs later in the same tick or the next one.
+        void Close();
+
+        //! @brief Whether this surface or one of its ancestors is about to be closed. It gets no new input.
+        bool IsClosing() const;
+
+    protected:
+
+        // Does the actual closing. Only the application calls this, outside of event dispatch.
+        void FinishClose();
+
+        virtual void Initialize();
+
+        virtual void Shutdown();
 
     public:
 
@@ -154,6 +166,16 @@ namespace Fusion
         // Drops hover, press, capture and focus, and notifies the affected widgets.
         void ResetInputState();
 
+        FRenderTargetHandle m_RenderTarget;
+
+        FVec2 m_AvailableSize;
+
+        FVec2 m_PixelSize;
+
+        f32 m_DpiScale = 1.0f;
+
+    private:
+
         Ref<FLayerTree> m_LayerTree;
 
         THashSet<FUuid> m_PendingLayoutRootIds;
@@ -168,14 +190,6 @@ namespace Fusion
         Ref<FSurfaceRoot> m_RootWidget;
 
         FRenderBackendCapabilities m_RenderCapabilities{};
-
-        FRenderTargetHandle m_RenderTarget;
-
-        FVec2 m_AvailableSize;
-
-        FVec2 m_PixelSize;
-
-        f32 m_DpiScale = 1.0f;
 
         // - Style -
 
@@ -192,6 +206,7 @@ namespace Fusion
         bool             m_bNextFocusFromKeyboard = false;
         WeakRef<FWidget> m_CapturedWidget;
         bool             m_CapturedWidgetCursorOverride = false;
+        bool             m_bIsClosing = false;
 
         friend class FApplicationInstance;
     };

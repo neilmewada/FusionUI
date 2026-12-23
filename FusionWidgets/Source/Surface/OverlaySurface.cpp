@@ -11,6 +11,17 @@ namespace Fusion
 	    
     }
 
+    void FOverlaySurface::Initialize()
+    {
+        Super::Initialize();
+
+        if (Ref<FSurface> parent = GetParentSurface())
+        {
+            m_DpiScale = parent->GetDpiScale();
+            m_PixelSize = m_AvailableSize * m_DpiScale;
+        }
+    }
+
     FVec2 FOverlaySurface::GetPositionInParent()
     {
         return m_PositionInParent;
@@ -66,17 +77,6 @@ namespace Fusion
             {
                 app->GetPlatformBackend()->StopTextInput(windowHandle);
             }
-        }
-    }
-
-    void FOverlaySurface::Initialize()
-    {
-	    Super::Initialize();
-
-        if (Ref<FSurface> parent = GetParentSurface())
-        {
-            m_DpiScale = parent->GetDpiScale();
-            m_PixelSize = m_AvailableSize * m_DpiScale;
         }
     }
 

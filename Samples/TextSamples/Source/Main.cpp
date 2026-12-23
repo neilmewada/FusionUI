@@ -24,8 +24,6 @@ public:
 		overlay = NewObject<FOverlaySurface>(this, "Overlay");
 		GetParentSurface()->AddChildSurface(overlay);
 
-		overlay->Initialize();
-
 		overlay->SetPositionInParent(FVec2(100, 50));
 		overlay->SetSize(FVec2(250, 150));
 
@@ -62,8 +60,6 @@ public:
 
 		overlay->AddChildSurface(secondOverlay);
 
-		secondOverlay->Initialize();
-
 		secondOverlay->SetPositionInParent(FVec2(50, 50));
 		secondOverlay->SetSize(FVec2(120, 50));
 
@@ -89,8 +85,7 @@ public:
 		if (overlay.IsNull())
 			return;
 
-		overlay->Shutdown();
-		GetParentSurface()->RemoveChildSurface(overlay);
+		overlay->Close();
 		overlay = nullptr;
 
 		secondPtr = secondOverlay.Get();
@@ -103,8 +98,7 @@ public:
 		if (overlay.IsNull() || secondOverlay.IsNull())
 			return;
 
-		secondOverlay->Shutdown();
-		overlay->RemoveChildSurface(secondOverlay);
+		secondOverlay->Close();
 
 		secondPtr = secondOverlay.Get();
 

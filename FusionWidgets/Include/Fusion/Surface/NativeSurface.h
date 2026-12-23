@@ -9,13 +9,15 @@ namespace Fusion
     class FUSIONWIDGETS_API FNativeSurface : public FSurface
     {
         FUSION_CLASS(FNativeSurface, FSurface)
-    public:
+    protected:
 
         FNativeSurface(FWindowHandle windowHandle);
 
-        // - Public API -
-
         void Initialize() override;
+
+    public:
+
+        // - Public API -
 
         ETitleBarStyle GetNativeTitleBarStyle() const override;
 

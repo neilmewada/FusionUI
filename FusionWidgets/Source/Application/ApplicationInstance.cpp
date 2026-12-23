@@ -241,6 +241,9 @@ namespace Fusion
 			m_CaptureSurface = nullptr;
 		}
 
+		// Before the keyboard update, so closing a surface hands the keyboard back in this tick.
+		CloseQueuedSurfaces();
+
 		// Again after the dispatch, in case the active window changed or a surface was removed.
 		UpdateKeyboardSurface();
 
@@ -248,6 +251,9 @@ namespace Fusion
 		{
 			keyboardSurface->DispatchKeyEvents();
 		}
+
+		// Again, for surfaces closed by a key.
+		CloseQueuedSurfaces();
 
 		// - Tick Surface -
 
@@ -264,18 +270,25 @@ namespace Fusion
 
 	Ref<FNativeSurface> FApplicationInstance::CreateNativeSurfaceForWindow(FWindowHandle window)
 	{
-		Ref<FNativeSurface> nativeSurface = new FNativeSurface(window);
-		AttachSubobject(nativeSurface);
+		Ref<FNativeSurface> nativeSurface = NewObject<FNativeSurface>(this, window);
 
 		nativeSurface->m_Application = Ref(this);
 
 		m_NativeSurfacesByWindow[window] = nativeSurface;
 
-		m_Surfaces.Add(nativeSurface);
-
-		nativeSurface->Initialize();
+		AddSurface(nativeSurface);
 
 		return nativeSurface;
+	}
+
+	void FApplicationInstance::AddSurface(Ref<FSurface> surface)
+	{
+		if (m_Surfaces.Contains(surface))
+			return;
+
+		m_Surfaces.Add(surface);
+
+		surface->Initialize();
 	}
 
 	FRenderTargetHandle FApplicationInstance::AcquireWindowRenderTarget(FWindowHandle window)
@@ -432,12 +445,12 @@ namespace Fusion
 	{
 		Ref<FSurface> newSurface = nullptr;
 
-		if (Ref<FNativeSurface> window = m_ActiveWindow.Lock())
+		if (Ref<FNativeSurface> window = m_ActiveWindow.Lock(); window.IsValid() && !window->IsClosing())
 		{
 			newSurface = window->GetFocusedSurface();
 
-			// Nothing was pressed yet, or the surface was removed from this window.
-			if (newSurface.IsNull() || newSurface->GetNativeSurface() != window)
+			// Nothing was pressed yet, or the surface is closing or was removed from this window.
+			if (newSurface.IsNull() || newSurface->IsClosing() || newSurface->GetNativeSurface() != window)
 				newSurface = window;
 		}
 
@@ -453,6 +466,21 @@ namespace Fusion
 			oldSurface->OnKeyboardLost();
 		if (newSurface)
 			newSurface->OnKeyboardGained();
+	}
+
+	void FApplicationInstance::CloseQueuedSurfaces()
+	{
+		// Closing notifies widgets, which may close more surfaces.
+		while (!m_SurfacesToClose.Empty())
+		{
+			TArray<Ref<FSurface>> surfaces = MoveTemp(m_SurfacesToClose);
+			m_SurfacesToClose.Clear();
+
+			for (Ref<FSurface> surface : surfaces)
+			{
+				surface->FinishClose();
+			}
+		}
 	}
 
 	void FApplicationInstance::OnWindowDestroyed(FWindowHandle window)

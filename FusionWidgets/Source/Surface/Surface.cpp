@@ -109,6 +109,9 @@ namespace Fusion
 
 	Ref<FSurface> FSurface::HitTestSurface(FVec2 mousePositionInWindow)
 	{
+        if (m_bIsClosing)
+            return nullptr;
+
         for (int i = (int)m_ChildSurfaces.Size() - 1; i >= 0; --i)
         {
             if (m_ChildSurfaces[i]->IsNativeSurface())
@@ -157,6 +160,8 @@ namespace Fusion
         m_ChildSurfaces.Add(surface);
         surface->m_Application = GetApplication();
         surface->m_ParentSurface = self;
+
+        surface->Initialize();
 	}
 
 	void FSurface::RemoveChildSurface(Ref<FSurface> surface)
@@ -975,6 +980,58 @@ namespace Fusion
 	void FSurface::OnSurfaceResize()
 	{
 		MarkRootLayoutDirty();
+	}
+
+	void FSurface::Close()
+	{
+        if (m_bIsClosing)
+            return;
+
+        Ref<FApplicationInstance> application = GetApplication();
+        if (!application)
+            return; // Never added, so there is nothing to clean up.
+
+        m_bIsClosing = true;
+        application->m_SurfacesToClose.Add(this);
+	}
+
+	bool FSurface::IsClosing() const
+	{
+        if (m_bIsClosing)
+            return true;
+
+        Ref<FSurface> parent = GetParentSurface();
+        return parent.IsValid() && parent->IsClosing();
+	}
+
+	void FSurface::FinishClose()
+	{
+        Ref<FSurface> self = this; // Removing it below may release the last reference.
+
+        m_bIsClosing = true;
+
+        auto children = m_ChildSurfaces;
+        for (Ref<FSurface> child : children)
+        {
+            child->FinishClose();
+        }
+
+        Ref<FApplicationInstance> application = GetApplication();
+
+        if (IsNativeSurface() && application)
+        {
+            // FApplicationInstance::OnWindowDestroyed() shuts this surface down.
+            application->GetPlatformBackend()->DestroyWindow(GetWindowHandle());
+        }
+        else
+        {
+            Shutdown();
+        }
+
+        if (Ref<FSurface> parent = GetParentSurface())
+        {
+            parent->RemoveChildSurface(self);
+        }
 	}
 
 	void FSurface::SetOwningWidget(Ref<FWidget> widget)

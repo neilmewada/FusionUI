@@ -74,6 +74,8 @@ namespace Fusion
 
 		Ref<FNativeSurface> CreateNativeSurfaceForWindow(FWindowHandle window);
 
+		void AddSurface(Ref<FSurface> surface);
+
 		FInstanceHandle            GetInstanceHandle()      const { return m_InstanceHandle; }
 		FRenderBackendCapabilities GetRenderCapabilities()  const { return m_RenderCapabilities; }
 
@@ -124,6 +126,9 @@ namespace Fusion
 		//! old and new surfaces if it changed since the last call.
 		void UpdateKeyboardSurface();
 
+		//! @brief Finishes every pending FSurface::Close(). Must not be called while dispatching events.
+		void CloseQueuedSurfaces();
+
 		void OnWindowDestroyed(FWindowHandle window) override;
 		void OnWindowResized(FWindowHandle window, u32 newWidth, u32 newHeight) override;
 		void OnWindowMaximized(FWindowHandle window) override;
@@ -140,6 +145,7 @@ namespace Fusion
 		FInstanceHandle m_InstanceHandle = FInstanceHandle::NullValue;
 
 		TArray<Ref<FSurface>>                        m_Surfaces;
+		TArray<Ref<FSurface>>                        m_SurfacesToClose;
 		THashMap<FWindowHandle, Ref<FNativeSurface>> m_NativeSurfacesByWindow;
 
 		Ref<FTheme> m_RootTheme;
@@ -186,6 +192,8 @@ namespace Fusion
 		IFRenderBackend* m_RenderBackend          = nullptr;
 
 		FRenderBackendCapabilities m_RenderCapabilities{};
+
+		friend class FSurface;
 	};
 
 } // namespace Fusion
