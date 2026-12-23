@@ -150,13 +150,21 @@ namespace Fusion
 
 		// - Events -
 
-		Ref<FNativeSurface> mouseWindow = m_MouseWindow.Lock();
+		Ref<FSurface> capture = m_CaptureSurface.Lock();
+		if (capture.IsValid() && capture->GetNativeSurface().IsNull())
+		{
+			// The surface was removed from its window while the mouse was held, so it can no longer receive input.
+			m_CaptureSurface = nullptr;
+			capture = nullptr;
+		}
+
+		Ref<FNativeSurface> mouseWindow = capture.IsValid() ? capture->GetNativeSurface() : m_MouseWindow.Lock();
 
 		FWindowHandle mouseWindowHandle = mouseWindow.IsValid() ? mouseWindow->GetWindowHandle() : FWindowHandle();
 
 		m_PrevWindowMousePos = m_WindowMousePos;
-		m_bMouseOverWindow = !mouseWindowHandle.IsNull() && m_PlatformBackend->IsMouseOverWindow(mouseWindowHandle);
-		if (m_bMouseOverWindow) // FIXME: What if the mouse was dragging a scroll bar but went outside the all windows?
+		m_bMouseOverWindow = capture.IsValid() || (!mouseWindowHandle.IsNull() && m_PlatformBackend->IsMouseOverWindow(mouseWindowHandle));
+		if (m_bMouseOverWindow)
 			m_WindowMousePos = m_PlatformBackend->GetMousePosition(mouseWindowHandle);
 		m_WheelDelta = m_PlatformBackend->GetMouseWheelDelta();
 
@@ -165,6 +173,11 @@ namespace Fusion
 		if (mouseWindow.IsValid() && m_bMouseOverWindow)
 		{
 			mouseSurface = mouseWindow->HitTestSurface(m_WindowMousePos);
+		}
+
+		if (capture.IsValid())
+		{
+			mouseSurface = capture;
 		}
 
 		// Positions are window-relative, so a delta across two windows is meaningless.
@@ -181,9 +194,35 @@ namespace Fusion
 
 		m_MouseSurface = mouseSurface;
 
+		constexpr EMouseButton kMouseButtons[] = {
+			EMouseButton::Left, EMouseButton::Right, EMouseButton::Middle,
+			EMouseButton::Button4, EMouseButton::Button5
+		};
+
+		bool anyButtonPressed = false; // Went down this tick
+		bool anyButtonHeld = false;
+
+		for (EMouseButton button : kMouseButtons)
+		{
+			anyButtonPressed |= IsMouseButtonDown(button);
+			anyButtonHeld |= IsMouseButtonHeld(button);
+		}
+
+		// The surface that gets the press keeps the mouse until every button is released.
+		if (capture.IsNull() && mouseSurface.IsValid() && anyButtonPressed)
+		{
+			m_CaptureSurface = mouseSurface;
+		}
+
 		if (mouseSurface.IsValid())
 		{
 			mouseSurface->DispatchMouseEvents();
+		}
+
+		// Must be after the dispatch, so that the captured surface receives the release.
+		if (!anyButtonHeld)
+		{
+			m_CaptureSurface = nullptr;
 		}
 
 		if (Ref<FNativeSurface> keyboardWindow = m_ActiveWindow.Lock())
@@ -387,6 +426,12 @@ namespace Fusion
 		if (m_ActiveWindow == nativeSurface)
 		{
 			m_ActiveWindow = nullptr;
+		}
+
+		// Must be before Shutdown(), while the captured surface is still linked to its window.
+		if (Ref<FSurface> capture = m_CaptureSurface.Lock(); capture.IsValid() && capture->GetNativeSurface() == nativeSurface)
+		{
+			m_CaptureSurface = nullptr;
 		}
 
 		nativeSurface->Shutdown();

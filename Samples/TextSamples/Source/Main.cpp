@@ -43,6 +43,7 @@ public:
 					.Name("TestBtn")
 					.OnClick([]
 					{
+						FUSION_LOG(FLogLevel::Info, "All", "Test");
 					}),
 
 					FNew(FWidget)

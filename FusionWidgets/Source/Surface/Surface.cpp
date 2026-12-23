@@ -18,6 +18,21 @@ namespace Fusion
 		}
 	}
 
+	Ref<FNativeSurface> FSurface::GetNativeSurface()
+	{
+        if (Ref<FNativeSurface> cast = Cast<FNativeSurface>())
+        {
+            return cast;
+        }
+
+        if (Ref<FSurface> parent = GetParentSurface())
+        {
+            return parent->GetNativeSurface();
+        }
+
+        return nullptr;
+	}
+
 	Ref<FTheme> FSurface::GetTheme() const
 	{
         if (m_Theme)

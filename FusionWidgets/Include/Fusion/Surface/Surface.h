@@ -45,6 +45,8 @@ namespace Fusion
 
         virtual bool IsNativeSurface() const { return false; }
 
+        Ref<FNativeSurface> GetNativeSurface();
+
         //! @brief Window this surface belongs to, if any.
         virtual FWindowHandle GetWindowHandle() const { return FWindowHandle::NullValue; }
 

@@ -190,7 +190,8 @@ namespace Fusion
         Middle = FUSION_BIT((int)EMouseButton::Middle),
         Right = FUSION_BIT((int)EMouseButton::Right),
         Button4 = FUSION_BIT((int)EMouseButton::Button4),
-        Button5 = FUSION_BIT((int)EMouseButton::Button5)
+        Button5 = FUSION_BIT((int)EMouseButton::Button5),
+        All = Left | Middle | Right | Button4 | Button5
     };
     FUSION_ENUM_CLASS_FLAGS(EMouseButtonMask);
 
