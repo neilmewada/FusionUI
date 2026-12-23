@@ -17,8 +17,6 @@ namespace Fusion
 
         void Initialize() override;
 
-        void Shutdown() override;
-
         ETitleBarStyle GetNativeTitleBarStyle() const override;
 
         bool IsNativeSurface() const final { return true; }

@@ -27,11 +27,6 @@ namespace Fusion
 		}
 	}
 
-	void FNativeSurface::Shutdown()
-	{
-		Super::Shutdown();
-	}
-
     ETitleBarStyle FNativeSurface::GetNativeTitleBarStyle() const
     {
 	    if (Ref<FApplicationInstance> application = GetApplication())
