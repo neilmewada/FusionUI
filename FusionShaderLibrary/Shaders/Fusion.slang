@@ -82,11 +82,17 @@ float4 PSMain(VSOutput input) : SV_Target
     else if (item.shaderType == FUIShaderType::LinearGradient)
     {
         float angle = item.data[0];
-        uv = fmod(uv, 1.00001f);
+        float offset = item.data[3]; // only pens have one
 
         float2 dir = float2(cos(angle), sin(angle));
         float range = abs(dir.x) + abs(dir.y);
-        float gradientT = dot(uv - 0.5, dir) / range + 0.5;
+
+        // Half of a pen's thickness lies outside the shape, where the position is below 0 or above 1.
+        float gradientT = saturate(dot(uv - 0.5, dir) / range + 0.5);
+        if (offset != 0)
+            gradientT = frac(gradientT + offset);
+
+        gradientT = min(gradientT, 0.99999); // the last stop's range doesn't include its end
 
         for (int i = 0; i < item.gradientStopCount - 1; i++)
         {

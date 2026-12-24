@@ -636,6 +636,7 @@ namespace Fusion
 			}
 
 			drawItem.data[0] = isGradientArcLength ? 0.0f : m_CurrentPen.GetGradient().GetAngle(); // angle=0: shader computes gradientT = uv.x directly
+			drawItem.data[3] = m_CurrentPen.GetGradientOffset(); // data[1] and data[2] hold a brush gradient's start and end
 		}
 		else
 		{
@@ -660,10 +661,7 @@ namespace Fusion
 			for (int i = 0; i < segCount; i++)
 				totalLength += FVec2::Distance(m_Path[i], m_Path[(i + 1) % numPoints]);
 
-			const f32 gradientOffset = m_CurrentPen.GetGradientOffset();
-
 			m_TempPoints.Insert(numPoints, 0.0f);
-			m_TempPoints[0] = gradientOffset;
 			f32 acc = 0;
 
 			for (int i = 0; i < segCount; i++)
@@ -671,7 +669,7 @@ namespace Fusion
 				const int j = (i + 1) % numPoints;
 				acc += FVec2::Distance(m_Path[i], m_Path[j]);
 				if (j != 0)
-					m_TempPoints[j] = totalLength > 0 ? acc / totalLength + gradientOffset : 0.0f;
+					m_TempPoints[j] = totalLength > 0 ? acc / totalLength : 0.0f;
 			}
 		}
 
@@ -682,7 +680,7 @@ namespace Fusion
 		case EPenStyle::Solid:
 			// Only do closed line if we are not rendering a gradient
 			m_DrawList->AddPolyLine(m_Path.GetData(), (int)m_Path.GetCount(), color, thickness, closed && !hasGradient, m_AntiAliased, drawItemIndex,
-				isGradientArcLength ? m_TempPoints.GetData() : nullptr, isGradientWorldSpace ? &minMax : nullptr, isGradientWorldSpace ? m_CurrentPen.GetGradientOffset() : 0.0f);
+				isGradientArcLength ? m_TempPoints.GetData() : nullptr, isGradientWorldSpace ? &minMax : nullptr);
 			break;
 		case EPenStyle::Dashed:
 		{
@@ -779,8 +777,8 @@ namespace Fusion
 					continue;
 
 				const FVec2 dir = (p1 - p0) / segLen;
-				const f32  t0 = hasGradient ? m_TempPoints[i] : 0.0f;
-				const f32  t1 = hasGradient ? m_TempPoints[nextIdx] : 0.0f;
+				const f32  t0 = isGradientArcLength ? m_TempPoints[i] : 0.0f;
+				const f32  t1 = isGradientArcLength ? m_TempPoints[nextIdx] : 0.0f;
 
 				f32 segPos = 0.0f;
 				while (segPos < segLen - 0.001f)
