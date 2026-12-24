@@ -90,6 +90,9 @@ namespace Fusion
 
 		// - Events -
 
+        //! @brief Sleeps until an event arrives or the timeout passes. The event stays queued for PumpEvents().
+        virtual void WaitForEvents(u32 timeoutMs) = 0;
+
         virtual void PumpEvents() = 0;
 
 		virtual void SetInstanceEventSink(FInstanceHandle instance, IFPlatformEventSink* eventSink) = 0;

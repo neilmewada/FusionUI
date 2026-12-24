@@ -225,6 +225,11 @@ namespace Fusion
 		m_ContinuousResizeTick = tick;
 	}
 
+	void FSDL3PlatformBackend::WaitForEvents(u32 timeoutMs)
+	{
+		SDL_WaitEventTimeout(nullptr, (Sint32)timeoutMs);
+	}
+
 	void FSDL3PlatformBackend::PumpEvents()
 	{
 		// Handle SDL Events

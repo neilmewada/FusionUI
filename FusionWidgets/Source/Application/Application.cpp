@@ -11,11 +11,11 @@
 #include <Fusion/VulkanRenderer.h>
 #endif
 
-#include <chrono>
-#include <thread>
-
 namespace Fusion
 {
+	// Longest wait when nothing is drawn. Timers can fire this late.
+	static constexpr u32 kIdleWaitMs = 50;
+
 	FApplication::FApplication([[maybe_unused]] int argc, [[maybe_unused]] char** argv)
 	{
 		m_MainApplication = new FApplicationInstance("FusionApplication");
@@ -91,9 +91,9 @@ namespace Fusion
 
 			m_MainApplication->Tick();
 
-			// Waiting for vsync is what paces this loop, so pace it here when nothing was presented.
+			// Waiting for vsync is what paces this loop, so wait here when nothing was presented.
 			if (!m_RenderBackend->RenderTick())
-				std::this_thread::sleep_for(std::chrono::milliseconds(16));
+				m_PlatformBackend->WaitForEvents(kIdleWaitMs);
 		}
 
 		m_MainApplication->Shutdown();

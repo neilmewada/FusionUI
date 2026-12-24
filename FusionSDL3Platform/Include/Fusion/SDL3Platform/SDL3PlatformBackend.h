@@ -60,6 +60,8 @@ namespace Fusion
 
         void SetContinuousResizeTick(const FDelegate<void()>& tick) override;
 
+        void WaitForEvents(u32 timeoutMs) override;
+
         void PumpEvents() override;
 
         void SetInstanceEventSink(FInstanceHandle instance, IFPlatformEventSink* eventSink) override;
