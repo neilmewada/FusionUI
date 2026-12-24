@@ -65,6 +65,23 @@ namespace Fusion::Vulkan
 		createInfo.pfnUserCallback = VulkanValidationCallback;
 	}
 
+#if FUSION_VULKAN_VALIDATION && FUSION_VULKAN_SYNC_VALIDATION
+	static bool IsSyncValidationSupported()
+	{
+		constexpr const char* kLayer = "VK_LAYER_KHRONOS_validation";
+
+		uint32_t count = 0;
+		vkEnumerateInstanceExtensionProperties(kLayer, &count, nullptr);
+		TArray<VkExtensionProperties> extensions(count);
+		vkEnumerateInstanceExtensionProperties(kLayer, &count, extensions.Data());
+
+		for (const VkExtensionProperties& extension : extensions)
+			if (strcmp(extension.extensionName, VK_EXT_VALIDATION_FEATURES_EXTENSION_NAME) == 0)
+				return true;
+		return false;
+	}
+#endif
+
 	static bool CanShowWindow(VkPhysicalDevice device, VkSurfaceKHR surface)
 	{
 		uint32_t extensionCount = 0;
@@ -1197,6 +1214,12 @@ namespace Fusion::Vulkan
 		TArray<const char*> requiredExtensions = FVulkanPlatform::GetRequiredVulkanInstanceExtensions();
 		TArray<const char*> requiredLayers = FVulkanPlatform::GetRequiredInstanceLayers();
 
+#if FUSION_VULKAN_VALIDATION && FUSION_VULKAN_SYNC_VALIDATION
+		const bool syncValidation = IsSyncValidationSupported();
+		if (syncValidation)
+			requiredExtensions.Add(VK_EXT_VALIDATION_FEATURES_EXTENSION_NAME);
+#endif
+
 		VkInstanceCreateInfo instanceCI{};
 		instanceCI.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
 		instanceCI.flags = FVulkanPlatform::GetRequiredInstanceFlags();
@@ -1220,6 +1243,20 @@ namespace Fusion::Vulkan
 			PopulateDebugMessengerCreateInfo(debugCI);
 			instanceCI.pNext = (VkDebugUtilsMessengerCreateInfoEXT*)&debugCI;
 		}
+
+#if FUSION_VULKAN_VALIDATION && FUSION_VULKAN_SYNC_VALIDATION
+		const VkValidationFeatureEnableEXT syncFeature = VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT;
+		VkValidationFeaturesEXT validationFeatures{};
+		validationFeatures.sType = VK_STRUCTURE_TYPE_VALIDATION_FEATURES_EXT;
+		validationFeatures.enabledValidationFeatureCount = 1;
+		validationFeatures.pEnabledValidationFeatures = &syncFeature;
+
+		if (syncValidation)
+		{
+			validationFeatures.pNext = instanceCI.pNext;
+			instanceCI.pNext = &validationFeatures;
+		}
+#endif
 
 		auto result = vkCreateInstance(&instanceCI, VULKAN_CPU_ALLOCATOR, &m_VulkanInstance);
 		VULKAN_CHECK(result, "Failed to create Vulkan instance.");

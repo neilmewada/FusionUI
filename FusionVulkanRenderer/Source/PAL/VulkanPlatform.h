@@ -8,6 +8,11 @@
 #   endif
 #endif
 
+// Reports GPU work that is missing a wait. Define as 0 to turn off only this check.
+#ifndef FUSION_VULKAN_SYNC_VALIDATION
+#   define FUSION_VULKAN_SYNC_VALIDATION FUSION_VULKAN_VALIDATION
+#endif
+
 namespace Fusion::Vulkan
 {
     struct FVulkanTempSurfaceBase
