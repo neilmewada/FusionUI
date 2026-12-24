@@ -62,6 +62,9 @@ namespace Fusion
 
         void DoPaint(Ref<FWidget> widget, FPainter& painter);
 
+        //! @brief Grows the hit boxes of the parent widgets to cover this layer, without repainting them.
+        void GrowAncestorHitBoxes();
+
         WeakRef<FLayerTree> m_OwnerTree;
 
         WeakRef<FLayer> m_Parent;

@@ -88,6 +88,37 @@ namespace Fusion
 			DoPaint(widget, painter);
 
 			m_DrawList.Finalize();
+
+			GrowAncestorHitBoxes();
+		}
+	}
+
+	void FLayer::GrowAncestorHitBoxes()
+	{
+		Ref<FWidget> child = GetOwningWidget();
+		if (!child)
+			return;
+
+		FRect box = child->m_CachedLayerSpaceAABB;
+
+		while (Ref<FWidget> parent = child->GetParentWidget())
+		{
+			// Children outside a clip can't be seen or clicked.
+			if (parent->IsClipContent())
+				break;
+
+			// A paint boundary's box is in its own layer's space.
+			if (child->IsPaintBoundary())
+				box = parent->m_CachedLayerSpaceTransform.TransformAABB(box);
+
+			const FRect grown = FRect::Union(parent->m_CachedLayerSpaceAABB, box);
+
+			// If it fits here, it already fits in everything above.
+			if (grown == parent->m_CachedLayerSpaceAABB)
+				break;
+
+			parent->m_CachedLayerSpaceAABB = grown;
+			child = parent;
 		}
 	}
 
