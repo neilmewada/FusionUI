@@ -20,3 +20,6 @@ add_fusion_target(FusionWidgets STATIC
             $<$<BOOL:${FUSION_USE_VULKAN}>:Fusion::VulkanRenderer>
 )
 
+if(FUSION_BUILD_TESTS)
+    add_subdirectory(Tests)
+endif()
