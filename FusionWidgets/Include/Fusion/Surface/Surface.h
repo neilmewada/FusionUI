@@ -145,7 +145,9 @@ namespace Fusion
 
         void MarkLayerTreeDirty();
 
-        static void CompositeLayer(IPtr<FRenderSnapshot> snapshot, Ref<FLayer> layer, int layerIndex, FMat4 surfaceTransform);
+        //! @param inheritedClips Clips around this layer in its parents, innermost first and in this layer's space.
+        static void CompositeLayer(IPtr<FRenderSnapshot> snapshot, Ref<FLayer> layer, int layerIndex, FMat4 surfaceTransform,
+            const TArray<FUIClipRect>& inheritedClips = {});
 
         void CompositeSurface(IPtr<FRenderSnapshot> snapshot, FMat4 surfaceTransform = FMat4::Identity());
 

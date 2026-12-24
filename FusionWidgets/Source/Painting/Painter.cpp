@@ -419,7 +419,7 @@ namespace Fusion
 	void FPainter::PushClip(const FRect& rect, const FShape& shape)
 	{
 		// Capture parent before pushing so the new clip knows its ancestor
-		const int parentClipIndex = m_ClipStack.IsEmpty() ? -1 : m_ClipStack.Last();
+		const int parentClipIndex = GetInnermostClipIndex();
 		const int index = (int)m_DrawList->clipRectArray.GetCount();
 
 		m_ClipStack.Insert(index);

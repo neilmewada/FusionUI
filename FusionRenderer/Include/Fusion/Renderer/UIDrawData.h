@@ -51,12 +51,21 @@ namespace Fusion
 		FVec2 uv;
 	};
 
+	//! @brief Clip index of something that ignores all clips, such as a focus outline.
+	inline constexpr int kClipIndexNone = -1;
+
+	//! @brief Clip index of something with no clip in its own layer. Compositing replaces it with the parent layer's clip, if any.
+	inline constexpr int kClipIndexInherit = -2;
+
+	//! @brief How many nested clips the shader applies. Must match MAX_CLIP_RECT_DEPTH in Core.slang.
+	inline constexpr int kMaxClipDepth = 8;
+
 	struct alignas(16) FUIClipRect
 	{
 		FMat4 clipInverseTransform;
 		FVec4 cornerRadii;
 		FVec2 clipHalfSize;
-		int   parentClipIndex = -1;  // -1 = no parent (root clip)
+		int   parentClipIndex = kClipIndexInherit;  // negative = no parent (root clip)
 		int   _pad;
 	};
 
@@ -73,7 +82,7 @@ namespace Fusion
 		u32 samplerIndex = 0;
 		EUIDrawItemFlags drawItemFlags = EUIDrawItemFlags::None;
 
-		int clipRectIndex = -1;
+		int clipRectIndex = kClipIndexNone;
 		int gradientStartIndex = 0;
 		int gradientStopCount = 0;
 		u32 userFlags = 0;

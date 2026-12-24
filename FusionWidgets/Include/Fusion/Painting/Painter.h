@@ -82,6 +82,9 @@ namespace Fusion
         void PushClip(const FRect& rect, const FShape& shape);
         void PopClip();
 
+        //! @brief The clip that content is currently inside, even while clipping is disabled.
+        int GetInnermostClipIndex() const { return m_ClipStack.IsEmpty() ? kClipIndexInherit : m_ClipStack.Last(); }
+
         // - Text -
 
         void DrawText(const FVec2& pos, const FString& text);
@@ -97,9 +100,7 @@ namespace Fusion
 
         int GetCurrentClipIndex() const
         {
-            if (!m_ClipEnabled || m_ClipStack.IsEmpty())
-                return -1;
-            return m_ClipStack.Last();
+            return m_ClipEnabled ? GetInnermostClipIndex() : kClipIndexNone;
         }
 
         // - Path Internals -

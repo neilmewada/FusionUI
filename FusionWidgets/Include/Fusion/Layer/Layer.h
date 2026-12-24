@@ -16,6 +16,9 @@ namespace Fusion
 
         // Not an index into the parent's children: those are synced separately from painting, so they can differ.
         Ref<FLayer> ChildLayer;
+
+        //! Innermost clip around the child, as an index into the parent's clip list.
+        int ClipIndex = kClipIndexInherit;
     };
 
     class FUSIONWIDGETS_API FLayer : public FObject

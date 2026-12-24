@@ -1094,7 +1094,31 @@ namespace Fusion
 			m_LayerTree->MarkSyncNeeded();
 	}
 
-	void FSurface::CompositeLayer(IPtr<FRenderSnapshot> snapshot, Ref<FLayer> layer, int layerIndex, FMat4 surfaceTransform)
+	static void WarnIfClipsTooDeep(const FRenderSnapshot& snapshot, SizeT clipBase, SizeT clipCount, FLayer& layer)
+	{
+		static bool warned = false;
+		if (warned || clipCount <= (SizeT)kMaxClipDepth)
+			return;
+
+		for (SizeT i = 0; i < clipCount; i++)
+		{
+			int depth = 0;
+			for (int clip = (int)i; clip >= 0; clip = snapshot.clipRectArray[clipBase + clip].parentClipIndex)
+				depth++;
+
+			if (depth > kMaxClipDepth)
+			{
+				Ref<FWidget> widget = layer.GetOwningWidget();
+				FUSION_LOG_WARNING("Surface", "Clips are nested more than {} deep in the layer of widget [{}]. The outermost ones are ignored, so content may draw outside them.",
+					kMaxClipDepth, widget ? widget->GetClassName() : FName());
+				warned = true;
+				return;
+			}
+		}
+	}
+
+	void FSurface::CompositeLayer(IPtr<FRenderSnapshot> snapshot, Ref<FLayer> layer, int layerIndex, FMat4 surfaceTransform,
+		const TArray<FUIClipRect>& inheritedClips)
 	{
 		ZoneScoped;
 
@@ -1114,8 +1138,43 @@ namespace Fusion
 		snapshot->drawCmdSplits.Insert({ .StartOffset = snapshot->drawCmdArray.GetByteSize(), .ByteSize = drawList->drawCmdArray.GetByteSize() });
 		snapshot->drawCmdArray.InsertRange(drawList->drawCmdArray.GetData(), (int)drawList->drawCmdArray.GetCount());
 
-		snapshot->clipRectSplits.Insert({ .StartOffset = snapshot->clipRectArray.GetByteSize(), .ByteSize = drawList->clipRectArray.GetByteSize() });
-		snapshot->clipRectArray.InsertRange(drawList->clipRectArray.GetData(), (int)drawList->clipRectArray.GetCount());
+		const SizeT clipBase = snapshot->clipRectArray.GetCount();
+		const int ownClipCount = (int)drawList->clipRectArray.GetCount();
+		const int inheritedClipCount = (int)inheritedClips.Size();
+		const int inheritedClipIndex = inheritedClipCount > 0 ? ownClipCount : kClipIndexNone;
+
+		snapshot->clipRectArray.InsertRange(drawList->clipRectArray.GetData(), ownClipCount);
+
+		// Edit the snapshot, not the draw list: the parent's clips can change without this layer repainting.
+		if (inheritedClipCount > 0)
+		{
+			for (int i = 0; i < ownClipCount; i++)
+			{
+				FUIClipRect& clip = snapshot->clipRectArray[clipBase + i];
+				if (clip.parentClipIndex == kClipIndexInherit)
+					clip.parentClipIndex = inheritedClipIndex;
+			}
+
+			for (int i = 0; i < inheritedClipCount; i++)
+			{
+				FUIClipRect clip = inheritedClips[i];
+				clip.parentClipIndex = i + 1 < inheritedClipCount ? inheritedClipIndex + i + 1 : kClipIndexNone;
+				snapshot->clipRectArray.Insert(clip);
+			}
+
+			const SizeT drawItemBase = snapshot->drawItemSplits.Last().StartOffset / sizeof(FUIDrawItem);
+			for (SizeT i = drawItemBase; i < snapshot->drawItemArray.GetCount(); i++)
+			{
+				FUIDrawItem& drawItem = snapshot->drawItemArray[i];
+				if (drawItem.clipRectIndex == kClipIndexInherit)
+					drawItem.clipRectIndex = inheritedClipIndex;
+			}
+		}
+
+		const SizeT clipCount = snapshot->clipRectArray.GetCount() - clipBase;
+		snapshot->clipRectSplits.Insert({ .StartOffset = clipBase * sizeof(FUIClipRect), .ByteSize = clipCount * sizeof(FUIClipRect) });
+
+		WarnIfClipsTooDeep(*snapshot, clipBase, clipCount, *layer);
 
 		snapshot->gradientStopSplits.Insert({ .StartOffset = snapshot->gradientStopArray.GetByteSize(), .ByteSize = drawList->gradientStopArray.GetByteSize() });
 		snapshot->gradientStopArray.InsertRange(drawList->gradientStopArray.GetData(), (int)drawList->gradientStopArray.GetCount());
@@ -1149,8 +1208,21 @@ namespace Fusion
 				prevSplit = sp; // There is no "dummy" draw command for split points.
 			}
 
+			TArray<FUIClipRect> childClips;
+			const FMat4 childToLayer = splitPoint.ChildLayer->GetTransformInParentSpace().ToMat4();
+
+			int clipIndex = splitPoint.ClipIndex == kClipIndexInherit ? inheritedClipIndex : splitPoint.ClipIndex;
+			while (clipIndex >= 0)
+			{
+				FUIClipRect clip = snapshot->clipRectArray[clipBase + clipIndex];
+				clipIndex = clip.parentClipIndex;
+
+				clip.clipInverseTransform = clip.clipInverseTransform * childToLayer;
+				childClips.Add(clip);
+			}
+
 			// Child's index in the split arrays = current count before it inserts
-			CompositeLayer(snapshot, splitPoint.ChildLayer, (int)snapshot->vertexSplits.GetCount(), surfaceTransform);
+			CompositeLayer(snapshot, splitPoint.ChildLayer, (int)snapshot->vertexSplits.GetCount(), surfaceTransform, childClips);
 		}
 
 		FUIRenderPass rp2 = {

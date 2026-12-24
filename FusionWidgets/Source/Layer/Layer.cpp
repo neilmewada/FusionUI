@@ -83,7 +83,7 @@ namespace Fusion
 			m_SplitPoints.Clear();
 
 			// Default draw item always exists
-			m_DrawList.drawItemArray[0].clipRectIndex = -1;
+			m_DrawList.drawItemArray[0].clipRectIndex = kClipIndexInherit;
 
 			DoPaint(widget, painter);
 
@@ -105,7 +105,11 @@ namespace Fusion
 				{
 					// NewDrawCmd() reuses an empty command, so take the index after calling it.
 					m_DrawList.NewDrawCmd();
-					m_SplitPoints.Add({ .DrawCmdIndex = m_DrawList.GetCurrentDrawCmdCount() - 1, .ChildLayer = layer });
+					m_SplitPoints.Add({
+						.DrawCmdIndex = m_DrawList.GetCurrentDrawCmdCount() - 1,
+						.ChildLayer = layer,
+						.ClipIndex = painter.GetInnermostClipIndex()
+					});
 
 					layer->m_CachedTransformInParentLayerSpace = painter.GetCurrentTransform();
 
