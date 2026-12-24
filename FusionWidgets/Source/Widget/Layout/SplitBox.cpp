@@ -41,7 +41,7 @@ namespace Fusion
 		if (GetChildCount() <= 1)
 			return;
 
-		for (u32 i = 0; i < GetChildCount() - 1; i++)
+		for (int i = 0; i < GetChildCount() - 1; i++)
 		{
 			Ref<FWidget> cur = GetChildAt(i);
 			Ref<FWidget> next = GetChildAt(i + 1);

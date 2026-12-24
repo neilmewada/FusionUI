@@ -99,8 +99,6 @@ namespace Fusion
             else if constexpr (std::is_same_v<T, FFont>)   return Font(propertyName, value, state);
             else if constexpr (std::is_same_v<T, FAffineTransform>)   return Transform(propertyName, value, state);
             else static_assert(sizeof(T) == 0, "FStyle::Set — unsupported property type");
-
-            return *this;
         }
 
         FStyle& CopyFrom(const FStyle& other);

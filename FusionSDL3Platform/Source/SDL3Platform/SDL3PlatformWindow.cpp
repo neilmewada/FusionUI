@@ -6,10 +6,8 @@
 
 namespace Fusion
 {
-    SDL_HitTestResult SDLHitTest(SDL_Window *win, const SDL_Point *area, void *data)
+    SDL_HitTestResult SDLHitTest(SDL_Window *win, const SDL_Point *area, void *)
     {
-        FSDL3PlatformWindow* platform = (FSDL3PlatformWindow*)data;
-
         if (area->y < 28) {
             if (area->x < 80) {
                 return SDL_HITTEST_NORMAL; // Pass to Native Traffic Lights

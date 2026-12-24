@@ -99,7 +99,7 @@ namespace Fusion::CSS
 #define __FUSION_FOLD_STATES_5(a, b, c, d, e)           EStyleState::a | EStyleState::b | EStyleState::c | EStyleState::d | EStyleState::e
 #define __FUSION_FOLD_STATES_6(a, b, c, d, e, f)        EStyleState::a | EStyleState::b | EStyleState::c | EStyleState::d | EStyleState::e | EStyleState::f
 #define __FUSION_FOLD_STATES_7(a, b, c, d, e, f, g)     EStyleState::a | EStyleState::b | EStyleState::c | EStyleState::d | EStyleState::e | EStyleState::f | EStyleState::g
-#define __FUSION_FOLD_STATES_7(a, b, c, d, e, f, g, h)  EStyleState::a | EStyleState::b | EStyleState::c | EStyleState::d | EStyleState::e | EStyleState::f | EStyleState::g | EStyleState::h
+#define __FUSION_FOLD_STATES_8(a, b, c, d, e, f, g, h)  EStyleState::a | EStyleState::b | EStyleState::c | EStyleState::d | EStyleState::e | EStyleState::f | EStyleState::g | EStyleState::h
 
 // For internal use only!
 #define __FUSION_FOLD_STATES(...) \

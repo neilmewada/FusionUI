@@ -586,7 +586,7 @@ namespace Fusion
         ZoneScoped;
         bool shift   = FEnumHasFlag(event.Modifiers, EKeyModifier::Shift);
         bool ctrl    = FEnumHasFlag(event.Modifiers, EKeyModifier::Ctrl);
-        bool alt     = FEnumHasFlag(event.Modifiers, EKeyModifier::Alt);
+        [[maybe_unused]] bool alt = FEnumHasFlag(event.Modifiers, EKeyModifier::Alt);
 #if FUSION_PLATFORM_MAC
         bool cmd     = FEnumHasFlag(event.Modifiers, EKeyModifier::Gui);
         bool wordMod = alt;   // Option+Left/Right → word jump

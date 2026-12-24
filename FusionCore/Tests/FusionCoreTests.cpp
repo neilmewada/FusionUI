@@ -177,7 +177,6 @@ TEST(FStringTest, ToStdString)
 TEST(FStringTest, UTF8ByteLengthVsCodepoints)
 {
     FString str("café");
-    std::ranges::distance(str.Codepoints());
 
     EXPECT_EQ(std::ranges::distance(str.Codepoints()), 4); // 4 codepoints
     EXPECT_EQ(str.ByteLength(), 5);                        // 5 bytes

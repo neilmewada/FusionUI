@@ -40,7 +40,7 @@ namespace Fusion
 
             for (u32 i = 0; i < maxChildCount; i++)
             {
-                if (i >= m_Splitter->GetChildCount())
+                if (i >= (u32)m_Splitter->GetChildCount())
                 {
                     m_Splitter->AddChild(
                         FNew(FLabel)

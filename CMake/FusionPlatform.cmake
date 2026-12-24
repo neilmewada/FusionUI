@@ -66,6 +66,7 @@ function(fusion_configure_target target)
             /MP         # parallel compilation
             /W4         # warning level 4
             /wd4996     # suppress deprecation
+            /wd4201     # nameless structs, used on purpose by the math types
         )
     elseif(FUSION_COMPILER_CLANG OR FUSION_COMPILER_GCC OR FUSION_COMPILER_APPLECLANG)
         target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic)

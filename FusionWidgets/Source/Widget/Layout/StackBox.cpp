@@ -15,7 +15,7 @@ namespace Fusion
 	{
 		Super::SetParentSurfaceRecursive(surface);
 
-		for (u32 i = 0; i < GetChildCount(); i++)
+		for (int i = 0; i < GetChildCount(); i++)
 		{
 			GetChildAt(i)->SetParentSurfaceRecursive(surface);
 		}
@@ -34,7 +34,7 @@ namespace Fusion
         f32 maxCrossAxis = 0.0f;
         int enabledCount = 0;
 
-        for (u32 i = 0; i < GetChildCount(); i++)
+        for (int i = 0; i < GetChildCount(); i++)
         {
             Ref<FWidget> child = GetChildAt(i);
             if (child->Excluded())

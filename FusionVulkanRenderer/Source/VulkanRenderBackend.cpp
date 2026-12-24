@@ -971,7 +971,7 @@ namespace Fusion::Vulkan
 						copy.imageOffset.z = 0;
 						copy.imageExtent.width = atlasUploadRegion.Size.width;
 						copy.imageExtent.height = atlasUploadRegion.Size.height;
-						copy.imageExtent.depth = 1.0f;
+						copy.imageExtent.depth = 1;
 						copy.bufferOffset = atlasUploadRegion.MappedDataOffset;
 						copy.bufferRowLength = 0;
 						copy.bufferImageHeight = 0;

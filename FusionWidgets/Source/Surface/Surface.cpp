@@ -380,8 +380,6 @@ namespace Fusion
                     event.bIsInside = true;
                     event.KeyModifiers = keyModifiers;
 
-                    FWidget* parent = widget->GetParentWidget().Get();
-
                     FUSION_TRY
                     {
                         FEventReply reply = widget->OnMouseWheel(event);

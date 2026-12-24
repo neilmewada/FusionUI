@@ -183,7 +183,7 @@ namespace Fusion
 			clipPushed = true;
 		}
 
-		for (u32 i = 0; i < widget->GetChildCount(); i++)
+		for (int i = 0; i < widget->GetChildCount(); i++)
 		{
 			if (Ref<FWidget> child = widget->GetChildAt(i))
 			{

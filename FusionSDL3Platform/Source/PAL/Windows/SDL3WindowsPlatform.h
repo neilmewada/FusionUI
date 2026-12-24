@@ -11,6 +11,7 @@ namespace Fusion
     {
     public:
         FSDL3WindowsPlatform() = delete;
+        ~FSDL3WindowsPlatform() = delete;
 
         static f32 GetWindowDpiScale(SDL_Window* sdlWindow)
         {

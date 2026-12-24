@@ -51,7 +51,7 @@ namespace Fusion::Vulkan
 		m_ImageCI.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
 		m_ImageCI.format = format;
 		m_ImageCI.imageType = VK_IMAGE_TYPE_2D;
-		m_ImageCI.extent.depth = 1.0f;
+		m_ImageCI.extent.depth = 1;
 		m_ImageCI.extent.width = size;
 		m_ImageCI.extent.height = size;
 		m_ImageCI.mipLevels = 1;

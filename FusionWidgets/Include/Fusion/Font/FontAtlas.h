@@ -38,7 +38,7 @@ namespace Fusion
 
     public:
 
-        static constexpr u32 kPxRange = 16.0;
+        static constexpr u32 kPxRange = 16;
         static constexpr u32 kAtlasSize = 2048;
         static constexpr u32 kMaxLayers = 8;
         static constexpr u32 kSdfRenderSize = 48;
@@ -103,7 +103,7 @@ namespace Fusion
             FFontMetrics GetScaledMetrics(f32 pointSize) const
             {
                 f32 scale = pointSize / (f32)Face->units_per_EM;
-                f32 lineGap = Face->height - (Face->ascender - Face->descender);
+                f32 lineGap = (f32)(Face->height - (Face->ascender - Face->descender));
 
                 return FFontMetrics{
                     .Ascender   =  Face->ascender  * scale,

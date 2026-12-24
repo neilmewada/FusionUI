@@ -20,7 +20,7 @@ namespace Fusion::Tests
 	struct FStep
 	{
 		FChange Change;
-		std::optional<f32> BelowY;	// where the box below should end up
+		std::optional<int> BelowY;	// where the box below should end up
 	};
 
 	//! @brief A stack of two boxes, "upper" and "below". Hiding the upper one should close the gap.

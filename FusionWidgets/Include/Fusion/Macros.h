@@ -13,7 +13,7 @@
 
 #define __FUSION_STYLE_BYPASS_SETTER(PropertyType, PropertyName, DirtyFunc)\
 	void __StyleBypassSetter_##PropertyName(PropertyType const& value) {\
-		ZoneScoped; auto& self = *this;\
+		ZoneScoped; [[maybe_unused]] auto& self = *this;\
 		if constexpr (TFEquitable<PropertyType>::Value)\
 		{\
 			if (TFEquitable<PropertyType>::AreEqual(m_##PropertyName, value))\
@@ -50,7 +50,7 @@
 		}\
 		__FUSION_STYLE_BYPASS_SETTER(PropertyType, PropertyName, DirtyFunc)\
 		void __AnimBypassSetter_##PropertyName(PropertyType const& value) {\
-			ZoneScoped; auto& self = *this;\
+			ZoneScoped; [[maybe_unused]] auto& self = *this;\
 			if constexpr (TFEquitable<PropertyType>::Value)\
 			{\
 				if (TFEquitable<PropertyType>::AreEqual(m_##PropertyName, value))\

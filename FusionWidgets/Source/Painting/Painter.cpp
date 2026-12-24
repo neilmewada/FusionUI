@@ -904,7 +904,7 @@ namespace Fusion
 				const bool autoSizeX = brushSize.x < -FLT_EPSILON;
 				const bool autoSizeY = brushSize.y < -FLT_EPSILON;
 
-				FVec2 imageSize = FVec2(resolvedImage.width, resolvedImage.height) / m_DpiScale;
+				FVec2 imageSize = FVec2((f32)resolvedImage.width, (f32)resolvedImage.height) / m_DpiScale;
 
 				if (tileX) drawItem.drawItemFlags |= EUIDrawItemFlags::TextureTileX;
 				if (tileY) drawItem.drawItemFlags |= EUIDrawItemFlags::TextureTileY;

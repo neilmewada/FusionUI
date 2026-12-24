@@ -6,7 +6,7 @@
 namespace Fusion::Vulkan
 {
     class FVulkanRenderBackend;
-    class FTexture;
+    struct FTexture;
 
     // - Descriptor Pool -
 
@@ -87,7 +87,7 @@ namespace Fusion::Vulkan
         // Signaled by the frame's submit and waited on by vkQueuePresentKHR.
         TArray<VkSemaphore> m_RenderFinishedSemaphores{};
 
-        uint32_t m_CurrentImageIndex = -1;
+        uint32_t m_CurrentImageIndex = UINT32_MAX;
     };
 
     struct FRenderTarget : FIntrusiveBase

@@ -31,7 +31,7 @@ namespace Fusion
 		{
 			return typeid(typename TFIsWeakPtr<Type>::Type).hash_code();
 		}
-		if constexpr (isPointer) // a pointer type
+		else if constexpr (isPointer) // a pointer type
 		{
 			if constexpr (std::is_same_v<char, FinalType>)
 			{

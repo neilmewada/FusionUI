@@ -133,7 +133,6 @@ namespace Fusion
         Super::ArrangeContent(finalSize);
 
         const f32 contentWidth = FMath::Max(0.0f, GetLayoutSize().x - m_Padding.left - m_Padding.right);
-        const f32 contentHeight = FMath::Max(0.0f, GetLayoutSize().y - m_Padding.top - m_Padding.bottom);
 
 		f32 cursorY = 0;
 
