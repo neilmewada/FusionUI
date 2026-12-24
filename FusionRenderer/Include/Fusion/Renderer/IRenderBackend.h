@@ -77,7 +77,8 @@ namespace Fusion
 		virtual void ReleaseRenderTarget(FInstanceHandle instance, FRenderTargetHandle renderTarget) = 0;
 
 		// Render loop, only called when using FApplication.Run()
-		virtual void RenderTick() = 0;
+		// Returns false if nothing was presented (ex: all windows are minimized), so there was no vsync to wait on.
+		virtual bool RenderTick() = 0;
 
 		virtual void SubmitSnapshot(FRenderTargetHandle renderTarget, IntrusivePtr<FRenderSnapshot> snapshot) = 0;
 

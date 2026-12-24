@@ -452,10 +452,10 @@ namespace Fusion::Vulkan
 	// - Render Tick
 	
 
-	void FVulkanRenderBackend::RenderTick()
+	bool FVulkanRenderBackend::RenderTick()
 	{
 		if (m_SwapChainsByWindowHandle.IsEmpty())
-			return;
+			return false;
 
 		ZoneScoped;
 
@@ -868,20 +868,36 @@ namespace Fusion::Vulkan
 
 		// - Acquire SwapChain -
 
+		bool recreateSwapChains = false;
+
 		for (auto [windowHandle, swapChain] : m_SwapChainsByWindowHandle)
 		{
-			if (!swapChain)
+			if (!swapChain || !swapChain->IsDrawable())
 				continue;
 
 			result = vkAcquireNextImageKHR(m_Device, swapChain->m_SwapChain, kSwapChainTimeOut,
 				swapChain->m_ImageAcquiredSemaphores[m_FrameSlot], VK_NULL_HANDLE, &swapChain->m_CurrentImageIndex);
 
-			while (result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR)
+			while (result == VK_ERROR_OUT_OF_DATE_KHR)
 			{
 				CreateOrUpdateSwapChain(windowHandle);
 
+				if (!swapChain->IsDrawable())
+					break;
+
 				result = vkAcquireNextImageKHR(m_Device, swapChain->m_SwapChain, kSwapChainTimeOut,
 					swapChain->m_ImageAcquiredSemaphores[m_FrameSlot], VK_NULL_HANDLE, &swapChain->m_CurrentImageIndex);
+			}
+
+			// The window lost its size. Nothing was acquired, so there is no semaphore to wait on.
+			if (!swapChain->IsDrawable())
+				continue;
+
+			// Suboptimal still acquires the image and signals the semaphore, so this frame has to use them.
+			if (result == VK_SUBOPTIMAL_KHR)
+			{
+				recreateSwapChains = true;
+				result = VK_SUCCESS;
 			}
 
 			VULKAN_CHECK(result, "Failed to acquire image from SwapChain.");
@@ -998,7 +1014,7 @@ namespace Fusion::Vulkan
 					continue;
 
 				IPtr<FSwapChain> swapChain = m_SwapChainsByWindowHandle[renderTarget->Window];
-				if (!swapChain)
+				if (!swapChain || !swapChain->IsDrawable())
 					continue;
 
 				VkRenderPassBeginInfo renderPassInfo{};
@@ -1090,6 +1106,14 @@ namespace Fusion::Vulkan
 		result = vkQueueSubmit(m_GraphicsQueue, 1, &submitInfo, m_RenderFinishedFences[m_FrameSlot]);
 		VULKAN_CHECK(result, "Failed to submit Command Buffer.");
 
+		// The submit above always runs: it signals the fence and carries the atlas uploads.
+		m_FrameSlot = (m_FrameSlot + 1) % kImageCount;
+
+		m_PendingAtlasUploads.Clear();
+
+		if (presentSwapChains.Empty())
+			return false;
+
 		// - Present -
 
 		VkPresentInfoKHR presentInfo{};
@@ -1101,7 +1125,7 @@ namespace Fusion::Vulkan
 		presentInfo.pImageIndices = presentImageIndices.Data();
 
 		result = vkQueuePresentKHR(m_PresentQueue, &presentInfo);
-		if (result == VK_ERROR_OUT_OF_DATE_KHR)
+		if (result == VK_ERROR_OUT_OF_DATE_KHR || recreateSwapChains)
 		{
 			UpdateAllSwapChains();
 		}
@@ -1109,9 +1133,7 @@ namespace Fusion::Vulkan
 		FUSION_ASSERT(result == VK_SUCCESS || result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR,
 			"Failed to Present SwapChains.");
 
-		m_FrameSlot = (m_FrameSlot + 1) % kImageCount;
-
-		m_PendingAtlasUploads.Clear();
+		return true;
 	}
 
 	// ------------------------------------------------------------------------------------------------------------
@@ -2191,8 +2213,6 @@ namespace Fusion::Vulkan
 			vkDeviceWaitIdle(m_Device);
 		}
 
-		swapChain->m_Images.Clear();
-
 		swapChain->m_Window = window;
 
 		VkSwapchainKHR oldSwapChain = swapChain->m_SwapChain;
@@ -2216,23 +2236,25 @@ namespace Fusion::Vulkan
 		else
 		{
 			FVec2i windowSize = m_PlatformBackend->GetWindowSizeInPixels(window);
-			if (windowSize.x == 0 || windowSize.y == 0)
+			if (windowSize.x > 0 && windowSize.y > 0)
 			{
-				return;
+				// Surface also defines max & min values. So make sure the values are clamped
+				extent.width = FMath::Clamp<uint32_t>(windowSize.width, surfaceCapabilities.minImageExtent.width, surfaceCapabilities.maxImageExtent.width);
+				extent.height = FMath::Clamp<uint32_t>(windowSize.height, surfaceCapabilities.minImageExtent.height, surfaceCapabilities.maxImageExtent.height);
 			}
-
-			extent.width = windowSize.width;
-			extent.height = windowSize.height;
-
-			// Surface also defines max & min values. So make sure the values are clamped
-			extent.width = FMath::Clamp(extent.width, surfaceCapabilities.minImageExtent.width, surfaceCapabilities.maxImageExtent.width);
-			extent.height = FMath::Clamp(extent.height, surfaceCapabilities.minImageExtent.height, surfaceCapabilities.maxImageExtent.height);
 		}
 
 		swapChainCI.imageExtent = extent;
 
 		swapChain->m_Width = extent.width;
 		swapChain->m_Height = extent.height;
+
+		// Windows reports a 0x0 surface while minimized, and a swapchain can't be that size. Keep the
+		// old one unused; the resize/restore event brings us back here.
+		if (!swapChain->IsDrawable())
+			return;
+
+		swapChain->m_Images.Clear();
 
 		uint32_t presentModesCount = 0;
 		vkGetPhysicalDeviceSurfacePresentModesKHR(m_PhysicalDevice, swapChain->m_Surface, &presentModesCount, nullptr);

@@ -11,6 +11,9 @@
 #include <Fusion/VulkanRenderer.h>
 #endif
 
+#include <chrono>
+#include <thread>
+
 namespace Fusion
 {
 	FApplication::FApplication([[maybe_unused]] int argc, [[maybe_unused]] char** argv)
@@ -88,7 +91,9 @@ namespace Fusion
 
 			m_MainApplication->Tick();
 
-			m_RenderBackend->RenderTick();
+			// Waiting for vsync is what paces this loop, so pace it here when nothing was presented.
+			if (!m_RenderBackend->RenderTick())
+				std::this_thread::sleep_for(std::chrono::milliseconds(16));
 		}
 
 		m_MainApplication->Shutdown();

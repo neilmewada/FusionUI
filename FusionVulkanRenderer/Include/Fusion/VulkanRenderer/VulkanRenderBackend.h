@@ -65,6 +65,9 @@ namespace Fusion::Vulkan
 
         ~FSwapChain();
 
+        // False while the window has no pixels (ex: minimized on Windows). It must not be acquired, drawn or presented.
+        bool IsDrawable() const { return m_Width > 0 && m_Height > 0; }
+
         FVulkanRenderBackend* m_RenderBackend = nullptr;
         VkInstance m_Instance = VK_NULL_HANDLE;
         VkDevice m_Device = VK_NULL_HANDLE;
@@ -196,7 +199,7 @@ namespace Fusion::Vulkan
 
         void ShutdownInstance(FInstanceHandle instance) override;
 
-        void RenderTick() override;
+        bool RenderTick() override;
 
         void SubmitSnapshot(FRenderTargetHandle renderTarget, IntrusivePtr<FRenderSnapshot> snapshot) override;
 
