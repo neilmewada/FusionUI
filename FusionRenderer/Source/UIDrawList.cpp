@@ -460,9 +460,9 @@ namespace Fusion
         const int indexCount = 6;
         const int vertexCount = 4;
         
-        PrimReserve(vertexCount, indexCount);
-
         FUIDrawCmd& drawCmd = AcquireDrawCmd();
+
+        PrimReserve(vertexCount, indexCount);
 
         FVec2 topLeft     = FVec2(rect.left,  rect.top);
         FVec2 topRight    = FVec2(rect.right, rect.top);
@@ -501,9 +501,9 @@ namespace Fusion
         const int indexCount = 6;
         const int vertexCount = 4;
 
-        PrimReserve(vertexCount, indexCount);
-
         FUIDrawCmd& drawCmd = AcquireDrawCmd();
+
+        PrimReserve(vertexCount, indexCount);
 
         FVec2 topLeftUV     = uvMin;
         FVec2 topRightUV    = FVec2(uvMax.x, uvMin.y);
