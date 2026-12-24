@@ -80,7 +80,7 @@ namespace Fusion
 
 		m_MainApplication->RefreshStyleRecursively();
 
-		while (!m_PlatformBackend->IsUserRequestingExit())
+		while (!ShouldExit())
 		{
 			m_PlatformBackend->PumpEvents();
 
@@ -97,6 +97,14 @@ namespace Fusion
 		delete m_PlatformBackend; m_PlatformBackend = nullptr;
 
 		return returnCode;
+	}
+
+	bool FApplication::ShouldExit() const
+	{
+		if (m_PlatformBackend->IsUserRequestingExit() || m_MainApplication->IsExitRequested())
+			return true;
+
+		return m_ExitPolicy == EExitPolicy::OnLastWindowClosed && !m_MainApplication->HasOpenSurfaces();
 	}
 
 } // namespace Fusion

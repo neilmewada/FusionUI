@@ -8,6 +8,14 @@ namespace Fusion
     class FWidget;
     class FTheme;
 
+    enum class EExitPolicy
+    {
+        //! Exit when the last top-level window closes.
+        OnLastWindowClosed,
+        //! Keep running without windows, until RequestExit() or the OS asks to quit. For tray and background apps.
+        Explicit
+    };
+
     class FUSIONWIDGETS_API FApplication
     {
     public:
@@ -40,12 +48,20 @@ namespace Fusion
     	    m_DefaultWindowConfig = windowConfig;
     	}
 
+        //! @brief Decides whether closing windows can end Run(). RequestExit() and an OS quit always do.
+        void SetExitPolicy(EExitPolicy policy) { m_ExitPolicy = policy; }
+
+        EExitPolicy GetExitPolicy() const { return m_ExitPolicy; }
+
         int Run();
 
     private:
 
+        bool ShouldExit() const;
+
         Ref<FWidget> m_MainWindow;
         FVec2i m_InitialWindowSize = FVec2i(1200, 900);
+        EExitPolicy m_ExitPolicy = EExitPolicy::OnLastWindowClosed;
 
         FPlatformWindowInfo m_DefaultWindowConfig = {
             .Maximised = false,

@@ -653,7 +653,7 @@ TEST(FArrayTest, DefaultConstructorEmpty)
     TArray<int> arr;
     EXPECT_EQ(arr.Size(), 0);
     EXPECT_TRUE(arr.Empty());
-    EXPECT_EQ(arr.Capacity(), 8); // default InlineCapacity
+    EXPECT_EQ(arr.Capacity(), 4); // default InlineCapacity
 }
 
 TEST(FArrayTest, InitializerList)

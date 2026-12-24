@@ -63,6 +63,10 @@ namespace Fusion
 			SDL_SetHint("SDL_BORDERLESS_WINDOWED_STYLE", "1");
 			SDL_SetHint("SDL_BORDERLESS_RESIZABLE_STYLE", "1");
 
+			// The application decides when to exit. SDL ignores child windows when counting, so
+			// closing a dialog could quit the whole app.
+			SDL_SetHint(SDL_HINT_QUIT_ON_LAST_WINDOW_CLOSE, "0");
+
 			if (!SDL_Init(SDL_INIT_VIDEO))
 			{
 				m_InitFailed = true;

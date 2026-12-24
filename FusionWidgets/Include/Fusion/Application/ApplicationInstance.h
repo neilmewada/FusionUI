@@ -76,6 +76,17 @@ namespace Fusion
 
 		void AddSurface(Ref<FSurface> surface);
 
+		//! @brief Whether any top-level surface is open. Child surfaces close with their parent, so they do not count.
+		bool HasOpenSurfaces() const { return !m_Surfaces.Empty(); }
+
+		// - Exit -
+
+		//! @brief Asks the application to exit after the current tick, whatever is still open.
+		//! Safe to call from widgets. Whoever runs the main loop must check IsExitRequested().
+		void RequestExit() { m_ExitRequested = true; }
+
+		bool IsExitRequested() const { return m_ExitRequested; }
+
 		FInstanceHandle            GetInstanceHandle()      const { return m_InstanceHandle; }
 		FRenderBackendCapabilities GetRenderCapabilities()  const { return m_RenderCapabilities; }
 
@@ -143,6 +154,8 @@ namespace Fusion
 		void NotifyWindowResize(FWindowHandle window);
 
 		FInstanceHandle m_InstanceHandle = FInstanceHandle::NullValue;
+
+		bool m_ExitRequested = false;
 
 		TArray<Ref<FSurface>>                        m_Surfaces;
 		TArray<Ref<FSurface>>                        m_SurfacesToClose;
