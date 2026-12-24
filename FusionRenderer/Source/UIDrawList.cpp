@@ -119,9 +119,15 @@ namespace Fusion
             return;
 
         auto getUV = [&](int i, FVec2 pos) -> FVec2 {
-            return uvXValues 
-        		? FVec2(uvXValues[i], 0.5f) 
-        		: minMaxPos ? (pos - minMaxPos->GetTopLeft()) / minMaxPos->GetSize() : FVec2(0, 0);
+            if (uvXValues)
+                return FVec2(uvXValues[i], 0.5f);
+            if (!minMaxPos)
+                return FVec2(0, 0);
+
+            // A horizontal or vertical line has no size in one direction.
+            const FVec2 size = minMaxPos->GetSize();
+            const FVec2 offset = pos - minMaxPos->GetTopLeft();
+            return FVec2(size.x > 0 ? offset.x / size.x : 0.0f, size.y > 0 ? offset.y / size.y : 0.0f);
         };
 
         const int count = closed ? numPoints : numPoints - 1; // The number of line segments we need to draw

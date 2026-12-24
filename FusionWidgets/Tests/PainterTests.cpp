@@ -1,6 +1,8 @@
 #include "Support/TestBox.h"
 #include "Support/WidgetTest.h"
 
+#include <cmath>
+
 namespace Fusion::Tests
 {
 	class StrokedBox : public TestBox
@@ -9,10 +11,19 @@ namespace Fusion::Tests
 	public:
 
 		FPen Pen;
+		std::vector<FVec2> Line;	// drawn instead of the box when set
 
 		void Paint(FPainter& painter) override
 		{
 			painter.SetPen(Pen);
+			if (!Line.empty())
+			{
+				painter.PathClear();
+				for (FVec2 point : Line)
+					painter.PathInsert(point);
+				painter.PathStroke(false);
+				return;
+			}
 			painter.StrokeRect(FRect::FromSize(FVec2(10, 10), FVec2(80, 80)));
 		}
 	};
@@ -21,14 +32,20 @@ namespace Fusion::Tests
 	{
 	protected:
 
-		//! @brief Strokes a box with a gradient pen and returns the offset the shader gets.
-		f32 OffsetSentToShader(EPenStyle style, EGradientSpace space, f32 offset)
+		void Stroke(EPenStyle style, EGradientSpace space, f32 offset = 0, std::vector<FVec2> line = {})
 		{
 			Ref<StrokedBox> box = NewObject<StrokedBox>(nullptr);
 			box->Size = FVec2(100, 100);
 			box->Pen = FPen::Gradient(FGradient::Linear().AddStop(FColor(1, 0, 0), 0).AddStop(FColor(0, 0, 1), 1), 4);
 			box->Pen.Style(style).GradientSpace(space).GradientOffset(offset);
+			box->Line = std::move(line);
 			Show(box);
+		}
+
+		//! @brief Strokes a box with a gradient pen and returns the offset the shader gets.
+		f32 OffsetSentToShader(EPenStyle style, EGradientSpace space, f32 offset)
+		{
+			Stroke(style, space, offset);
 
 			const IPtr<FRenderSnapshot> frame = LastFrame();
 			for (SizeT i = 0; i < frame->drawItemArray.GetCount(); i++)
@@ -37,6 +54,24 @@ namespace Fusion::Tests
 
 			ADD_FAILURE() << "no gradient was drawn";
 			return 0;
+		}
+
+		//! @brief The smallest and largest gradient positions that were drawn. Fails if any is infinite or not a number.
+		FRect PositionsDrawn()
+		{
+			FRect range(FVec2(1e9f, 1e9f), FVec2(-1e9f, -1e9f));
+			const IPtr<FRenderSnapshot> frame = LastFrame();
+			for (SizeT i = 0; i < frame->vertexArray.GetCount(); i++)
+			{
+				const FVec2 uv = frame->vertexArray[i].uv;
+				if (!std::isfinite(uv.x) || !std::isfinite(uv.y))
+				{
+					ADD_FAILURE() << "vertex " << i << " has the position (" << uv.x << ", " << uv.y << ")";
+					break;
+				}
+				range = FRect(FVec2(std::min(range.left, uv.x), std::min(range.top, uv.y)), FVec2(std::max(range.right, uv.x), std::max(range.bottom, uv.y)));
+			}
+			return range;
 		}
 	};
 
@@ -50,12 +85,34 @@ namespace Fusion::Tests
 	// The shader adds the offset, so adding it to the vertices as well would count it twice.
 	TEST_F(GradientPenTest, OffsetIsNotInTheVertices)
 	{
-		OffsetSentToShader(EPenStyle::Solid, EGradientSpace::ArcLength, 0.25f);
+		Stroke(EPenStyle::Solid, EGradientSpace::ArcLength, 0.25f);
 
-		const IPtr<FRenderSnapshot> frame = LastFrame();
-		f32 smallest = 1;
-		for (SizeT i = 0; i < frame->vertexArray.GetCount(); i++)
-			smallest = std::min(smallest, frame->vertexArray[i].uv.x);
-		EXPECT_FLOAT_EQ(smallest, 0);
+		EXPECT_FLOAT_EQ(PositionsDrawn().left, 0);
+	}
+
+	TEST_F(GradientPenTest, HorizontalLineGetsTheWholeGradient)
+	{
+		Stroke(EPenStyle::Solid, EGradientSpace::WorldSpace, 0, { { 10, 50 }, { 90, 50 } });
+
+		EXPECT_LE(PositionsDrawn().left, 0);
+		EXPECT_GE(PositionsDrawn().right, 1);
+	}
+
+	TEST_F(GradientPenTest, VerticalLineGetsTheWholeGradient)
+	{
+		Stroke(EPenStyle::Solid, EGradientSpace::WorldSpace, 0, { { 50, 10 }, { 50, 90 } });
+
+		EXPECT_LE(PositionsDrawn().top, 0);
+		EXPECT_GE(PositionsDrawn().bottom, 1);
+	}
+
+	// The last side starts at 0.75. If it ran back to 0 instead of on to 1, nothing would be above 0.75.
+	TEST_F(GradientPenTest, LastSideOfAnOutlineReachesTheEnd)
+	{
+		for (EPenStyle style : { EPenStyle::Solid, EPenStyle::Dashed, EPenStyle::Dotted })
+		{
+			Stroke(style, EGradientSpace::ArcLength);
+			EXPECT_GT(PositionsDrawn().right, 0.95f) << "style " << (int)style;
+		}
 	}
 }

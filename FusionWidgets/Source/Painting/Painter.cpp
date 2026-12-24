@@ -708,7 +708,7 @@ namespace Fusion
 
 				const FVec2 dir = (p1 - p0) / segLen;
 				const f32  t0 = isGradientArcLength ? m_TempPoints[i] : 0.0f;
-				const f32  t1 = isGradientArcLength ? m_TempPoints[nextIdx] : 0.0f;
+				const f32  t1 = !isGradientArcLength ? 0.0f : nextIdx == 0 ? 1.0f : m_TempPoints[nextIdx]; // back at the first point, the line has gone all the way round
 
 				f32 segPos = 0.0f;
 				while (segPos < segLen - 0.001f)
@@ -778,7 +778,7 @@ namespace Fusion
 
 				const FVec2 dir = (p1 - p0) / segLen;
 				const f32  t0 = isGradientArcLength ? m_TempPoints[i] : 0.0f;
-				const f32  t1 = isGradientArcLength ? m_TempPoints[nextIdx] : 0.0f;
+				const f32  t1 = !isGradientArcLength ? 0.0f : nextIdx == 0 ? 1.0f : m_TempPoints[nextIdx]; // back at the first point, the line has gone all the way round
 
 				f32 segPos = 0.0f;
 				while (segPos < segLen - 0.001f)
