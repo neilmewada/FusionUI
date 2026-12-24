@@ -31,7 +31,7 @@ namespace Fusion
 
         Ref<FSurface> GetParentSurface() const { return m_ParentSurface.Lock(); }
 
-        u32 GetChildSurfaceCount() const { return m_ChildSurfaces.Size(); }
+        u32 GetChildSurfaceCount() const { return (u32)m_ChildSurfaces.Size(); }
 
         Ref<FSurface> GetChildSurface(u32 index) const { return m_ChildSurfaces[index]; }
 

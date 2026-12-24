@@ -173,7 +173,7 @@ namespace Fusion
 		m_FocusLostWindows.Clear();
 	}
 
-	void* FSDL3PlatformBackend::GetNativeDisplayHandle(FWindowHandle handle)
+	void* FSDL3PlatformBackend::GetNativeDisplayHandle([[maybe_unused]] FWindowHandle handle)
 	{
 #if FUSION_PLATFORM_LINUX
 		if (m_WindowsByHandle.KeyExists(handle))
@@ -415,7 +415,7 @@ namespace Fusion
 		return nullptr;
 	}
 
-	FWindowHandle FSDL3PlatformBackend::CreateWindow(FInstanceHandle instance, const FString& title, u32 width, u32 height, const FPlatformWindowInfo& info)
+	FWindowHandle FSDL3PlatformBackend::CreateWindow([[maybe_unused]] FInstanceHandle instance, const FString& title, u32 width, u32 height, const FPlatformWindowInfo& info)
 	{
 		FSDL3PlatformWindow* parentWindow = nullptr;
 		if (info.ParentWindow.IsValid())

@@ -31,7 +31,7 @@ namespace Fusion
 
         virtual bool IsExpandable() const { return false; }
 
-        virtual bool IsExpanded(FModelIndex index) { return false; }
+        virtual bool IsExpanded([[maybe_unused]] FModelIndex index) { return false; }
 
     protected:
 

@@ -538,7 +538,7 @@ namespace Fusion
 		DetachSubobject(nativeSurface);
 	}
 
-	void FApplicationInstance::OnWindowResized(FWindowHandle window, u32 newWidth, u32 newHeight)
+	void FApplicationInstance::OnWindowResized(FWindowHandle window, [[maybe_unused]] u32 newWidth, [[maybe_unused]] u32 newHeight)
 	{
 		NotifyWindowResize(window);
 	}

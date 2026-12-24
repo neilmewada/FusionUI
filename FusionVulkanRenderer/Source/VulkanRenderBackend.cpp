@@ -423,7 +423,7 @@ namespace Fusion::Vulkan
 		return handle;
 	}
 
-	void FVulkanRenderBackend::ReleaseRenderTarget(FInstanceHandle instance, FRenderTargetHandle renderTarget)
+	void FVulkanRenderBackend::ReleaseRenderTarget([[maybe_unused]] FInstanceHandle instance, FRenderTargetHandle renderTarget)
 	{
 		auto it = m_RenderTargetsByHandle.Find(renderTarget);
 
@@ -863,7 +863,7 @@ namespace Fusion::Vulkan
 			fontAtlasBinding.dstSet = instance->GlobalSet;
 			fontAtlasBinding.pImageInfo = &fontAtlasInfo;
 			
-			vkUpdateDescriptorSets(m_Device, writeSets.Size(), writeSets.Data(), 0, nullptr);
+			vkUpdateDescriptorSets(m_Device, (u32)writeSets.Size(), writeSets.Data(), 0, nullptr);
 		}
 
 		// - Acquire SwapChain -
@@ -982,7 +982,7 @@ namespace Fusion::Vulkan
 					TransitionImageLayout(cmdBuffer, atlas->m_Image, atlas->m_CurLayout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, atlas->m_SubresourceRange);
 					atlas->m_CurLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
 
-					vkCmdCopyBufferToImage(cmdBuffer, m_StagingBuffers[m_FrameSlot]->m_Buffer, atlas->m_Image, atlas->m_CurLayout, m_BufferImageCopies.GetCount(), m_BufferImageCopies.GetData());
+					vkCmdCopyBufferToImage(cmdBuffer, m_StagingBuffers[m_FrameSlot]->m_Buffer, atlas->m_Image, atlas->m_CurLayout, (u32)m_BufferImageCopies.GetCount(), m_BufferImageCopies.GetData());
 
 					TransitionImageLayout(cmdBuffer, atlas->m_Image, atlas->m_CurLayout, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, atlas->m_SubresourceRange);
 					atlas->m_CurLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
@@ -1077,8 +1077,8 @@ namespace Fusion::Vulkan
 						{
 							FUIDrawCmd drawCmd = snapshot->drawCmdArray[drawCmdIndex];
 
-							u32 globalVertexOffset = snapshot->vertexSplits[layerIndex].StartOffset / sizeof(FUIVertex) + drawCmd.VertexOffset;
-							u32 globalIndexOffset = snapshot->indexSplits[layerIndex].StartOffset / sizeof(FUIIndex) + drawCmd.IndexOffset;
+							u32 globalVertexOffset = (u32)(snapshot->vertexSplits[layerIndex].StartOffset / sizeof(FUIVertex) + drawCmd.VertexOffset);
+							u32 globalIndexOffset = (u32)(snapshot->indexSplits[layerIndex].StartOffset / sizeof(FUIIndex) + drawCmd.IndexOffset);
 
 							vkCmdDrawIndexed(cmdBuffer, drawCmd.IndexCount, 1, globalIndexOffset, (int32_t)globalVertexOffset, 0);
 						}
@@ -1565,7 +1565,7 @@ namespace Fusion::Vulkan
 			vertexAttributes[3].location = 3;
 			vertexAttributes[3].offset = offsetof(FUIVertex, drawItemIndex);
 
-			vertexInputState.vertexAttributeDescriptionCount = vertexAttributes.size();
+			vertexInputState.vertexAttributeDescriptionCount = (u32)vertexAttributes.size();
 			vertexInputState.pVertexAttributeDescriptions = vertexAttributes.data();
 
 			graphicsPipelineCI.pVertexInputState = &vertexInputState;
@@ -1649,7 +1649,7 @@ namespace Fusion::Vulkan
 
 				m_MainPipeline->m_ImmutableSamplers.Add(sampler);
 
-				setLayoutCI.bindingCount = bindings.Size();
+				setLayoutCI.bindingCount = (u32)bindings.Size();
 				setLayoutCI.pBindings = bindings.Data();
 
 				VkDescriptorSetLayout setLayout = nullptr;
@@ -1875,7 +1875,7 @@ namespace Fusion::Vulkan
 			vertexAttributes[1].location = 1;
 			vertexAttributes[1].offset = offsetof(FUIQuadVertex, uv);
 
-			vertexInputState.vertexAttributeDescriptionCount = vertexAttributes.size();
+			vertexInputState.vertexAttributeDescriptionCount = (u32)vertexAttributes.size();
 			vertexInputState.pVertexAttributeDescriptions = vertexAttributes.data();
 
 			graphicsPipelineCI.pVertexInputState = &vertexInputState;
@@ -1951,7 +1951,7 @@ namespace Fusion::Vulkan
 					.pImmutableSamplers = m_MipMapPipeline->m_ImmutableSamplers.Data()
 				});
 
-				setLayoutCI.bindingCount = bindings.Size();
+				setLayoutCI.bindingCount = (u32)bindings.Size();
 				setLayoutCI.pBindings = bindings.Data();
 
 				VkDescriptorSetLayout setLayout = nullptr;

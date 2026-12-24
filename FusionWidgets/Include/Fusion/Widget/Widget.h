@@ -105,7 +105,7 @@ namespace Fusion
 
         virtual int GetChildCount() { return 0; }
 
-        virtual Ref<FWidget> GetChildAt(u32 index) { return nullptr; }
+        virtual Ref<FWidget> GetChildAt([[maybe_unused]] u32 index) { return nullptr; }
 
         int GetIndexOfChild(Ref<FWidget> child);
 
@@ -155,7 +155,7 @@ namespace Fusion
 
         void DetachFromParent();
 
-        virtual void DetachChild(Ref<FWidget> child) {}
+        virtual void DetachChild([[maybe_unused]] Ref<FWidget> child) {}
 
         virtual void OnAttachedToParent(Ref<FWidget> parent);
 
@@ -181,7 +181,7 @@ namespace Fusion
 
         // - Cursor -
 
-        virtual FCursor GetActiveCursorAt(FVec2 localPos) { return FCursor::Inherit(); }
+        virtual FCursor GetActiveCursorAt([[maybe_unused]] FVec2 localPos) { return FCursor::Inherit(); }
 
         // - Paint -
 
@@ -210,7 +210,7 @@ namespace Fusion
         virtual void OnEnabled() {}
         virtual void OnDisabled() {}
 
-        virtual bool ShouldHitTestChildren(FVec2 localMousePos) { return true; }
+        virtual bool ShouldHitTestChildren([[maybe_unused]] FVec2 localMousePos) { return true; }
 
         bool SelfHitTest(FVec2 localMousePos);
 

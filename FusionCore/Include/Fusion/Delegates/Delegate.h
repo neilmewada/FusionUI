@@ -93,7 +93,7 @@ namespace Fusion
             m_Target = object;
             m_bHasTarget = true;
 
-            m_Function = [weakTarget = m_Target, method](TArgs... args) -> TReturn
+            m_Function = [weakTarget = m_Target, method]([[maybe_unused]] TArgs... args) -> TReturn
             {
                 Ref<FObject> target = weakTarget.Lock();
                 FUSION_ASSERT(target.IsValid(), "Delegate called on a destroyed object!");

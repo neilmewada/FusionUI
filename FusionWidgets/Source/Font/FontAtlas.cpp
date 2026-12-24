@@ -78,7 +78,7 @@ namespace Fusion
             return;
 
         FT_Face ftFace = nullptr;
-        FT_New_Memory_Face(m_FtLibrary, data, dataSize, 0, &ftFace);
+        FT_New_Memory_Face(m_FtLibrary, data, (FT_Long)dataSize, 0, &ftFace);
         if (ftFace == nullptr)
             return;
 

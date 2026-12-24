@@ -100,12 +100,12 @@ namespace Fusion
 		m_WidgetFlags &= ~EWidgetFlags::PendingConstruction;
 	}
 
-	void FWidget::OnAttachedToParent(Ref<FWidget> parent)
+	void FWidget::OnAttachedToParent([[maybe_unused]] Ref<FWidget> parent)
 	{
 		RefreshStyle();
 	}
 
-	void FWidget::OnDetachedFromParent(Ref<FWidget> parent)
+	void FWidget::OnDetachedFromParent([[maybe_unused]] Ref<FWidget> parent)
 	{
 		RefreshStyle();
 	}

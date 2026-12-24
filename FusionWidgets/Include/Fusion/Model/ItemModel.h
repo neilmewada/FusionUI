@@ -95,7 +95,7 @@ namespace Fusion
 
         virtual FModelIndex GetParent(const FModelIndex& index) = 0;
 
-        virtual f32 GetColumnFillRatioHint(u32 column) { return 1.0f; }
+        virtual f32 GetColumnFillRatioHint([[maybe_unused]] u32 column) { return 1.0f; }
 
         virtual bool HasIcons(u32 column) = 0;
 

@@ -36,7 +36,7 @@ namespace Fusion
         m_SelectionModel->ClearSelection();
     }
 
-    void FItemView::OnSelectionChanged(const FModelIndexList& added, const FModelIndexList& removed)
+    void FItemView::OnSelectionChanged([[maybe_unused]] const FModelIndexList& added, [[maybe_unused]] const FModelIndexList& removed)
     {
 
     }

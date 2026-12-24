@@ -78,16 +78,16 @@ namespace Fusion
 		virtual bool IsUserRequestingExit() = 0;
 
         //! @brief Keeps the app drawing during a live resize. Must only run while pumping or waiting for events.
-        virtual void SetContinuousResizeTick(const FDelegate<void()>& tick) {}
+        virtual void SetContinuousResizeTick([[maybe_unused]] const FDelegate<void()>& tick) {}
 
-        virtual void StartTextInput(FWindowHandle window) {}
-        virtual void StopTextInput(FWindowHandle window) {}
+        virtual void StartTextInput([[maybe_unused]] FWindowHandle window) {}
+        virtual void StopTextInput([[maybe_unused]] FWindowHandle window) {}
 
         // - Native Handles -
 
         virtual void* GetNativeWindowHandle(FWindowHandle handle) = 0;
 
-        virtual void* GetNativeDisplayHandle(FWindowHandle handle) { return nullptr; }
+        virtual void* GetNativeDisplayHandle([[maybe_unused]] FWindowHandle handle) { return nullptr; }
 
 		// - Events -
 
@@ -107,13 +107,13 @@ namespace Fusion
         //! On Wayland the OS only reports pointer coordinates while the pointer is
         //! over one of our surfaces, so callers must ask this before using
         //! GetMousePosition().
-        virtual bool IsMouseOverWindow(FWindowHandle window) { return true; }
+        virtual bool IsMouseOverWindow([[maybe_unused]] FWindowHandle window) { return true; }
 
         //! @brief Pointer position relative to the given window, in window (logical)
         //! pixels.
         //! Wayland has no global cursor position, so GetGlobalMousePosition() stays
         //! at (0,0) there and hit testing must use this instead.
-        virtual FVec2 GetMousePosition(FWindowHandle window) { return GetGlobalMousePosition(); }
+        virtual FVec2 GetMousePosition([[maybe_unused]] FWindowHandle window) { return GetGlobalMousePosition(); }
 
         //! @brief True when the backend talks to a Wayland compositor.
         //! Wayland exposes neither a global pointer nor screen-space window positions.

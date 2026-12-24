@@ -159,9 +159,9 @@ namespace Fusion
 
         virtual void OnConstruct() {}
 
-		virtual void OnSubobjectAttached(Ref<FObject> subobject) {}
+		virtual void OnSubobjectAttached([[maybe_unused]] Ref<FObject> subobject) {}
 
-		virtual void OnSubobjectDetached(Ref<FObject> subobject) {}
+		virtual void OnSubobjectDetached([[maybe_unused]] Ref<FObject> subobject) {}
 
 		virtual void OnDetachFromOuter() {}
 

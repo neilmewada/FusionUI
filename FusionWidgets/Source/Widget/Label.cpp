@@ -11,7 +11,7 @@ namespace Fusion
 		m_Font = FFont::Regular(FFont::kDefaultFamilyName, 16);
 	}
 
-	FVec2 FLabel::MeasureContent(FVec2 availableSize)
+	FVec2 FLabel::MeasureContent([[maybe_unused]] FVec2 availableSize)
 	{
 		if (Text().Empty() || !Font().Valid())
 			return m_DesiredSize = FVec2();

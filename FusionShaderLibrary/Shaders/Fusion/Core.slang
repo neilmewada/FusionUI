@@ -1,5 +1,5 @@
 
-static constexpr uint MAX_CLIP_RECT_DEPTH = 8;
+static const uint MAX_CLIP_RECT_DEPTH = 8;
 
 // = Data Structures =
 

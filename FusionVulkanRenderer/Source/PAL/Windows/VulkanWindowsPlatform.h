@@ -50,7 +50,7 @@ namespace Fusion::Vulkan
 #endif
         }
 
-        static FWindowsVulkanTempSurface CreateTempSurface(FVulkanRenderBackend* renderBackend, VkInstance instance)
+        static FWindowsVulkanTempSurface CreateTempSurface([[maybe_unused]] FVulkanRenderBackend* renderBackend, VkInstance instance)
         {
             FWindowsVulkanTempSurface tempSurfaceData;
 

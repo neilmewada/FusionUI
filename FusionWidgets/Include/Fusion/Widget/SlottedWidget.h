@@ -14,7 +14,7 @@ namespace Fusion
 
         void Construct() override;
 
-        virtual void OnSlotSet(const FName& slotName) {}
+        virtual void OnSlotSet([[maybe_unused]] const FName& slotName) {}
 
     public:
 
@@ -24,7 +24,7 @@ namespace Fusion
 
         virtual u32 GetSlotCount() { return 0; }
 
-        virtual bool IsValidSlotWidget(u32 slot, FWidget* widget) { return false; }
+        virtual bool IsValidSlotWidget([[maybe_unused]] u32 slot, [[maybe_unused]] FWidget* widget) { return false; }
 
         bool SetSlotWidget(u32 slot, Ref<FWidget> widget);
 

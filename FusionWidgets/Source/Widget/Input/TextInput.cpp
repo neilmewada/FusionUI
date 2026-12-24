@@ -125,7 +125,7 @@ namespace Fusion
         m_TextAreaRight = textRight;
     }
 
-    FCursor FTextInput::GetActiveCursorAt(FVec2 localPos)
+    FCursor FTextInput::GetActiveCursorAt([[maybe_unused]] FVec2 localPos)
     {
         return FCursor::System(ESystemCursor::IBeam);
     }

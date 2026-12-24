@@ -429,7 +429,7 @@ namespace Fusion
         return FEventReply::Unhandled();
     }
 
-    void FScrollBox::OnMouseLeave(FMouseEvent& event)
+    void FScrollBox::OnMouseLeave([[maybe_unused]] FMouseEvent& event)
     {
         if (!Enabled())
             return;

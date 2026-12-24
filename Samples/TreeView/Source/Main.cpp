@@ -162,7 +162,7 @@ public:
         rootNode.AddChild("vcpkg.json",     true);
     }
 
-    u32 GetColumnCount(const FModelIndex& parent) override
+    u32 GetColumnCount([[maybe_unused]] const FModelIndex& parent) override
     {
         return 2; // Name, Type
     }
@@ -310,7 +310,7 @@ public:
 					.Style("TextInput/Base")
 					.Placeholder("Type here...")
 					.FillRatio(1.0f)
-					.OnTextChanged([this](const FString& text)
+					.OnTextChanged([this]([[maybe_unused]] const FString& text)
 					{
 					})
 				),

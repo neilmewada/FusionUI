@@ -6,7 +6,7 @@
 
 namespace Fusion
 {
-    SDL_HitTestResult SDLHitTest(SDL_Window *win, const SDL_Point *area, void *)
+    SDL_HitTestResult SDLHitTest([[maybe_unused]] SDL_Window *win, const SDL_Point *area, void *)
     {
         if (area->y < 28) {
             if (area->x < 80) {

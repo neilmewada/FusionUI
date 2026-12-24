@@ -9,11 +9,11 @@ namespace Fusion
 
 		FString& line = m_Lines[lineNumber];
 
-		byteOffsetInLine = FMath::Min<u32>(byteOffsetInLine, line.ByteLength());
+		byteOffsetInLine = FMath::Min<u32>(byteOffsetInLine, (u32)line.ByteLength());
 
 		line.InsertBytes(byteOffsetInLine, text);
 
-		m_TotalBytes += text.ByteLength();
+		m_TotalBytes += (u32)text.ByteLength();
 	}
 
 	void FLineBuffer::Delete(u32 lineNumber, u32 byteOffsetInLine, u32 byteLength)
@@ -43,7 +43,7 @@ namespace Fusion
 
 	u32 FLineBuffer::LineCount()
 	{
-		return m_Lines.Size();
+		return (u32)m_Lines.Size();
 	}
 
 } // namespace Fusion

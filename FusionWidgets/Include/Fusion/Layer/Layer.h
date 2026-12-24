@@ -50,7 +50,7 @@ namespace Fusion
 
         FUIDrawList* GetDrawList() { return &m_DrawList; }
 
-        u32 GetSplitPointCount() { return m_SplitPoints.Size(); }
+        u32 GetSplitPointCount() { return (u32)m_SplitPoints.Size(); }
 
         const FLayerSplitPoint& GetSplitPoint(u32 index) { return m_SplitPoints[index]; }
 

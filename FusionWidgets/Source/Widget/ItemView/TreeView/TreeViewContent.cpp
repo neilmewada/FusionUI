@@ -27,7 +27,7 @@ namespace Fusion
         MarkPaintDirty();
     }
 
-    void FTreeViewContent::OnScrollOffsetChanged(FVec2 offset)
+    void FTreeViewContent::OnScrollOffsetChanged([[maybe_unused]] FVec2 offset)
     {
         UpdateVisibleRows(m_CachedFinalSize);
     }

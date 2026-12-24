@@ -59,7 +59,7 @@ namespace Fusion
     {
         IPtr<FImage> image = new FImage();
         image->m_Name = MoveTemp(name);
-    	image->m_Data = stbi_load_from_memory(data, size, &image->Width, &image->Height, &image->Channels, desiredChannels);
+    	image->m_Data = stbi_load_from_memory(data, (int)size, &image->Width, &image->Height, &image->Channels, desiredChannels);
         image->m_UsesMalloc = false;
         image->m_UsesStbImage = true;
 
