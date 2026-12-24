@@ -7,6 +7,16 @@ namespace Fusion
 {
     class FLayerTree;
     class FPainter;
+    class FLayer;
+
+    //! @brief Marks where a child layer is drawn within its parent's draw list.
+    struct FLayerSplitPoint
+    {
+        SizeT DrawCmdIndex = 0;
+
+        // Not an index into the parent's children: those are synced separately from painting, so they can differ.
+        Ref<FLayer> ChildLayer;
+    };
 
     class FUSIONWIDGETS_API FLayer : public FObject
     {
@@ -39,7 +49,7 @@ namespace Fusion
 
         u32 GetSplitPointCount() { return m_SplitPoints.Size(); }
 
-        SizeT GetSplitPoint(u32 index) { return m_SplitPoints[index]; }
+        const FLayerSplitPoint& GetSplitPoint(u32 index) { return m_SplitPoints[index]; }
 
         const FAffineTransform& GetTransformInParentSpace() const { return m_CachedTransformInParentLayerSpace; }
 
@@ -61,7 +71,7 @@ namespace Fusion
 
         bool m_NeedsCompositing = false;
         FUIDrawList m_DrawList;
-        TArray<SizeT> m_SplitPoints;
+        TArray<FLayerSplitPoint> m_SplitPoints;
 
         friend class FLayerTree;
         friend class FPainter;

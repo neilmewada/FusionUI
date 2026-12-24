@@ -1131,7 +1131,8 @@ namespace Fusion
 
 		for (u32 i = 0; i < drawCmdSplitCount; i++)
 		{
-			SizeT sp = layer->GetSplitPoint(i);
+			const FLayerSplitPoint& splitPoint = layer->GetSplitPoint(i);
+			SizeT sp = splitPoint.DrawCmdIndex;
 
 			FUIRenderPass rp1 = {
 				//.renderTarget = nullptr,
@@ -1149,7 +1150,7 @@ namespace Fusion
 			}
 
 			// Child's index in the split arrays = current count before it inserts
-			CompositeLayer(snapshot, layer->GetChild(i), (int)snapshot->vertexSplits.GetCount(), surfaceTransform);
+			CompositeLayer(snapshot, splitPoint.ChildLayer, (int)snapshot->vertexSplits.GetCount(), surfaceTransform);
 		}
 
 		FUIRenderPass rp2 = {

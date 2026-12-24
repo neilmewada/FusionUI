@@ -105,7 +105,7 @@ namespace Fusion
 				{
 					// NewDrawCmd() reuses an empty command, so take the index after calling it.
 					m_DrawList.NewDrawCmd();
-					m_SplitPoints.Add(m_DrawList.GetCurrentDrawCmdCount() - 1);
+					m_SplitPoints.Add({ .DrawCmdIndex = m_DrawList.GetCurrentDrawCmdCount() - 1, .ChildLayer = layer });
 
 					layer->m_CachedTransformInParentLayerSpace = painter.GetCurrentTransform();
 

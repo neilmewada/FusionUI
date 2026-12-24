@@ -423,6 +423,14 @@ namespace Fusion
 			if (Ref<FSurface> surface = m_ParentSurface.Lock())
 				surface->MarkLayerTreeDirty();
 		}
+
+		if (isPaint != wasPaint)
+		{
+			// This widget now paints into a different layer, so the parent's draw list is stale too.
+			MarkPaintDirty();
+			if (Ref<FWidget> parent = GetParentWidget())
+				parent->MarkPaintDirty();
+		}
 	}
 
 	void FWidget::Paint([[maybe_unused]] FPainter& painter)

@@ -289,7 +289,12 @@ namespace Fusion
             if (self.Excluded() == value)
                 return self;
             static_cast<FWidget&>(self).SetWidgetFlag(EWidgetFlags::Excluded, value);
-            self.MarkLayoutDirty();
+
+            // Mark the parent, as an excluded widget isn't arranged and so never clears its own dirty flag.
+            if (Ref<FWidget> parent = self.GetParentWidget())
+                parent->MarkLayoutDirty();
+            else
+                self.MarkLayoutDirty();
             return self;
         }
 
