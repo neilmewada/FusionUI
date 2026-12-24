@@ -1049,7 +1049,10 @@ namespace Fusion
 			f32 localY = cursorY - glyph.BearingY * scale;  // cursorY is the baseline
 
 			if (IsRectClipped(FRect::FromSize(localX, localY, quadW, quadH)))
+			{
+				cursorX += (f32)glyph.Advance * scale;
 				continue;
+			}
 
 			f32 u0 = (f32)glyph.X / glyph.AtlasSize;
 			f32 v0 = (f32)glyph.Y / glyph.AtlasSize;
