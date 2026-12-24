@@ -83,6 +83,15 @@ namespace Fusion
 
 	void FApplicationInstance::Shutdown()
 	{
+		// Close what is still open while the backends and atlases exist, because surfaces need them to clean up.
+		auto surfaces = m_Surfaces;
+		for (Ref<FSurface> surface : surfaces)
+		{
+			surface->FinishClose();
+		}
+		m_Surfaces.Clear();
+		m_SurfacesToClose.Clear();
+
 		m_ImageAtlas->Shutdown();
 		m_ImageAtlas = nullptr;
 
