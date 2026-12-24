@@ -290,6 +290,19 @@ namespace Fusion
 		return nativeSurface;
 	}
 
+	Ref<FNativeSurface> FApplicationInstance::OpenWindow(const FString& title, FVec2i size, Ref<FWidget> content, const FPlatformWindowInfo& info)
+	{
+		FWindowHandle window = m_PlatformBackend->CreateWindow(m_InstanceHandle, title, size.width, size.height, info);
+		if (window.IsNull())
+			return nullptr;
+
+		Ref<FNativeSurface> surface = CreateNativeSurfaceForWindow(window);
+
+		surface->SetOwningWidget(content);
+
+		return surface;
+	}
+
 	void FApplicationInstance::AddSurface(Ref<FSurface> surface)
 	{
 		if (m_Surfaces.Contains(surface))

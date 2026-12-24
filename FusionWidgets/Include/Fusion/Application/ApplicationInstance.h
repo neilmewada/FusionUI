@@ -74,6 +74,8 @@ namespace Fusion
 
 		Ref<FNativeSurface> CreateNativeSurfaceForWindow(FWindowHandle window);
 
+		Ref<FNativeSurface> OpenWindow(const FString& title, FVec2i size, Ref<FWidget> content, const FPlatformWindowInfo& info = {});
+
 		void AddSurface(Ref<FSurface> surface);
 
 		//! @brief Whether any top-level surface is open. Child surfaces close with their parent, so they do not count.
