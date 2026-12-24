@@ -143,6 +143,9 @@ namespace Fusion
 
         FDelegate<void()> m_ContinuousResizeTick{};
 
+        // SDL also reports resizes caused by our own calls, such as opening a window mid-tick.
+        bool m_CanResizeTick = false;
+
         THashMap<ESystemCursor, SDL_Cursor*> m_SystemCursors;
 
         friend bool SDLEventWatch(void* userdata, SDL_Event* event);

@@ -29,7 +29,13 @@ namespace Fusion
 		{
 			FWindowHandle windowId = event->window.windowID;
 			backend->ProcessWindowResizeEvent(windowId);
-			backend->m_ContinuousResizeTick.ExecuteIfBound();
+
+			if (backend->m_CanResizeTick)
+			{
+				backend->m_CanResizeTick = false; // The tick itself may open or resize a window
+				backend->m_ContinuousResizeTick.ExecuteIfBound();
+				backend->m_CanResizeTick = true;
+			}
 		}
 		return true;
 	}
@@ -227,11 +233,15 @@ namespace Fusion
 
 	void FSDL3PlatformBackend::WaitForEvents(u32 timeoutMs)
 	{
+		m_CanResizeTick = true;
 		SDL_WaitEventTimeout(nullptr, (Sint32)timeoutMs);
+		m_CanResizeTick = false;
 	}
 
 	void FSDL3PlatformBackend::PumpEvents()
 	{
+		m_CanResizeTick = true;
+
 		// Handle SDL Events
 		SDL_Event sdlEvent;
 
@@ -263,6 +273,8 @@ namespace Fusion
 				ProcessInputEvents(sdlEvent);
 			}
 		}
+
+		m_CanResizeTick = false;
 	}
 
 	void FSDL3PlatformBackend::SetInstanceEventSink(FInstanceHandle instance, IFPlatformEventSink* eventSink)

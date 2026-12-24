@@ -77,6 +77,7 @@ namespace Fusion
 
 		virtual bool IsUserRequestingExit() = 0;
 
+        //! @brief Keeps the app drawing during a live resize. Must only run while pumping or waiting for events.
         virtual void SetContinuousResizeTick(const FDelegate<void()>& tick) {}
 
         virtual void StartTextInput(FWindowHandle window) {}
