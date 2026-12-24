@@ -984,6 +984,16 @@ namespace Fusion::Vulkan
 						atlas->m_CurLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
                         
                         vkCmdClearColorImage(cmdBuffer, atlas->m_Image, atlas->m_CurLayout, &clearColor, 1, &range);
+
+						// The layout stays the same, so TransitionImageLayout won't make the copy below wait for the clear.
+						VkMemoryBarrier clearBarrier{};
+						clearBarrier.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
+						clearBarrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+						clearBarrier.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+						vkCmdPipelineBarrier(cmdBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0,
+							1, &clearBarrier,
+							0, nullptr,
+							0, nullptr);
                     }
 
 					m_BufferImageCopies.RemoveAll();
@@ -1249,6 +1259,8 @@ namespace Fusion::Vulkan
 			candidates.Add({ .Type = properties.deviceType, .CanShowWindow = CanShowWindow(device, tempSurfaceData.tempSurface) });
 		}
 
+		//for (FDeviceCandidate& c : candidates) c.CanShowWindow &= c.Type != VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU; // TEMP: test on the integrated GPU
+
 		const int deviceIndex = PickDevice(candidates);
 		if (deviceIndex >= 0)
 			m_PhysicalDevice = physicalDevices[deviceIndex];
@@ -1498,6 +1510,18 @@ namespace Fusion::Vulkan
 
 			renderPassCI.subpassCount = 1;
 			renderPassCI.pSubpasses = &subpass;
+
+			// Without this, the pass can start changing the image's layout before the screen is done with it.
+			VkSubpassDependency acquireDependency{};
+			acquireDependency.srcSubpass = VK_SUBPASS_EXTERNAL;
+			acquireDependency.dstSubpass = 0;
+			acquireDependency.srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+			acquireDependency.dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+			acquireDependency.srcAccessMask = 0;
+			acquireDependency.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+
+			renderPassCI.dependencyCount = 1;
+			renderPassCI.pDependencies = &acquireDependency;
 
 			result = vkCreateRenderPass(m_Device, &renderPassCI, VULKAN_CPU_ALLOCATOR, &m_RenderPass);
 			VULKAN_CHECK(result, "Failed to create VkRenderPass.");
