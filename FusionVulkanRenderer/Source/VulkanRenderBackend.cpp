@@ -6,6 +6,7 @@
 #define VMA_IMPLEMENTATION
 #include <vma/vk_mem_alloc.h>
 
+#include "DeviceSupport.h"
 #include "PAL/VulkanPlatform.h"
 
 namespace Fusion::Vulkan
@@ -62,6 +63,34 @@ namespace Fusion::Vulkan
 		
 		createInfo.messageType = VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT;
 		createInfo.pfnUserCallback = VulkanValidationCallback;
+	}
+
+	static bool CanShowWindow(VkPhysicalDevice device, VkSurfaceKHR surface)
+	{
+		uint32_t extensionCount = 0;
+		vkEnumerateDeviceExtensionProperties(device, nullptr, &extensionCount, nullptr);
+		TArray<VkExtensionProperties> extensions(extensionCount);
+		vkEnumerateDeviceExtensionProperties(device, nullptr, &extensionCount, extensions.Data());
+
+		bool hasSwapChain = false;
+		for (const VkExtensionProperties& extension : extensions)
+			hasSwapChain |= strcmp(extension.extensionName, VK_KHR_SWAPCHAIN_EXTENSION_NAME) == 0;
+		if (!hasSwapChain)
+			return false;
+
+		uint32_t familyCount = 0;
+		vkGetPhysicalDeviceQueueFamilyProperties(device, &familyCount, nullptr);
+		TArray<VkQueueFamilyProperties> families(familyCount);
+		vkGetPhysicalDeviceQueueFamilyProperties(device, &familyCount, families.Data());
+
+		for (uint32_t i = 0; i < familyCount; i++)
+		{
+			VkBool32 canPresent = VK_FALSE;
+			vkGetPhysicalDeviceSurfaceSupportKHR(device, i, surface, &canPresent);
+			if (canPresent && (families[i].queueFlags & VK_QUEUE_GRAPHICS_BIT))
+				return true;
+		}
+		return false;
 	}
 
 	// -----------------------------------------------------------------
@@ -1205,30 +1234,26 @@ namespace Fusion::Vulkan
 			FUSION_LOG_ERROR("Vulkan", "Failed to find any Vulkan-compatible physical devices.");
 		}
 
-#if FUSION_PLATFORM_MAC
-		m_PhysicalDevice = physicalDevices[0];
-#else
-		if (physicalDeviceCount == 1)
-		{
-			m_PhysicalDevice = physicalDevices[0];
-		}
-		else
-		{
-			for (int i = 0; i < physicalDevices.Size(); ++i)
-			{
-				VkPhysicalDeviceProperties properties{};
-				vkGetPhysicalDeviceProperties(physicalDevices[i], &properties);
+		// Choosing a GPU needs a surface, to know which ones can show a window.
+		FVulkanTempSurface tempSurfaceData = FVulkanPlatform::CreateTempSurface(this, m_VulkanInstance);
 
-				if (properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU)
-				{
-					m_PhysicalDevice = physicalDevices[i];
-					break;
-				}
-			}
-		}
-#endif
+		// Without a surface the queries below get VK_NULL_HANDLE and some drivers
+		// (Intel Mesa) crash instead of returning an error.
+		FUSION_ASSERT(tempSurfaceData.tempSurface != VK_NULL_HANDLE, "Failed to create a temporary Vulkan surface.");
 
-		FUSION_ASSERT(m_PhysicalDevice != VK_NULL_HANDLE, "Failed to find a suitable Vulkan physical device.");
+		TArray<FDeviceCandidate> candidates;
+		for (VkPhysicalDevice device : physicalDevices)
+		{
+			VkPhysicalDeviceProperties properties{};
+			vkGetPhysicalDeviceProperties(device, &properties);
+			candidates.Add({ .Type = properties.deviceType, .CanShowWindow = CanShowWindow(device, tempSurfaceData.tempSurface) });
+		}
+
+		const int deviceIndex = PickDevice(candidates);
+		if (deviceIndex >= 0)
+			m_PhysicalDevice = physicalDevices[deviceIndex];
+
+		FUSION_ASSERT(m_PhysicalDevice != VK_NULL_HANDLE, "Failed to find a GPU that can draw to a window with Vulkan.");
 
 		vkGetPhysicalDeviceProperties(m_PhysicalDevice, &m_PhysicalDeviceProperties);
 		vkGetPhysicalDeviceFeatures(m_PhysicalDevice, &m_PhysicalDeviceFeatures);
@@ -1248,12 +1273,7 @@ namespace Fusion::Vulkan
 
 		// - Surface -
 
-		FVulkanTempSurface tempSurfaceData = FVulkanPlatform::CreateTempSurface(this, m_VulkanInstance);
 		{
-			// Without a surface the queries below get VK_NULL_HANDLE and some drivers
-			// (Intel Mesa) crash instead of returning an error.
-			FUSION_ASSERT(tempSurfaceData.tempSurface != VK_NULL_HANDLE, "Failed to create a temporary Vulkan surface.");
-
 			vkGetPhysicalDeviceSurfaceCapabilitiesKHR(m_PhysicalDevice, tempSurfaceData.tempSurface, &m_SurfaceCapabilities);
 
 			uint32_t surfaceFormatCount = 0;
@@ -1369,7 +1389,7 @@ namespace Fusion::Vulkan
 		deviceCI.ppEnabledExtensionNames = deviceExtensionNames.Empty() ? nullptr : deviceExtensionNames.Data();
 
 		VkPhysicalDeviceFeatures deviceFeaturesToUse{};
-		deviceFeaturesToUse.samplerAnisotropy = VK_TRUE;
+		deviceFeaturesToUse.samplerAnisotropy = m_PhysicalDeviceFeatures.samplerAnisotropy;
 
 		if (m_PhysicalDeviceFeatures.sparseBinding && m_PhysicalDeviceFeatures.sparseResidencyImage2D)
 		{
@@ -1626,8 +1646,8 @@ namespace Fusion::Vulkan
 				fontSamplerCI.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
 				fontSamplerCI.addressModeU = fontSamplerCI.addressModeV = fontSamplerCI.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER;
 				fontSamplerCI.borderColor = VK_BORDER_COLOR_FLOAT_TRANSPARENT_BLACK;
-				fontSamplerCI.anisotropyEnable = VK_TRUE;
-				fontSamplerCI.maxAnisotropy = 16;
+				fontSamplerCI.maxAnisotropy = PickAnisotropy(m_PhysicalDeviceFeatures, m_PhysicalDeviceProperties.limits);
+				fontSamplerCI.anisotropyEnable = fontSamplerCI.maxAnisotropy > 0;
 				fontSamplerCI.compareEnable = VK_FALSE;
 				fontSamplerCI.minLod = 0;
 				fontSamplerCI.minFilter = VK_FILTER_LINEAR;
@@ -1928,8 +1948,8 @@ namespace Fusion::Vulkan
 				fontSamplerCI.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
 				fontSamplerCI.addressModeU = fontSamplerCI.addressModeV = fontSamplerCI.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER;
 				fontSamplerCI.borderColor = VK_BORDER_COLOR_FLOAT_TRANSPARENT_BLACK;
-				fontSamplerCI.anisotropyEnable = VK_TRUE;
-				fontSamplerCI.maxAnisotropy = 16;
+				fontSamplerCI.maxAnisotropy = PickAnisotropy(m_PhysicalDeviceFeatures, m_PhysicalDeviceProperties.limits);
+				fontSamplerCI.anisotropyEnable = fontSamplerCI.maxAnisotropy > 0;
 				fontSamplerCI.compareEnable = VK_FALSE;
 				fontSamplerCI.minLod = 0;
 				fontSamplerCI.minFilter = VK_FILTER_LINEAR;

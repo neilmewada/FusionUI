@@ -36,4 +36,6 @@ if(FUSION_PLATFORM_MAC)
     )
 endif()
 
-
+if(FUSION_BUILD_TESTS)
+    add_subdirectory(Tests)
+endif()
