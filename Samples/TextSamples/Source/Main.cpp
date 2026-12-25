@@ -105,6 +105,51 @@ public:
 		secondOverlay = nullptr;
 	}
 
+	Ref<FNativeSurface> nativeSurface;
+
+	void DestroyNativeSurface()
+	{
+		if (!nativeSurface.IsValid())
+			return;
+
+		nativeSurface->Close();
+		nativeSurface = nullptr;
+	}
+
+	void SpawnNativeSurface()
+	{
+		if (nativeSurface.IsValid())
+			return;
+
+		auto parent = GetParentSurface()->GetNativeSurface();
+
+		nativeSurface = parent->OpenChildWindow("Child", FVec2i(200, 300), nullptr, {
+			.OpenCentered = false,
+			.OpenPos = FVec2i(-50, 100),
+			.WindowFlags = EPlatformWindowFlags::PopupMenu | EPlatformWindowFlags::NotFocusable,
+			.ParentWindow = parent->GetWindowHandle()
+		});
+
+		if (!nativeSurface)
+			return;
+
+		nativeSurface->SetOwningWidget(
+			FNew(FDecoratedBox)
+			.Background(FColors::Cyan)
+			.Child(
+				FNew(FVerticalStack)
+				(
+					FNew(FTextButton)
+					.Text("Close")
+					.Style("Button/Primary")
+					.Height(32)
+					.Name("DestroyBtn")
+					.OnClick(FUSION_HANDLER(this, DestroyNativeSurface))
+				)
+			)
+		);
+	}
+
 	void Construct() override
 	{
 		Super::Construct();
@@ -183,6 +228,32 @@ public:
 						.Text("This is the content body.")
 						.FontSize(10)
 					)
+				),
+
+				FNew(FHorizontalStack)
+				.ContentHAlign(EHAlign::Center)
+				.ContentVAlign(EVAlign::Center)
+				.Spacing(10)
+				(
+					FNew(FTextButton)
+					.FillRatio(1.0f)
+					.Height(32)
+					.Style("Button/Primary")
+					.Text("Primary")
+					.OnClick(FUSION_HANDLER(this, SpawnNativeSurface)),
+
+					FNew(FTextButton)
+					.FillRatio(1.0f)
+					.Height(32)
+					.Text("Secondary")
+					.Style("Button/Secondary"),
+
+					FNew(FTextButton)
+					.FillRatio(1.0f)
+					.Height(32)
+					.Text("Destructive")
+					.Style("Button/Destructive")
+					.OnClick(FUSION_HANDLER(this, DestroyNativeSurface))
 				),
 
 				FNew(FWidget)

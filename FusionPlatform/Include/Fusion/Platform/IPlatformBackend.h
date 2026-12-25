@@ -33,6 +33,7 @@ namespace Fusion
         ToolTip = FUSION_BIT(0),
         PopupMenu = FUSION_BIT(1),
         Utility = FUSION_BIT(2),
+        NotFocusable = FUSION_BIT(3),
     };
     FUSION_ENUM_CLASS_FLAGS(EPlatformWindowFlags);
 
