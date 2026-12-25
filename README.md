@@ -14,7 +14,7 @@ A **cross-platform** C++23 retained-mode UI library with declarative widgets, GP
 
 Join discord server here: https://discord.gg/TXGWUrFarx
 
-[Quick Start](#quick-start) | [Building](#building) | [Features](#features)
+[Quick Start](#quick-start) | [Building](#building) | [Features](#features) | [Wiki](https://github.com/neilmewada/FusionUI/wiki)
 
 ![](./Screenshots/Sample2.png)
 
@@ -61,7 +61,7 @@ int main(int argc, char* argv[])
 {
     FApplication app(argc, argv);
 
-    Ref<FTheme> theme = app.CreateDefaultTheme();
+    Ref<FTheme> theme = app.CreateMainTheme();
     theme->MergeStyleSheet(FUSION_STYLE_SHEET
     {
         FUSION_STYLE(FButton, "Button/Primary", Shape, Background, Border)
@@ -168,22 +168,24 @@ The rendering interface (`IFRenderBackend`) is public API — bring your own bac
 
 ## Building
 
-**Requirements:** CMake 3.21+, C++23, Vulkan SDK, SDL3, FreeType
+**Requirements:** CMake 3.21+, a C++23 compiler, and Vulkan SDK 1.3.296+ (it includes `slangc`, which compiles the shaders)
+
+SDL3, FreeType, xxHash and cpptrace are downloaded automatically if they aren't found. On Linux, SDL3 also needs [some system packages](https://wiki.libsdl.org/SDL3/README-linux#build-dependencies).
 
 If you are using gcc on Linux, make sure that you are on at GCC 14 or later, for full C++23 support.
 
 ```bash
-git clone https://github.com/your-username/FusionUI.git
+git clone https://github.com/neilmewada/FusionUI.git
 cd FusionUI
-cmake -B build -DFUSION_BUILD_SAMPLES=ON
-cmake --build build
-./build/Samples/FusionSample
+cmake -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release
+./build/Release/Sandbox
 ```
 
 | CMake option | Default | |
 |---|---|---|
-| `FUSION_BUILD_SAMPLES` | OFF | Sample application |
-| `FUSION_BUILD_TESTS` | OFF | Unit tests |
+| `FUSION_BUILD_SAMPLES` | ON when building FusionUI itself, otherwise OFF | Sample applications |
+| `FUSION_BUILD_TESTS` | ON when building FusionUI itself, otherwise OFF | Unit tests |
 | `FUSION_USE_SDL3` | ON | SDL3 windowing backend |
 | `FUSION_USE_VULKAN` | ON | Vulkan render backend |
 | `FUSION_ENABLE_TRACY` | OFF | Tracy profiler integration |
