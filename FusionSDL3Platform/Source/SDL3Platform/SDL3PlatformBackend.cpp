@@ -642,24 +642,20 @@ namespace Fusion
 			FSDL3PlatformWindow* window = m_WindowsByHandle[event.window.windowID];
 			if (window)
 			{
-				if (FEnumHasFlag(window->GetInitialFlags(), EPlatformWindowFlags::DestroyOnClose))
+				for (const auto& [instanceHandle, instanceData] : m_Instances)
 				{
-					DestroyWindow(event.window.windowID);
-				}
-				else
-				{
-					for (const auto& [instanceHandle, instanceData] : m_Instances)
+					if (m_WindowsByHandle.KeyExists(event.window.windowID))
 					{
-						if (m_WindowsByHandle.KeyExists(event.window.windowID))
+						if (instanceData.eventSink != nullptr)
 						{
-							instanceData.eventSink->OnWindowClosed(event.window.windowID);
+							instanceData.eventSink->OnWindowCloseRequested(event.window.windowID);
 						}
 					}
+				}
 
-					for (auto sink : m_RegisteredSinks)
-					{
-						sink->OnWindowClosed(event.window.windowID);
-					}
+				for (auto sink : m_RegisteredSinks)
+				{
+					sink->OnWindowCloseRequested(event.window.windowID);
 				}
 			}
 		}

@@ -33,7 +33,6 @@ namespace Fusion
         ToolTip = FUSION_BIT(0),
         PopupMenu = FUSION_BIT(1),
         Utility = FUSION_BIT(2),
-        DestroyOnClose = FUSION_BIT(3),
     };
     FUSION_ENUM_CLASS_FLAGS(EPlatformWindowFlags);
 
@@ -48,7 +47,7 @@ namespace Fusion
 		FDisplayId DisplayId = FDisplayId::NullValue;
         bool OpenCentered = true;
         FVec2i OpenPos = FVec2i();
-        EPlatformWindowFlags WindowFlags = EPlatformWindowFlags::DestroyOnClose;
+        EPlatformWindowFlags WindowFlags = EPlatformWindowFlags::None;
         FWindowHandle ParentWindow = FWindowHandle::NullValue;
     };
 

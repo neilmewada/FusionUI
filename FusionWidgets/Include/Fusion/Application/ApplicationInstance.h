@@ -147,6 +147,7 @@ namespace Fusion
 		void OnWindowMaximized(FWindowHandle window) override;
 		void OnWindowMinimized(FWindowHandle window) override;
 		void OnWindowRestored(FWindowHandle window) override;
+		void OnWindowCloseRequested(FWindowHandle window) override;
 
 		void OnWindowKeyboardFocusChanged(FWindowHandle window, bool gotFocus) override;
 		void OnWindowMouseFocusChanged(FWindowHandle window, bool gotFocus) override;
@@ -159,9 +160,9 @@ namespace Fusion
 
 		bool m_ExitRequested = false;
 
-		TArray<Ref<FSurface>>                        m_Surfaces;
-		TArray<Ref<FSurface>>                        m_SurfacesToClose;
-		THashMap<FWindowHandle, Ref<FNativeSurface>> m_NativeSurfacesByWindow;
+		TArray<Ref<FSurface>>							 m_Surfaces;
+		TArray<Ref<FSurface>>							 m_SurfacesToClose;
+		THashMap<FWindowHandle, WeakRef<FNativeSurface>> m_NativeSurfacesByWindow;
 
 		Ref<FTheme> m_RootTheme;
 
@@ -200,6 +201,9 @@ namespace Fusion
 
 	private:
 
+		void RegisterNativeSurface(Ref<FNativeSurface> surface);
+		void DeregisterNativeSurface(FWindowHandle windowHandle);
+
 		bool               m_PlatformBackendAllocated = false;
 		IFPlatformBackend* m_PlatformBackend          = nullptr;
 
@@ -209,6 +213,7 @@ namespace Fusion
 		FRenderBackendCapabilities m_RenderCapabilities{};
 
 		friend class FSurface;
+		friend class FNativeSurface;
 	};
 
 } // namespace Fusion

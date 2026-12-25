@@ -19,6 +19,8 @@ namespace Fusion
 
         // - Public API -
 
+        Ref<FNativeSurface> OpenChildWindow(const FString& title, FVec2i size, Ref<FWidget> content, const FPlatformWindowInfo& info = {});
+
         ETitleBarStyle GetNativeTitleBarStyle() const override;
 
         bool IsNativeSurface() const final { return true; }

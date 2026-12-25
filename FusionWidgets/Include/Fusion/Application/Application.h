@@ -70,7 +70,7 @@ namespace Fusion
             .Hidden = false,
             .TitleBarStyle = ETitleBarStyle::Default,
             .OpenCentered = true,
-            .WindowFlags = EPlatformWindowFlags::DestroyOnClose
+            .WindowFlags = EPlatformWindowFlags::None
         };
 
 		Ref<FApplicationInstance> m_MainApplication;

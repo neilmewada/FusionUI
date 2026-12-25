@@ -283,7 +283,7 @@ namespace Fusion
 
 		nativeSurface->m_Application = Ref(this);
 
-		m_NativeSurfacesByWindow[window] = nativeSurface;
+		RegisterNativeSurface(nativeSurface);
 
 		AddSurface(nativeSurface);
 
@@ -510,7 +510,7 @@ namespace Fusion
 		if (!m_NativeSurfacesByWindow.KeyExists(window))
 			return;
 
-		Ref<FNativeSurface> nativeSurface = m_NativeSurfacesByWindow[window];
+		Ref<FNativeSurface> nativeSurface = m_NativeSurfacesByWindow[window].Lock();
 		if (!nativeSurface)
 			return;
 
@@ -529,13 +529,25 @@ namespace Fusion
 		{
 			m_CaptureSurface = nullptr;
 		}
-
+		
 		nativeSurface->Shutdown();
 
-		m_NativeSurfacesByWindow.Remove(window);
+		DeregisterNativeSurface(window);
 		m_Surfaces.Remove(nativeSurface);
 
 		DetachSubobject(nativeSurface);
+	}
+
+	void FApplicationInstance::OnWindowCloseRequested(FWindowHandle window)
+	{
+		if (!m_NativeSurfacesByWindow.KeyExists(window))
+			return;
+
+		Ref<FNativeSurface> nativeSurface = m_NativeSurfacesByWindow[window].Lock();
+		if (!nativeSurface)
+			return;
+
+		nativeSurface->Close();
 	}
 
 	void FApplicationInstance::OnWindowResized(FWindowHandle window, [[maybe_unused]] u32 newWidth, [[maybe_unused]] u32 newHeight)
@@ -598,7 +610,31 @@ namespace Fusion
 		auto it = m_NativeSurfacesByWindow.Find(window);
 		if (it != m_NativeSurfacesByWindow.End() && it->second != nullptr)
 		{
-			it->second->OnWindowResized();
+			if (Ref<FNativeSurface> surface = it->second.Lock())
+			{
+				surface->OnWindowResized();
+			}
 		}
 	}
+
+	void FApplicationInstance::RegisterNativeSurface(Ref<FNativeSurface> surface)
+	{
+		if (!surface)
+			return;
+
+		auto windowHandle = surface->GetWindowHandle();
+		if (windowHandle.IsNull())
+			return;
+
+		m_NativeSurfacesByWindow[windowHandle] = surface;
+	}
+
+	void FApplicationInstance::DeregisterNativeSurface(FWindowHandle windowHandle)
+	{
+		if (windowHandle.IsNull())
+			return;
+
+		m_NativeSurfacesByWindow.Remove(windowHandle);
+	}
+
 } // namespace Fusion

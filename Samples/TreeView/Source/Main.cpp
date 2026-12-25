@@ -660,7 +660,7 @@ int main(int argc, char* argv[])
         .Hidden = false,
         .TitleBarStyle = ETitleBarStyle::Default,
         .OpenCentered = true,
-        .WindowFlags = EPlatformWindowFlags::DestroyOnClose
+        .WindowFlags = EPlatformWindowFlags::None
     });
 
 #if FUSION_PLATFORM_MAC

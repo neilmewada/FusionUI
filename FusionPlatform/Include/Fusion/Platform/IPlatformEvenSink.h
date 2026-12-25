@@ -21,7 +21,7 @@ namespace Fusion
         virtual void OnWindowMaximized(FWindowHandle window) {}
         virtual void OnWindowRestored(FWindowHandle window) {}
         virtual void OnWindowDestroyed(FWindowHandle window) {}
-        virtual void OnWindowClosed(FWindowHandle window) {}
+        virtual void OnWindowCloseRequested(FWindowHandle window) {}
         virtual void OnWindowResized(FWindowHandle window, u32 newWidth, u32 newHeight) {}
         virtual void OnWindowMoved(FWindowHandle window, int x, int y) {}
         virtual void OnWindowMinimized(FWindowHandle window) {}

@@ -27,7 +27,33 @@ namespace Fusion
 		}
 	}
 
-    ETitleBarStyle FNativeSurface::GetNativeTitleBarStyle() const
+	Ref<FNativeSurface> FNativeSurface::OpenChildWindow(const FString& title, FVec2i size, Ref<FWidget> content, const FPlatformWindowInfo& info)
+	{
+		auto application = GetApplication();
+		if (!application)
+			return nullptr;
+
+		FPlatformWindowInfo windowInfo = info;
+		windowInfo.ParentWindow = GetWindowHandle();
+
+		auto platformBackend = application->GetPlatformBackend();
+
+		FWindowHandle window = platformBackend->CreateWindow(application->GetInstanceHandle(), title, size.width, size.height, windowInfo);
+		if (window.IsNull())
+			return nullptr;
+
+		Ref<FNativeSurface> nativeSurface = NewObject<FNativeSurface>(this, window);
+
+		application->RegisterNativeSurface(nativeSurface);
+
+		AddChildSurface(nativeSurface);
+
+		nativeSurface->SetOwningWidget(content);
+
+		return nativeSurface;
+	}
+
+	ETitleBarStyle FNativeSurface::GetNativeTitleBarStyle() const
     {
 	    if (Ref<FApplicationInstance> application = GetApplication())
 	    {
