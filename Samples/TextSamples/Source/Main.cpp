@@ -125,7 +125,7 @@ public:
 
 		nativeSurface = parent->OpenChildWindow("Child", FVec2i(200, 300), nullptr, {
 			.OpenCentered = false,
-			.OpenPos = FVec2i(-50, 100),
+			.OpenPos = FVec2i(0, 100),
 			.WindowFlags = EPlatformWindowFlags::PopupMenu | EPlatformWindowFlags::NotFocusable,
 			.ParentWindow = parent->GetWindowHandle()
 		});
