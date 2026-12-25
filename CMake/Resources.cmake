@@ -18,6 +18,9 @@
 #   Must be called exactly once, after all fusion_embed_resources_dir() calls for <target>.
 # -------------------------------------------------------------------------------------------------
 
+# Captured here because inside a function CMAKE_CURRENT_LIST_DIR is the caller's folder.
+set(FUSION_RESOURCE_SCRIPTS_DIR "${CMAKE_CURRENT_LIST_DIR}/Scripts" CACHE INTERNAL "")
+
 function(fusion_embed_resources_dir)
     cmake_parse_arguments(ARG "" "TARGET;DIR;BASE_PATH" "" ${ARGN})
 
@@ -70,9 +73,9 @@ function(fusion_embed_resources_dir)
                     -DINPUT=${abs_file}
                     -DOUTPUT=${output_cpp}
                     -DVAR_NAME=${var_name}
-                    -P ${CMAKE_SOURCE_DIR}/CMake/Scripts/EmbedResource.cmake
+                    -P ${FUSION_RESOURCE_SCRIPTS_DIR}/EmbedResource.cmake
             DEPENDS "${abs_file}"
-                    "${CMAKE_SOURCE_DIR}/CMake/Scripts/EmbedResource.cmake"
+                    "${FUSION_RESOURCE_SCRIPTS_DIR}/EmbedResource.cmake"
             COMMENT "Embedding resource ${virtual_path}"
             VERBATIM
         )
