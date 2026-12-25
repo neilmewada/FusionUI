@@ -105,49 +105,48 @@ public:
 		secondOverlay = nullptr;
 	}
 
-	Ref<FNativeSurface> nativeSurface;
+	Ref<FSurface> popupSurface;
 
 	void DestroyNativeSurface()
 	{
-		if (!nativeSurface.IsValid())
+		if (!popupSurface.IsValid())
 			return;
 
-		nativeSurface->Close();
-		nativeSurface = nullptr;
+		popupSurface->Close();
+		popupSurface = nullptr;
 	}
 
 	void SpawnNativeSurface()
 	{
-		if (nativeSurface.IsValid())
+		if (popupSurface.IsValid())
 			return;
 
 		auto parent = GetParentSurface()->GetNativeSurface();
+		auto app = parent->GetApplication();
+		
+		Ref<FDecoratedBox> content;
 
-		nativeSurface = parent->OpenChildWindow("Child", FVec2i(200, 300), nullptr, {
-			.OpenCentered = false,
-			.OpenPos = FVec2i(0, 100),
-			.WindowFlags = EPlatformWindowFlags::PopupMenu | EPlatformWindowFlags::NotFocusable,
-			.ParentWindow = parent->GetWindowHandle()
-		});
-
-		if (!nativeSurface)
-			return;
-
-		nativeSurface->SetOwningWidget(
-			FNew(FDecoratedBox)
-			.Background(FColors::Cyan)
-			.Child(
-				FNew(FVerticalStack)
-				(
-					FNew(FTextButton)
-					.Text("Close")
-					.Style("Button/Primary")
-					.Height(32)
-					.Name("DestroyBtn")
-					.OnClick(FUSION_HANDLER(this, DestroyNativeSurface))
-				)
+		FAssignNew(FDecoratedBox, content)
+		.Background(FColors::Cyan)
+		.Padding(FMargin(5))
+		.Child(
+			FNew(FVerticalStack)
+			(
+				FNew(FTextButton)
+				.Text("Close")
+				.Style("Button/Primary")
+				.Height(32)
+				.Name("DestroyBtn")
+				.OnClick(FUSION_HANDLER(this, DestroyNativeSurface))
 			)
 		);
+
+		popupSurface = app->GetPopupManager()->OpenPopup(parent, content, FPopupOptions
+			{
+				.Position = FVec2(0, 100),
+				.Size = FVec2(100, 150),
+				.Policy = EPopupPolicy::PreferNative
+			});
 	}
 
 	void Construct() override
