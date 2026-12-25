@@ -33,7 +33,7 @@ namespace Fusion
 
         void SetDefaultPopupPolicy(EPopupPolicy policy) { m_DefaultPolicy = policy; }
 
-        //! @brief Opens a popup owned by `parent`, and closes the one that is already open. Returns null on failure.
+        //! @brief Opens a popup owned by 'parent', and closes the one that is already open. Returns null on failure.
         //! Opening from inside a popup keeps that popup open, and closes together with it.
         Ref<FSurface> OpenPopup(Ref<FSurface> parent, Ref<FWidget> content, const FPopupOptions& options);
 

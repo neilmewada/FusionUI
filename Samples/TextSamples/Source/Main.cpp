@@ -143,7 +143,7 @@ public:
 
 		popupSurface = app->GetPopupManager()->OpenPopup(parent, content, FPopupOptions
 			{
-				.Position = FVec2(0, 100),
+				.Position = FVec2(-20, 100),
 				.Size = FVec2(100, 150),
 				.Policy = EPopupPolicy::PreferNative
 			});

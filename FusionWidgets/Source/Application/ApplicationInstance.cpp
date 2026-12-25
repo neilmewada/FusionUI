@@ -25,7 +25,6 @@ namespace Fusion
 
 	bool FApplicationInstance::Initialize(const FApplicationInstanceDesc& desc)
 	{
-		m_PopupManager = NewObject<FPopupManager>(this);
 		m_PlatformBackend = desc.PlatformBackend;
 		
 #if FUSION_USE_SDL3
@@ -72,6 +71,11 @@ namespace Fusion
 
 		m_RenderCapabilities = m_RenderBackend->GetRenderCapabilities();
 		FUSION_ASSERT(m_RenderCapabilities.MinStructuredBufferOffsetAlignment > 0, "Invalid value for MinStructuredBufferOffsetAlignment.");
+
+		m_PlatformCapabilities = m_PlatformBackend->GetCapabilities();
+
+		m_PopupManager = NewObject<FPopupManager>(this);
+		m_PopupManager->SetDefaultPopupPolicy(EPopupPolicy::PreferNative);
 
 		m_FontAtlas = NewObject<FFontAtlas>(this, this);
 		m_FontAtlas->Initialize();

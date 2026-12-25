@@ -219,6 +219,7 @@ namespace Fusion
 		bool             m_RenderBackendAllocated = false;
 		IFRenderBackend* m_RenderBackend          = nullptr;
 
+		FPlatformCapabilities	   m_PlatformCapabilities{};
 		FRenderBackendCapabilities m_RenderCapabilities{};
 
 		friend class FSurface;
