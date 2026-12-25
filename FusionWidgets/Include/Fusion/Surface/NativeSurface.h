@@ -30,6 +30,10 @@ namespace Fusion
 
         Ref<FSurface> GetFocusedSurface() const { return m_FocusedSurface.Lock(); }
 
+        //! @brief Moves the window, in UI units relative to the parent surface. Call after AddChildSurface().
+        //! The OS may place it elsewhere, for example to keep a popup on screen.
+        void SetPositionInParent(FVec2 position);
+
         FVec2 WindowToSurfacePoint(FVec2 position) override;
 
         void RequestTextInput() override;

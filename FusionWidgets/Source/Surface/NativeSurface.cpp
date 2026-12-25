@@ -74,6 +74,35 @@ namespace Fusion
         return FSurface::GetNativeTitleBarStyle();
     }
 
+	void FNativeSurface::SetPositionInParent(FVec2 position)
+	{
+		Ref<FApplicationInstance> application = GetApplication();
+		Ref<FSurface> parent = GetParentSurface();
+
+		if (!application || !parent || m_WindowHandle.IsNull())
+		{
+			FUSION_LOG_ERROR("Surface", "SetPositionInParent() ignored on surface [{}]: add it to a parent surface first.", GetName());
+			return;
+		}
+
+		IFPlatformBackend* platform = application->GetPlatformBackend();
+		const FWindowHandle parentWindow = parent->GetWindowHandle();
+
+		// The OS counts from the parent window, so add the offsets of any overlays in between.
+		const FVec2 positionInWindow = position - parent->WindowToSurfacePoint(FVec2());
+
+		f32 scale = platform->GetDpiScaleForWindow(parentWindow);
+
+		// macOS positions windows in points, not pixels. The size is zero while minimized.
+		const FVec2i pixelSize = platform->GetWindowSizeInPixels(parentWindow);
+		if (pixelSize.x > 0)
+			scale *= (f32)platform->GetWindowSize(parentWindow).x / (f32)pixelSize.x;
+
+		const FVec2i offset(FMath::RoundToInt(positionInWindow.x * scale), FMath::RoundToInt(positionInWindow.y * scale));
+
+		platform->SetWindowPosition(m_WindowHandle, platform->GetWindowPosition(parentWindow) + offset);
+	}
+
     FVec2 FNativeSurface::WindowToSurfacePoint(FVec2 position)
 	{
 		// `position` is already relative to this window, in logical window pixels:
