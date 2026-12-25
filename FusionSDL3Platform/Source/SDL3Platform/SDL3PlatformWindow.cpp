@@ -97,6 +97,18 @@ namespace Fusion
 
 		    SDL_SetWindowPosition(m_SdlWindow, x, y);
 			SDL_SetWindowMinimumSize(m_SdlWindow, 32, 32);
+
+			if (parentWindow != nullptr)
+			{
+				// SDL does not allow a popup to own a normal window, so use the window the popup belongs to.
+				SDL_Window* owner = parentWindow->GetSdlHandle();
+				while (owner != nullptr && (SDL_GetWindowFlags(owner) & (SDL_WINDOW_POPUP_MENU | SDL_WINDOW_TOOLTIP)))
+					owner = SDL_GetWindowParent(owner);
+
+				// m_ParentWindowHandle stays null: it is for popups, whose position is relative to the parent.
+				if (!SDL_SetWindowParent(m_SdlWindow, owner))
+					FUSION_LOG_ERROR("SDL3PlatformWindow", "Failed to set the parent of an SDL window: {}", SDL_GetError());
+			}
 	    }
 
         if (m_TitleBarStyle != ETitleBarStyle::Default)

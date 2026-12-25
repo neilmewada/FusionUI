@@ -112,7 +112,7 @@ namespace Fusion
         //! pixels.
         //! Wayland has no global cursor position, so GetGlobalMousePosition() stays
         //! at (0,0) there and hit testing must use this instead.
-        virtual FVec2 GetMousePosition([[maybe_unused]] FWindowHandle window) { return GetGlobalMousePosition(); }
+        virtual FVec2 GetMousePosition([[maybe_unused]] FWindowHandle window) = 0;
 
         //! @brief True when the backend talks to a Wayland compositor.
         //! Wayland exposes neither a global pointer nor screen-space window positions.
