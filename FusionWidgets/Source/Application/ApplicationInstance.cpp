@@ -25,6 +25,7 @@ namespace Fusion
 
 	bool FApplicationInstance::Initialize(const FApplicationInstanceDesc& desc)
 	{
+		m_PopupManager = NewObject<FPopupManager>(this);
 		m_PlatformBackend = desc.PlatformBackend;
 		
 #if FUSION_USE_SDL3
@@ -121,6 +122,10 @@ namespace Fusion
 		}
 
 		m_PlatformBackendAllocated = m_RenderBackendAllocated = false;
+
+		if (m_PopupManager)
+			m_PopupManager->BeginDestroy();
+		m_PopupManager = nullptr;
 	}
 
 	void FApplicationInstance::Tick()

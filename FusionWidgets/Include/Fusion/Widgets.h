@@ -13,6 +13,7 @@
 // Application
 #include "Application/Cursor.h"
 #include "Application/ApplicationInstance.h"
+#include "Application/PopupManager.h"
 #include "Application/Application.h"
 
 // Event

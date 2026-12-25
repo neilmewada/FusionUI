@@ -91,16 +91,28 @@ namespace Fusion
 		// The OS counts from the parent window, so add the offsets of any overlays in between.
 		const FVec2 positionInWindow = position - parent->WindowToSurfacePoint(FVec2());
 
-		f32 scale = platform->GetDpiScaleForWindow(parentWindow);
-
-		// macOS positions windows in points, not pixels. The size is zero while minimized.
-		const FVec2i pixelSize = platform->GetWindowSizeInPixels(parentWindow);
-		if (pixelSize.x > 0)
-			scale *= (f32)platform->GetWindowSize(parentWindow).x / (f32)pixelSize.x;
+		const f32 scale = parent->GetNativeSurface()->GetWindowUnitScale();
 
 		const FVec2i offset(FMath::RoundToInt(positionInWindow.x * scale), FMath::RoundToInt(positionInWindow.y * scale));
 
 		platform->SetWindowPosition(m_WindowHandle, platform->GetWindowPosition(parentWindow) + offset);
+	}
+
+	f32 FNativeSurface::GetWindowUnitScale() const
+	{
+		Ref<FApplicationInstance> application = GetApplication();
+		if (!application)
+			return 1.0f;
+
+		IFPlatformBackend* platform = application->GetPlatformBackend();
+		const f32 dpiScale = platform->GetDpiScaleForWindow(m_WindowHandle);
+
+		// Zero while minimized.
+		const FVec2i pixelSize = platform->GetWindowSizeInPixels(m_WindowHandle);
+		if (pixelSize.x <= 0)
+			return dpiScale;
+
+		return dpiScale * (f32)platform->GetWindowSize(m_WindowHandle).x / (f32)pixelSize.x;
 	}
 
     FVec2 FNativeSurface::WindowToSurfacePoint(FVec2 position)

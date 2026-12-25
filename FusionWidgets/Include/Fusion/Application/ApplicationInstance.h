@@ -12,6 +12,7 @@ namespace Fusion
 	class FWidget;
 	class FSurface;
 	class FNativeSurface;
+	class FPopupManager;
 	class FTheme;
 	class FTimer;
 
@@ -97,6 +98,10 @@ namespace Fusion
 		FRenderTargetHandle AcquireWindowRenderTarget(FWindowHandle window);
 		void                ReleaseRenderTarget(FRenderTargetHandle renderTarget);
 		void                SubmitSnapshot(FRenderTargetHandle renderTarget, IntrusivePtr<FRenderSnapshot> snapshot);
+
+		// - Popup -
+
+		Ref<FPopupManager> GetPopupManager() const { return m_PopupManager; }
 
 		// - Theme -
 
@@ -198,6 +203,10 @@ namespace Fusion
 		WeakRef<FSurface> m_CaptureSurface;
 		WeakRef<FSurface> m_MouseSurface;
 		WeakRef<FSurface> m_KeyboardSurface;
+
+		// - Popup -
+
+		Ref<FPopupManager> m_PopupManager;
 
 	private:
 

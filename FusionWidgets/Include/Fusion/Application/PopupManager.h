@@ -1,0 +1,50 @@
+#pragma once
+
+namespace Fusion
+{
+    class FApplicationInstance;
+    class FSurface;
+
+    enum class EPopupPolicy
+    {
+	    Auto,
+        PreferOverlay,
+        PreferNative
+    };
+    FUSION_ENUM_CLASS(EPopupPolicy);
+
+    struct FPopupOptions
+    {
+        FVec2 Position;
+        FVec2 Size;
+        EPopupPolicy Policy = EPopupPolicy::Auto;
+    };
+
+    class FUSIONWIDGETS_API FPopupManager : public FObject
+    {
+        FUSION_CLASS(FPopupManager, FObject)
+    protected:
+
+        FPopupManager();
+
+    public:
+
+        EPopupPolicy GetDefaultPopupPolicy() const { return m_DefaultPolicy; }
+
+        void SetDefaultPopupPolicy(EPopupPolicy policy) { m_DefaultPolicy = policy; }
+
+        //! @brief Opens a popup owned by `parent`, and closes the one that is already open. Returns null on failure.
+        //! Opening from inside a popup keeps that popup open, and closes together with it.
+        Ref<FSurface> OpenPopup(Ref<FSurface> parent, Ref<FWidget> content, const FPopupOptions& options);
+
+    private:
+
+        bool ShouldOpenNative(Ref<FSurface> parentWindow, bool isNested, EPopupPolicy policy) const;
+
+        EPopupPolicy m_DefaultPolicy = EPopupPolicy::Auto;
+
+        // Popups opened from inside this one are its descendants. Weak, because the parent surface owns it.
+        WeakRef<FSurface> m_ActivePopup;
+    };
+    
+} // namespace Fusion

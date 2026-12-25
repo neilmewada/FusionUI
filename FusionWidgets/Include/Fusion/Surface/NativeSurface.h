@@ -34,6 +34,10 @@ namespace Fusion
         //! The OS may place it elsewhere, for example to keep a popup on screen.
         void SetPositionInParent(FVec2 position);
 
+        //! @brief OS window units per UI unit. Positions and sizes given to the OS need this, and it is not
+        //! always the DPI scale: macOS uses points.
+        f32 GetWindowUnitScale() const;
+
         FVec2 WindowToSurfacePoint(FVec2 position) override;
 
         void RequestTextInput() override;
