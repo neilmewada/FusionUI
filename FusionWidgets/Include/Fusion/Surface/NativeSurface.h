@@ -11,7 +11,7 @@ namespace Fusion
         FUSION_CLASS(FNativeSurface, FSurface)
     protected:
 
-        FNativeSurface(FWindowHandle windowHandle);
+        FNativeSurface(FString title, FVec2i size, const FPlatformWindowInfo& info = {});
 
         void Initialize() override;
 
@@ -41,6 +41,12 @@ namespace Fusion
         FWindowHandle m_WindowHandle = FWindowHandle::NullValue;
 
         WeakRef<FSurface> m_FocusedSurface;
+
+    private:
+
+        FString m_InitialTitle;
+        FVec2i m_InitialSize;
+        FPlatformWindowInfo m_WindowInfo{};
 
         friend class FApplicationInstance;
     };

@@ -5,9 +5,11 @@
 
 namespace Fusion
 {
-	FNativeSurface::FNativeSurface(FWindowHandle windowHandle) : m_WindowHandle(windowHandle)
+	
+	FNativeSurface::FNativeSurface(FString title, FVec2i size, const FPlatformWindowInfo& info)
+		: m_InitialTitle(MoveTemp(title)), m_InitialSize(size), m_WindowInfo(info)
 	{
-		
+
 	}
 
 	void FNativeSurface::Initialize()
@@ -16,6 +18,14 @@ namespace Fusion
 
 		if (Ref<FApplicationInstance> application = GetApplication())
 		{
+			m_WindowHandle = application->GetPlatformBackend()->CreateWindow(application->GetInstanceHandle(), m_InitialTitle, m_InitialSize.width, m_InitialSize.height, m_WindowInfo);
+			if (m_WindowHandle.IsNull())
+			{
+				return;
+			}
+
+			application->RegisterNativeSurface(this);
+
 			m_RenderTarget = application->AcquireWindowRenderTarget(m_WindowHandle);
 
 			m_DpiScale = application->GetDpiScaleForWindow(m_WindowHandle);
@@ -36,15 +46,7 @@ namespace Fusion
 		FPlatformWindowInfo windowInfo = info;
 		windowInfo.ParentWindow = GetWindowHandle();
 
-		auto platformBackend = application->GetPlatformBackend();
-
-		FWindowHandle window = platformBackend->CreateWindow(application->GetInstanceHandle(), title, size.width, size.height, windowInfo);
-		if (window.IsNull())
-			return nullptr;
-
-		Ref<FNativeSurface> nativeSurface = NewObject<FNativeSurface>(this, window);
-
-		application->RegisterNativeSurface(nativeSurface);
+		Ref<FNativeSurface> nativeSurface = NewObject<FNativeSurface>(this, title, size, windowInfo);
 
 		AddChildSurface(nativeSurface);
 

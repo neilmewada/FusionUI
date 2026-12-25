@@ -72,8 +72,6 @@ namespace Fusion
 
 		// - Surface -
 
-		Ref<FNativeSurface> CreateNativeSurfaceForWindow(FWindowHandle window);
-
 		Ref<FNativeSurface> OpenWindow(const FString& title, FVec2i size, Ref<FWidget> content, const FPlatformWindowInfo& info = {});
 
 		void AddSurface(Ref<FSurface> surface);

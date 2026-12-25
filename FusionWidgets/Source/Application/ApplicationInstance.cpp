@@ -277,30 +277,17 @@ namespace Fusion
 		m_PreviousTime = MoveTemp(curTime);
 	}
 
-	Ref<FNativeSurface> FApplicationInstance::CreateNativeSurfaceForWindow(FWindowHandle window)
+	Ref<FNativeSurface> FApplicationInstance::OpenWindow(const FString& title, FVec2i size, Ref<FWidget> content, const FPlatformWindowInfo& info)
 	{
-		Ref<FNativeSurface> nativeSurface = NewObject<FNativeSurface>(this, window);
-
+		Ref<FNativeSurface> nativeSurface = NewObject<FNativeSurface>(this, title, size, info);
+		
 		nativeSurface->m_Application = Ref(this);
-
-		RegisterNativeSurface(nativeSurface);
 
 		AddSurface(nativeSurface);
 
+		nativeSurface->SetOwningWidget(content);
+
 		return nativeSurface;
-	}
-
-	Ref<FNativeSurface> FApplicationInstance::OpenWindow(const FString& title, FVec2i size, Ref<FWidget> content, const FPlatformWindowInfo& info)
-	{
-		FWindowHandle window = m_PlatformBackend->CreateWindow(m_InstanceHandle, title, size.width, size.height, info);
-		if (window.IsNull())
-			return nullptr;
-
-		Ref<FNativeSurface> surface = CreateNativeSurfaceForWindow(window);
-
-		surface->SetOwningWidget(content);
-
-		return surface;
 	}
 
 	void FApplicationInstance::AddSurface(Ref<FSurface> surface)

@@ -61,15 +61,9 @@ namespace Fusion
 			m_RenderBackend
 		});
 
-		FInstanceHandle instanceHandle = m_MainApplication->GetInstanceHandle();
-
 		if (m_MainWindow)
 		{
-			FWindowHandle windowHandle = m_PlatformBackend->CreateWindow(instanceHandle, m_MainWindow->GetName().ToString(), m_InitialWindowSize.width, m_InitialWindowSize.height, m_DefaultWindowConfig);
-
-			Ref<FNativeSurface> nativeSurface = m_MainApplication->CreateNativeSurfaceForWindow(windowHandle);
-
-			nativeSurface->SetOwningWidget(m_MainWindow);
+			m_MainApplication->OpenWindow(m_MainWindow->GetName().ToString(), m_InitialWindowSize, m_MainWindow, m_DefaultWindowConfig);
 		}
 
 		m_PlatformBackend->SetContinuousResizeTick([this]
