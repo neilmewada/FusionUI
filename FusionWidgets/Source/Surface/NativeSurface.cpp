@@ -12,43 +12,53 @@ namespace Fusion
 
 	}
 
-	void FNativeSurface::Initialize()
+	bool FNativeSurface::Initialize()
 	{
-		Super::Initialize();
+		Ref<FApplicationInstance> application = GetApplication();
+		FUSION_ASSERT(application.IsValid(), "Application Instance not found!");
 
-		if (Ref<FApplicationInstance> application = GetApplication())
+		// An overlay parent returns the window it is drawn in.
+		if (Ref<FSurface> parent = GetParentSurface())
+			m_WindowInfo.ParentWindow = parent->GetWindowHandle();
+
+		// Before Super::Initialize(), so a failure leaves nothing to clean up.
+		m_WindowHandle = application->GetPlatformBackend()->CreateWindow(application->GetInstanceHandle(), m_InitialTitle, m_InitialSize.width, m_InitialSize.height, m_WindowInfo);
+		if (m_WindowHandle.IsNull())
 		{
-			m_WindowHandle = application->GetPlatformBackend()->CreateWindow(application->GetInstanceHandle(), m_InitialTitle, m_InitialSize.width, m_InitialSize.height, m_WindowInfo);
-			if (m_WindowHandle.IsNull())
-			{
-				return;
-			}
-
-			application->RegisterNativeSurface(this);
-
-			m_RenderTarget = application->AcquireWindowRenderTarget(m_WindowHandle);
-
-			m_DpiScale = application->GetDpiScaleForWindow(m_WindowHandle);
-
-			FVec2i pixelSize = application->GetWindowSizeInPixels(m_WindowHandle);
-
-			m_AvailableSize = FVec2((float)pixelSize.x, (float)pixelSize.y) / m_DpiScale;
-			m_PixelSize = pixelSize.ToVec2();
+			FUSION_LOG_ERROR("Surface", "Failed to create the window for surface [{}].", GetName());
+			return false;
 		}
+
+		if (!Super::Initialize())
+		{
+			application->GetPlatformBackend()->DestroyWindow(m_WindowHandle);
+			m_WindowHandle = FWindowHandle::NullValue;
+			return false;
+		}
+
+		application->RegisterNativeSurface(this);
+
+		m_RenderTarget = application->AcquireWindowRenderTarget(m_WindowHandle);
+
+		m_DpiScale = application->GetDpiScaleForWindow(m_WindowHandle);
+
+		FVec2i pixelSize = application->GetWindowSizeInPixels(m_WindowHandle);
+
+		m_AvailableSize = FVec2((float)pixelSize.x, (float)pixelSize.y) / m_DpiScale;
+		m_PixelSize = pixelSize.ToVec2();
+
+		return true;
 	}
 
 	Ref<FNativeSurface> FNativeSurface::OpenChildWindow(const FString& title, FVec2i size, Ref<FWidget> content, const FPlatformWindowInfo& info)
 	{
-		auto application = GetApplication();
-		if (!application)
+		if (!GetApplication())
 			return nullptr;
 
-		FPlatformWindowInfo windowInfo = info;
-		windowInfo.ParentWindow = GetWindowHandle();
+		Ref<FNativeSurface> nativeSurface = NewObject<FNativeSurface>(this, title, size, info);
 
-		Ref<FNativeSurface> nativeSurface = NewObject<FNativeSurface>(this, title, size, windowInfo);
-
-		AddChildSurface(nativeSurface);
+		if (!AddChildSurface(nativeSurface))
+			return nullptr;
 
 		nativeSurface->SetOwningWidget(content);
 

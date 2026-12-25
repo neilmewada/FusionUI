@@ -132,15 +132,15 @@ namespace Fusion
         return m_AcceptsMouse && FRect::FromSize(FVec2(), m_AvailableSize).Contains(WindowToSurfacePoint(mousePositionInWindow));
 	}
 
-	void FSurface::AddChildSurface(Ref<FSurface> surface)
+	bool FSurface::AddChildSurface(Ref<FSurface> surface)
 	{
         if (!surface)
-            return;
+            return false;
 
         Ref<FSurface> self = this;
 
         if (surface->GetParentSurface() == self || m_ChildSurfaces.Contains(surface)) // Prevents re-adding of a child surface
-            return;
+            return true;
 
         // Adding itself or an ancestor would create a cycle, and ticking would recurse forever.
         for (Ref<FSurface> ancestor = self; ancestor != nullptr; ancestor = ancestor->GetParentSurface())
@@ -161,7 +161,13 @@ namespace Fusion
         surface->m_Application = GetApplication();
         surface->m_ParentSurface = self;
 
-        surface->Initialize();
+        if (!surface->Initialize())
+        {
+            RemoveChildSurface(surface);
+            return false;
+        }
+
+        return true;
 	}
 
 	void FSurface::RemoveChildSurface(Ref<FSurface> surface)
@@ -825,7 +831,7 @@ namespace Fusion
 		NotifyFocusChanged(focusedWidget, false, nullptr);
 	}
 
-	void FSurface::Initialize()
+	bool FSurface::Initialize()
 	{
 		Ref<FApplicationInstance> application = GetApplication();
 		FUSION_ASSERT(application.IsValid(), "Application Instance not found!");
@@ -839,6 +845,8 @@ namespace Fusion
 		m_RootWidget->UpdateBoundaryFlags();
 		m_RootWidget->MarkLayoutDirty();
 		m_RootWidget->MarkPaintDirty();
+
+		return true;
 	}
 
 	void FSurface::Shutdown()

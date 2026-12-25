@@ -15,7 +15,7 @@ namespace Fusion
 
 		// - Lifecycle -
 
-		void Initialize() override;
+		bool Initialize() override;
 
 	public:
 

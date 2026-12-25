@@ -13,12 +13,13 @@ namespace Fusion
 
         FNativeSurface(FString title, FVec2i size, const FPlatformWindowInfo& info = {});
 
-        void Initialize() override;
+        bool Initialize() override;
 
     public:
 
         // - Public API -
 
+        //! @brief Returns null if the window could not be created.
         Ref<FNativeSurface> OpenChildWindow(const FString& title, FVec2i size, Ref<FWidget> content, const FPlatformWindowInfo& info = {});
 
         ETitleBarStyle GetNativeTitleBarStyle() const override;

@@ -11,15 +11,18 @@ namespace Fusion
 	    
     }
 
-    void FOverlaySurface::Initialize()
+    bool FOverlaySurface::Initialize()
     {
-        Super::Initialize();
+        if (!Super::Initialize())
+            return false;
 
         if (Ref<FSurface> parent = GetParentSurface())
         {
             m_DpiScale = parent->GetDpiScale();
             m_PixelSize = m_AvailableSize * m_DpiScale;
         }
+
+        return true;
     }
 
     FVec2 FOverlaySurface::GetPositionInParent()

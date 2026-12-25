@@ -283,21 +283,29 @@ namespace Fusion
 		
 		nativeSurface->m_Application = Ref(this);
 
-		AddSurface(nativeSurface);
+		if (!AddSurface(nativeSurface))
+			return nullptr;
 
 		nativeSurface->SetOwningWidget(content);
 
 		return nativeSurface;
 	}
 
-	void FApplicationInstance::AddSurface(Ref<FSurface> surface)
+	bool FApplicationInstance::AddSurface(Ref<FSurface> surface)
 	{
 		if (m_Surfaces.Contains(surface))
-			return;
+			return true;
+
+		if (!surface->Initialize())
+		{
+			// NewObject() attached it to this application, which would keep it alive.
+			DetachSubobject(surface);
+			return false;
+		}
 
 		m_Surfaces.Add(surface);
 
-		surface->Initialize();
+		return true;
 	}
 
 	FRenderTargetHandle FApplicationInstance::AcquireWindowRenderTarget(FWindowHandle window)

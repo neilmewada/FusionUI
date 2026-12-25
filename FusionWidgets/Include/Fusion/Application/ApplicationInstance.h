@@ -72,9 +72,11 @@ namespace Fusion
 
 		// - Surface -
 
+		//! @brief Returns null if the window could not be created.
 		Ref<FNativeSurface> OpenWindow(const FString& title, FVec2i size, Ref<FWidget> content, const FPlatformWindowInfo& info = {});
 
-		void AddSurface(Ref<FSurface> surface);
+		//! @brief Returns false if the surface could not be initialized. It is not added then.
+		bool AddSurface(Ref<FSurface> surface);
 
 		//! @brief Whether any top-level surface is open. Child surfaces close with their parent, so they do not count.
 		bool HasOpenSurfaces() const { return !m_Surfaces.Empty(); }

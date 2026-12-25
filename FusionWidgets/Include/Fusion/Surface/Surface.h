@@ -72,7 +72,8 @@ namespace Fusion
 
         // - Hierarchy -
 
-        void AddChildSurface(Ref<FSurface> surface);
+        //! @brief Returns false if the surface could not be initialized. It is not added then.
+        bool AddChildSurface(Ref<FSurface> surface);
         void RemoveChildSurface(Ref<FSurface> surface);
 
         // - Coordinate Transforms -
@@ -123,7 +124,8 @@ namespace Fusion
         // Does the actual closing. Only the application calls this, outside of event dispatch.
         void FinishClose();
 
-        virtual void Initialize();
+        // Returning false must leave nothing to clean up, because Shutdown() is not called then.
+        virtual bool Initialize();
 
         virtual void Shutdown();
 
