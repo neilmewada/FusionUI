@@ -540,6 +540,29 @@ namespace Fusion
 		return parentPosition + sdlWindow->GetPosition();
 	}
 
+	void FSDL3PlatformBackend::SetWindowPosition(FWindowHandle window, FVec2i position)
+	{
+		if (!m_WindowsByHandle.KeyExists(window))
+		{
+			return;
+		}
+
+		FSDL3PlatformWindow* sdlWindow = m_WindowsByHandle[window];
+		if (!sdlWindow)
+		{
+			return;
+		}
+
+		FVec2i parentPosition = {};
+
+		if (FWindowHandle parentWindow = sdlWindow->GetParentWindowHandle(); parentWindow.IsValid())
+		{
+			parentPosition = GetWindowPosition(parentWindow);
+		}
+
+		sdlWindow->SetPosition(position - parentPosition);
+	}
+
 	f32 FSDL3PlatformBackend::GetDpiScaleForWindow(FWindowHandle window)
 	{
 		if (!m_WindowsByHandle.KeyExists(window))

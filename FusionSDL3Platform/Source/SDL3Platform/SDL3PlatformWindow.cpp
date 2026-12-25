@@ -151,6 +151,11 @@ namespace Fusion
 		return FVec2i(x, y);
 	}
 
+	void FSDL3PlatformWindow::SetPosition(FVec2i position)
+	{
+		SDL_SetWindowPosition(m_SdlWindow, position.x, position.y);
+	}
+
 	f32 FSDL3PlatformWindow::GetDpiScale()
 	{
 		return FSDL3Platform::GetWindowDpiScale(m_SdlWindow);

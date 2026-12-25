@@ -164,6 +164,9 @@ namespace Fusion
 
         virtual FVec2i GetWindowPosition(FWindowHandle window) = 0;
 
+        //! @brief Moves a window. The position is in screen coordinates, also for popups.
+        virtual void SetWindowPosition(FWindowHandle window, FVec2i position) = 0;
+
         virtual f32 GetDpiScaleForWindow(FWindowHandle window) = 0;
 
         virtual void SetSystemCursor(ESystemCursor cursor) = 0;

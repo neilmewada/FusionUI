@@ -75,6 +75,7 @@ namespace Fusion::Tests
 		FVec2i GetWindowSizeInPixels(FWindowHandle window) override;
 		FVec2i GetWindowSize(FWindowHandle window) override { return m_Windows.at(window.Get()).Size; }
 		FVec2i GetWindowPosition(FWindowHandle) override { return {}; }
+		void SetWindowPosition(FWindowHandle, FVec2i) override {}
 		FVec2 GetMousePosition(FWindowHandle) override { return GetGlobalMousePosition(); }
 		f32 GetDpiScaleForWindow(FWindowHandle window) override { return m_Windows.at(window.Get()).Scale; }
 		void SetSystemCursor(ESystemCursor) override {}
