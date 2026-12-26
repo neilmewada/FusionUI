@@ -8,20 +8,6 @@ namespace Fusion
 	    
     }
 
-    static bool IsSameOrInside(Ref<FSurface> surface, Ref<FSurface> ancestor)
-    {
-        if (!ancestor)
-            return false;
-
-        for (; surface; surface = surface->GetParentSurface())
-        {
-            if (surface == ancestor)
-                return true;
-        }
-
-        return false;
-    }
-
     Ref<FSurface> FPopupManager::OpenPopup(Ref<FSurface> parent, Ref<FWidget> content, const FPopupOptions& options)
     {
         if (!parent || !content || parent->IsClosing())
@@ -43,8 +29,13 @@ namespace Fusion
             return nullptr;
         }
 
-        Ref<FSurface> activePopup = m_ActivePopup.Lock();
-        const bool isNested = IsSameOrInside(parent, activePopup);
+        Ref<FSurface> activePopup = nullptr; 
+        if (options.BlocksBackground)
+            activePopup = m_BlockingPopup.Lock();
+        else 
+            activePopup = m_NonBlockingPopup.Lock();
+
+        const bool isNested = FSurface::IsSameOrInside(parent, activePopup);
 
         Ref<FSurface> popupSurface = nullptr;
 
@@ -89,20 +80,42 @@ namespace Fusion
             if (activePopup)
                 activePopup->Close();
 
-            m_ActivePopup = popupSurface;
+            if (options.BlocksBackground)
+                m_BlockingPopup = popupSurface;
+            else
+                m_NonBlockingPopup = popupSurface;
         }
 
         return popupSurface;
+    }
+
+    bool FPopupManager::IsBlocked(Ref<FSurface> surface) const
+    {
+        Ref<FSurface> activePopup = m_BlockingPopup.Lock();
+        if (!activePopup || activePopup->IsClosing())
+            return false;
+
+        return !FSurface::IsSameOrInside(surface, activePopup);
+    }
+
+    void FPopupManager::ClosePopup()
+    {
+        Ref<FSurface> popup = m_BlockingPopup.Lock();
+        if (!popup)
+            return;
+
+        popup->Close();
+        m_BlockingPopup = nullptr;
     }
 
     bool FPopupManager::ShouldOpenNative(Ref<FSurface> parentWindow, bool isNested, EPopupPolicy policy) const
     {
         // Same type as the popup it opens from: an overlay would be cut off at the edge of a native popup's window.
         if (isNested)
-            return IsSameOrInside(parentWindow, m_ActivePopup.Lock());
+            return FSurface::IsSameOrInside(parentWindow, m_BlockingPopup.Lock());
 
         Ref<FApplicationInstance> application = parentWindow->GetApplication();
-        if (!application || !application->GetPlatformBackend()->GetCapabilities().SupportsMultipleNativeSurface)
+        if (!application || !application->GetPlatformCapabilities().SupportsMultipleNativeSurface)
             return false;
 
         if (policy == EPopupPolicy::Auto)

@@ -90,8 +90,9 @@ namespace Fusion
 
 		bool IsExitRequested() const { return m_ExitRequested; }
 
-		FInstanceHandle            GetInstanceHandle()      const { return m_InstanceHandle; }
-		FRenderBackendCapabilities GetRenderCapabilities()  const { return m_RenderCapabilities; }
+		FInstanceHandle            GetInstanceHandle()       const { return m_InstanceHandle; }
+		FPlatformCapabilities	   GetPlatformCapabilities() const { return m_PlatformCapabilities; }
+		FRenderBackendCapabilities GetRenderCapabilities()   const { return m_RenderCapabilities; }
 
 		// - Render Target -
 

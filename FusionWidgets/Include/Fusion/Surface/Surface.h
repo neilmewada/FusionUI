@@ -17,7 +17,9 @@ namespace Fusion
 
     public:
 
-        ~FSurface();
+        ~FSurface() override;
+
+        static bool IsSameOrInside(Ref<FSurface> surface, Ref<FSurface> ancestor);
 
         // - Getters -
 

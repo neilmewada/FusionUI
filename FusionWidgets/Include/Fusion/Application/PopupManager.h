@@ -18,6 +18,7 @@ namespace Fusion
         FVec2 Position;
         FVec2 Size;
         EPopupPolicy Policy = EPopupPolicy::Auto;
+        bool BlocksBackground = true;
     };
 
     class FUSIONWIDGETS_API FPopupManager : public FObject
@@ -37,6 +38,11 @@ namespace Fusion
         //! Opening from inside a popup keeps that popup open, and closes together with it.
         Ref<FSurface> OpenPopup(Ref<FSurface> parent, Ref<FWidget> content, const FPopupOptions& options);
 
+        //! @brief True if an open popup keeps input away from this surface.
+        bool IsBlocked(Ref<FSurface> surface) const;
+
+        void ClosePopup();
+
     private:
 
         bool ShouldOpenNative(Ref<FSurface> parentWindow, bool isNested, EPopupPolicy policy) const;
@@ -44,7 +50,11 @@ namespace Fusion
         EPopupPolicy m_DefaultPolicy = EPopupPolicy::Auto;
 
         // Popups opened from inside this one are its descendants. Weak, because the parent surface owns it.
-        WeakRef<FSurface> m_ActivePopup;
+        WeakRef<FSurface> m_BlockingPopup;
+
+        WeakRef<FSurface> m_NonBlockingPopup;
+
+        friend class FApplicationInstance;
     };
     
 } // namespace Fusion

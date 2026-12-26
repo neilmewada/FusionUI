@@ -18,6 +18,20 @@ namespace Fusion
 		}
 	}
 
+	bool FSurface::IsSameOrInside(Ref<FSurface> surface, Ref<FSurface> ancestor)
+	{
+        if (!ancestor)
+            return false;
+
+        for (; surface; surface = surface->GetParentSurface())
+        {
+            if (surface == ancestor)
+                return true;
+        }
+
+        return false;
+	}
+
 	Ref<FNativeSurface> FSurface::GetNativeSurface()
 	{
         if (Ref<FNativeSurface> cast = Cast<FNativeSurface>())

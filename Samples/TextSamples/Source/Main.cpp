@@ -105,22 +105,8 @@ public:
 		secondOverlay = nullptr;
 	}
 
-	Ref<FSurface> popupSurface;
-
-	void DestroyNativeSurface()
-	{
-		if (!popupSurface.IsValid())
-			return;
-
-		popupSurface->Close();
-		popupSurface = nullptr;
-	}
-
 	void SpawnNativeSurface()
 	{
-		if (popupSurface.IsValid())
-			return;
-
 		auto parent = GetParentSurface()->GetNativeSurface();
 		auto app = parent->GetApplication();
 		
@@ -137,11 +123,14 @@ public:
 				.Style("Button/Primary")
 				.Height(32)
 				.Name("DestroyBtn")
-				.OnClick(FUSION_HANDLER(this, DestroyNativeSurface))
+				.OnClick([] (FButton* button)
+				{
+					button->GetParentSurface()->Close();
+				})
 			)
 		);
 
-		popupSurface = app->GetPopupManager()->OpenPopup(parent, content, FPopupOptions
+		app->GetPopupManager()->OpenPopup(parent, content, FPopupOptions
 			{
 				.Position = FVec2(-20, 100),
 				.Size = FVec2(100, 150),
@@ -252,7 +241,6 @@ public:
 					.Height(32)
 					.Text("Destructive")
 					.Style("Button/Destructive")
-					.OnClick(FUSION_HANDLER(this, DestroyNativeSurface))
 				),
 
 				FNew(FWidget)

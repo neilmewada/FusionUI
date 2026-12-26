@@ -194,6 +194,20 @@ namespace Fusion
 			m_WindowMousePos = m_PlatformBackend->GetMousePosition(mouseWindowHandle);
 		m_WheelDelta = m_PlatformBackend->GetMouseWheelDelta();
 
+		constexpr EMouseButton kMouseButtons[] = {
+			EMouseButton::Left, EMouseButton::Right, EMouseButton::Middle,
+			EMouseButton::Button4, EMouseButton::Button5
+		};
+
+		bool anyButtonPressed = false; // Went down this tick
+		bool anyButtonHeld = false;
+
+		for (EMouseButton button : kMouseButtons)
+		{
+			anyButtonPressed |= IsMouseButtonDown(button);
+			anyButtonHeld |= IsMouseButtonHeld(button);
+		}
+
 		Ref<FSurface> mouseSurface = nullptr;
 		
 		if (mouseWindow.IsValid() && m_bMouseOverWindow)
@@ -204,6 +218,14 @@ namespace Fusion
 		if (capture.IsValid())
 		{
 			mouseSurface = capture;
+		}
+		else if (m_PopupManager->IsBlocked(mouseSurface))
+		{
+			if (anyButtonPressed)
+				m_PopupManager->ClosePopup();
+
+			// Also ends the hover on the widget that opened the popup.
+			mouseSurface = nullptr;
 		}
 
 		// Positions are window-relative, so a delta across two windows is meaningless.
@@ -219,20 +241,6 @@ namespace Fusion
 		}
 
 		m_MouseSurface = mouseSurface;
-
-		constexpr EMouseButton kMouseButtons[] = {
-			EMouseButton::Left, EMouseButton::Right, EMouseButton::Middle,
-			EMouseButton::Button4, EMouseButton::Button5
-		};
-
-		bool anyButtonPressed = false; // Went down this tick
-		bool anyButtonHeld = false;
-
-		for (EMouseButton button : kMouseButtons)
-		{
-			anyButtonPressed |= IsMouseButtonDown(button);
-			anyButtonHeld |= IsMouseButtonHeld(button);
-		}
 
 		// The surface that gets the press keeps the mouse until every button is released.
 		if (capture.IsNull() && mouseSurface.IsValid() && anyButtonPressed)
