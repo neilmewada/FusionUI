@@ -11,103 +11,6 @@ class SampleWindow : public FScrollBox
 	FUSION_WIDGET(SampleWindow, FScrollBox)
 public:
 
-	Ref<FSurface> overlay;
-	Ref<FOverlaySurface> secondOverlay;
-
-	FOverlaySurface* secondPtr = nullptr;
-
-	void SpawnOverlaySurface(FButton* button)
-	{
-		if (overlay.IsValid())
-			return;
-
-		Ref<FDecoratedBox> content;
-
-		FAssignNew(FDecoratedBox, content)
-		.Background(FColors::White)
-		.Padding(FMargin(2.5f))
-		.Child(
-			FNew(FVerticalStack)
-			(
-				FNew(FTextButton)
-				.Text("Hello World!")
-				.Style("Button/Primary")
-				.Height(32)
-				.Name("TestBtn")
-				.OnClick([]
-				{
-					FUSION_LOG(FLogLevel::Info, "All", "Test");
-				}),
-
-				FNew(FWidget)
-				.FillRatio(1.0f)
-			)
-		);
-
-		overlay = GetApplication()->GetPopupManager()->OpenPopup(GetParentSurface(), content, FPopupOptions
-			{
-				.Anchor = button->GetGlobalTransform().TransformAABB(FRect(FVec2(), button->GetLayoutSize())),
-				.Size = FVec2(250, 150),
-				.Policy = EPopupPolicy::PreferOverlay,
-				// The other buttons in this row add to the popup and close it, so they must stay clickable.
-				.BlocksBackground = false
-			});
-	}
-
-	void SpawnSecondOverlay()
-	{
-		if (overlay.IsNull() || secondOverlay.IsValid())
-			return;
-
-		secondOverlay = NewObject<FOverlaySurface>(this, "SecondOverlay");
-
-		overlay->AddChildSurface(secondOverlay);
-
-		secondOverlay->SetPositionInParent(FVec2(50, 50));
-		secondOverlay->SetSize(FVec2(120, 50));
-
-		secondOverlay->SetOwningWidget(
-			FNew(FDecoratedBox)
-			.Background(FColors::Cyan)
-			.Child(
-				FNew(FVerticalStack)
-				(
-					FNew(FTextInput)
-					.Placeholder("Type...")
-					.Style("TextInput/Base"),
-
-					FNew(FWidget)
-					.FillRatio(1.0f)
-				)
-			)
-		);
-	}
-
-	void DestroyOverlaySurface()
-	{
-		if (overlay.IsNull())
-			return;
-
-		overlay->Close();
-		overlay = nullptr;
-
-		secondPtr = secondOverlay.Get();
-
-		secondOverlay = nullptr;
-	}
-
-	void DestroySecondOverlaySurface()
-	{
-		if (overlay.IsNull() || secondOverlay.IsNull())
-			return;
-
-		secondOverlay->Close();
-
-		secondPtr = secondOverlay.Get();
-
-		secondOverlay = nullptr;
-	}
-
 	void SpawnNativeSurface(FButton* button)
 	{
 		auto parent = GetParentSurface()->GetNativeSurface();
@@ -145,6 +48,42 @@ public:
 				.AcceptsKeyboard = true
 			});
 
+		popup->SetName("Overlay Popup");
+	}
+
+	void SpawnNativeSurface2(FButton* button)
+	{
+		auto parent = GetParentSurface()->GetNativeSurface();
+		auto app = parent->GetApplication();
+
+		Ref<FDecoratedBox> content;
+
+		FAssignNew(FDecoratedBox, content)
+			.Background(FColors::Black)
+			.Padding(FMargin(5))
+			.Child(
+				FNew(FVerticalStack)
+				(
+					FNew(FTextButton)
+					.Text("Close")
+					.Style("Button/Primary")
+					.Height(32)
+					.Name("DestroyBtn")
+					.OnClick([](FButton* button)
+						{
+							button->GetParentSurface()->Close();
+						})
+				)
+			);
+
+		auto popup = app->GetPopupManager()->OpenPopup(parent, content, FPopupOptions
+			{
+				.Anchor = button->GetGlobalTransform().TransformAABB(FRect(FVec2(), button->GetLayoutSize())),
+				.Size = FVec2(button->GetLayoutSize().width, 150),
+				.Policy = EPopupPolicy::PreferNative,
+				.AcceptsKeyboard = false
+			});
+
 		popup->SetName("Native Popup");
 	}
 
@@ -165,50 +104,6 @@ public:
 			.Spacing(10)
 			.Name("RootStack")
 			(
-				FNew(FHorizontalStack)
-				.ContentHAlign(EHAlign::Center)
-				.ContentVAlign(EVAlign::Center)
-				.Spacing(10)
-				.ClipContent(true)
-				.Name("hstack")
-				(
-					FNew(FTextButton)
-					.FillRatio(1.0f)
-					.Height(32)
-					.Style("Button/Primary")
-					.Text("Primary")
-					.OnClick(FUSION_HANDLER(this, SpawnOverlaySurface)),
-
-					FNew(FTextButton)
-					.FillRatio(1.0f)
-					.Height(32)
-					.Text("Secondary")
-					.Style("Button/Secondary")
-					.OnClick(FUSION_HANDLER(this, SpawnSecondOverlay)),
-
-					FNew(FTextButton)
-					.FillRatio(1.0f)
-					.Height(32)
-					.Text("Destructive")
-					.Style("Button/Destructive")
-					.OnClick(FUSION_HANDLER(this, DestroyOverlaySurface)),
-
-					FNew(FTextButton)
-					.FillRatio(1.0f)
-					.Height(32)
-					.Text("Destructive 2")
-					.Style("Button/Destructive")
-					.OnClick(FUSION_HANDLER(this, DestroySecondOverlaySurface)),
-
-					FNew(FTextInput)
-					.Style("TextInput/Base")
-					.Placeholder("Type here...")
-					.FillRatio(1.0f)
-					.OnTextChanged([this](const FString&)
-					{
-					})
-				),
-
 				FNew(FExpanderBox)
 				.Title("Expander Box")
 				.Child(
@@ -236,15 +131,16 @@ public:
 					FNew(FTextButton)
 					.FillRatio(1.0f)
 					.Height(32)
+					.Text("Overlay Popup")
 					.Style("Button/Primary")
-					.Text("Primary")
 					.OnClick(FUSION_HANDLER(this, SpawnNativeSurface)),
 
 					FNew(FTextButton)
 					.FillRatio(1.0f)
 					.Height(32)
-					.Text("Secondary")
-					.Style("Button/Secondary"),
+					.Text("Native Popup")
+					.Style("Button/Secondary")
+					.OnClick(FUSION_HANDLER(this, SpawnNativeSurface2)),
 
 					FNew(FTextButton)
 					.FillRatio(1.0f)
