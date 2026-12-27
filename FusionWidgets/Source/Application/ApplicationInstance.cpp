@@ -306,6 +306,7 @@ namespace Fusion
 	Ref<FNativeSurface> FApplicationInstance::OpenWindow(const FString& title, FVec2i size, Ref<FWidget> content, const FPlatformWindowInfo& info)
 	{
 		Ref<FNativeSurface> nativeSurface = NewObject<FNativeSurface>(this, title, size, info);
+		nativeSurface->SetName(title);
 		
 		nativeSurface->m_Application = Ref(this);
 
@@ -600,6 +601,11 @@ namespace Fusion
 		if (gotFocus)
 		{
 			m_ActiveWindow = it->second;
+
+			if (Ref<FNativeSurface> surface = m_ActiveWindow.Lock())
+			{
+				FUSION_LOG_INFO("Debug", "Keyboard focus: {}", surface->GetName());
+			}
 		}
 		else if (m_ActiveWindow == it->second)
 		{
