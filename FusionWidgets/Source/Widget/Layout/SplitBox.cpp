@@ -237,7 +237,7 @@ namespace Fusion
                        ? FMath::Max(left->MinWidth(), left->GetDesiredSize().width)
                        : FMath::Max(left->MinHeight(), left->GetDesiredSize().height);
 			        minRight = Direction() == EStackDirection::Horizontal
-			            ? FMath::Max(right->MinWidth(), right->GetDesiredSize().height)
+			            ? FMath::Max(right->MinWidth(), right->GetDesiredSize().width)
 			            : FMath::Max(right->MinHeight(), right->GetDesiredSize().height);
 			    }
 

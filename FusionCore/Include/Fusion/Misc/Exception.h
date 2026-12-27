@@ -6,6 +6,7 @@
 #include "Fusion/Containers/String.h"
 
 #include <exception>
+#include <cassert>
 #include "cpptrace/cpptrace.hpp"
 
 #if FUSION_EXCEPTIONS
@@ -16,7 +17,7 @@
 #else
 
 #define FUSION_TRY if constexpr (true)
-#define FUSION_CATCH(exceptionStatement) else if constexpr (false)
+#define FUSION_CATCH(exceptionStatement) else if constexpr (exceptionStatement = {}; false)
 
 #endif
 
