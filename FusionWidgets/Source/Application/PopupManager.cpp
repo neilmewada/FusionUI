@@ -16,12 +16,6 @@ namespace Fusion
             return nullptr;
         }
 
-        if (options.Size.x <= 0 || options.Size.y <= 0)
-        {
-            FUSION_LOG_ERROR("Popup", "OpenPopup() needs a size, because surfaces cannot fit their content yet.");
-            return nullptr;
-        }
-
         Ref<FNativeSurface> parentNativeSurface = parent->GetNativeSurface();
         if (!parentNativeSurface)
         {
@@ -34,10 +28,17 @@ namespace Fusion
 
         const bool isNative = ShouldOpenNative(parentNativeSurface, isNested, options.Policy);
 
+        // TODO: Measure native popups too, once the platform backend can resize and show a window.
+        if (isNative && (options.Size.x <= 0 || options.Size.y <= 0))
+        {
+            FUSION_LOG_ERROR("Popup", "OpenPopup() needs a size for native popups, because they cannot fit their content yet.");
+            return nullptr;
+        }
+
         // Placement works in UI units, relative to the parent's window.
         const FVec2 parentOrigin = -parent->WindowToSurfacePoint(FVec2());
         const FRect anchor = options.Anchor.Translate(parentOrigin);
-        const FVec2 position = PlacePopup(anchor, options.Size, GetPopupBounds(parentNativeSurface, anchor, isNative));
+        const FRect bounds = GetPopupBounds(parentNativeSurface, anchor, isNative);
 
         Ref<FSurface> popupSurface = nullptr;
 
@@ -45,7 +46,7 @@ namespace Fusion
         {
             const f32 scale = parentNativeSurface->GetWindowUnitScale();
 
-            const FVec2 osPosition = position * scale;
+            const FVec2 osPosition = PlacePopup(anchor, options.Size, bounds) * scale;
             const FVec2 osSize = options.Size * scale;
 
             FPlatformWindowInfo info;
@@ -57,6 +58,8 @@ namespace Fusion
 
             if (!parent->AddChildSurface(popupSurface))
                 return nullptr;
+
+            popupSurface->SetOwningWidget(content);
         }
         else
         {
@@ -65,16 +68,25 @@ namespace Fusion
             if (!parent->AddChildSurface(overlay))
                 return nullptr;
 
-            overlay->SetPositionInParent(position - parentOrigin);
-            overlay->SetSize(options.Size);
+            // Before measuring, because widgets get their font and style through the surface.
+            overlay->SetOwningWidget(content);
+
+            const FVec2 size = MeasurePopup(overlay, options.Size, bounds.GetSize());
+            if (size.x <= 0 || size.y <= 0)
+            {
+                FUSION_LOG_ERROR("Popup", "OpenPopup() needs a size, because the content measured as empty.");
+                overlay->Close();
+                return nullptr;
+            }
+
+            overlay->SetPositionInParent(PlacePopup(anchor, size, bounds) - parentOrigin);
+            overlay->SetSize(size);
 
             popupSurface = overlay;
         }
 
         // A click in the popup must not take the focus from the widget that opened it.
         popupSurface->SetAcceptsKeyboard(false);
-
-        popupSurface->SetOwningWidget(content);
 
         if (options.BlocksBackground && !isNested)
         {
@@ -141,6 +153,25 @@ namespace Fusion
             return windowArea;
 
         return FRect((workArea.GetTopLeft() - windowPosition) / scale, (workArea.GetBottomRight() - windowPosition) / scale);
+    }
+
+    FVec2 FPopupManager::MeasurePopup(Ref<FSurface> popup, FVec2 requestedSize, FVec2 maxSize)
+    {
+        const bool fitWidth = requestedSize.x <= 0;
+        const bool fitHeight = requestedSize.y <= 0;
+
+        if (!fitWidth && !fitHeight)
+            return requestedSize;
+
+        const FVec2 availableSize(fitWidth ? maxSize.x : requestedSize.x, fitHeight ? maxSize.y : requestedSize.y);
+
+        // The root and not the content, so that the content's margin is included.
+        const FVec2 measuredSize = popup->GetRootWidget()->MeasureContent(availableSize);
+
+        return FVec2(
+            fitWidth ? FMath::Min(measuredSize.x, maxSize.x) : requestedSize.x,
+            fitHeight ? FMath::Min(measuredSize.y, maxSize.y) : requestedSize.y
+        );
     }
 
     FVec2 FPopupManager::PlacePopup(const FRect& anchor, FVec2 popupSize, const FRect& bounds)

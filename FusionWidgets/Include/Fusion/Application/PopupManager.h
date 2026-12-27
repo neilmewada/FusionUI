@@ -18,6 +18,7 @@ namespace Fusion
     {
         //! @brief What the popup opens next to, relative to the parent surface. Use a zero-size rectangle to open at a point.
         FRect Anchor;
+        //! @brief Leave an axis at 0 to fit the content. Native popups cannot do that yet, and need both.
         FVec2 Size;
         EPopupPolicy Policy = EPopupPolicy::Auto;
         bool BlocksBackground = true;
@@ -52,6 +53,9 @@ namespace Fusion
         //! @brief The area a popup must stay inside: the window for overlays, the monitor for native popups.
         //! The anchor and the result are in UI units, relative to 'parentWindow'.
         static FRect GetPopupBounds(Ref<FNativeSurface> parentWindow, const FRect& anchor, bool isNative);
+
+        //! @brief Returns the requested size, with each axis that is 0 replaced by the size of the content, up to 'maxSize'.
+        static FVec2 MeasurePopup(Ref<FSurface> popup, FVec2 requestedSize, FVec2 maxSize);
 
         //! @brief Returns the popup's top-left corner: below the anchor, or above it if it does not fit and there is more room.
         //! All rectangles must be in the same space. Only 'bounds' differs between overlay and native popups.
