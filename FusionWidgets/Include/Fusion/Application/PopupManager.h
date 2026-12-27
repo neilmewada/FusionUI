@@ -22,6 +22,7 @@ namespace Fusion
         FVec2 Size;
         EPopupPolicy Policy = EPopupPolicy::Auto;
         bool BlocksBackground = true;
+        bool AcceptsKeyboard = false;
     };
 
     class FUSIONWIDGETS_API FPopupManager : public FObject

@@ -52,7 +52,9 @@ namespace Fusion
             FPlatformWindowInfo info;
             info.Resizable = false;
             info.OpenPos = FVec2i(FMath::RoundToInt(osPosition.x), FMath::RoundToInt(osPosition.y));
-            info.WindowFlags = EPlatformWindowFlags::PopupMenu | EPlatformWindowFlags::NotFocusable;
+            info.WindowFlags = EPlatformWindowFlags::PopupMenu;
+            if (!options.AcceptsKeyboard)
+                info.WindowFlags |= EPlatformWindowFlags::NotFocusable;
 
             popupSurface = NewObject<FNativeSurface>(parent.Get(), "Popup", FVec2i(FMath::RoundToInt(osSize.x), FMath::RoundToInt(osSize.y)), info);
 
@@ -86,7 +88,7 @@ namespace Fusion
         }
 
         // A click in the popup must not take the focus from the widget that opened it.
-        popupSurface->SetAcceptsKeyboard(false);
+        popupSurface->SetAcceptsKeyboard(options.AcceptsKeyboard);
 
         if (options.BlocksBackground && !isNested)
         {
