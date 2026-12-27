@@ -203,7 +203,7 @@ namespace Fusion
 	        return count == 0 || data == nullptr;
         }
 
-        SizeT GetCapacity() const
+        SizeT Capacity() const
         {
             return capacity;
         }
@@ -218,7 +218,7 @@ namespace Fusion
             return count * sizeof(T);
         }
 
-        T* GetData() const
+        T* Data() const
         {
             return data;
         }

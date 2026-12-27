@@ -531,7 +531,7 @@ namespace Fusion
 
 		m_Path.Insert(samples, FVec2());
 
-		FVec2* outPtr = m_Path.GetData() + (m_Path.Size() - samples);
+		FVec2* outPtr = m_Path.Data() + (m_Path.Size() - samples);
 
 		int sampleIndex = sampleMin;
 		if (sampleIndex < 0 || sampleIndex >= kArcFastTableSize)
@@ -679,8 +679,8 @@ namespace Fusion
 			return true;
 		case EPenStyle::Solid:
 			// Only do closed line if we are not rendering a gradient
-			m_DrawList->AddPolyLine(m_Path.GetData(), (int)m_Path.Size(), color, thickness, closed && !hasGradient, m_AntiAliased, drawItemIndex,
-				isGradientArcLength ? m_TempPoints.GetData() : nullptr, isGradientWorldSpace ? &minMax : nullptr);
+			m_DrawList->AddPolyLine(m_Path.Data(), (int)m_Path.Size(), color, thickness, closed && !hasGradient, m_AntiAliased, drawItemIndex,
+				isGradientArcLength ? m_TempPoints.Data() : nullptr, isGradientWorldSpace ? &minMax : nullptr);
 			break;
 		case EPenStyle::Dashed:
 		{
@@ -998,7 +998,7 @@ namespace Fusion
 			return true;
 		}
 		
-		m_DrawList->AddConvexPolyFilled(m_Path.GetData(), (int)m_Path.Size(), color, m_AntiAliased, drawItemIndex, uvDelegate);
+		m_DrawList->AddConvexPolyFilled(m_Path.Data(), (int)m_Path.Size(), color, m_AntiAliased, drawItemIndex, uvDelegate);
 
 		return true;
 	}

@@ -101,12 +101,12 @@ namespace Fusion
         SizeT curVertexCount = vertexArray.Size();
 
         vertexArray.Insert(vertexCount, {});
-        vertexWritePtr = vertexArray.GetData() + curVertexCount;
+        vertexWritePtr = vertexArray.Data() + curVertexCount;
 
         SizeT curIndexCount = indexArray.Size();
 
         indexArray.Insert(indexCount, {});
-        indexWritePtr = indexArray.GetData() + curIndexCount;
+        indexWritePtr = indexArray.Data() + curIndexCount;
     }
 
     void FUIDrawList::AddPolyLine(const FVec2* points, int numPoints, u32 color, f32 thickness, bool closed, bool antiAliased, u32 drawItemIndex, const f32* uvXValues, const FRect* minMaxPos)
@@ -153,7 +153,7 @@ namespace Fusion
             // The first <numPoints> items are normals at each line point, then after that there are either 2 or 4 temp points for each line point
             temporaryPoints.Clear();
             temporaryPoints.Insert(numPoints * (thickLine ? 5 : 3));
-            FVec2* tempNormals = temporaryPoints.GetData();
+            FVec2* tempNormals = temporaryPoints.Data();
             FVec2* tempPoints = tempNormals + numPoints;
 
             // Calculate normals (tangents) for each line segment
@@ -368,7 +368,7 @@ namespace Fusion
             // Compute per-edge outward normals
             temporaryPoints.Clear();
             temporaryPoints.Insert(numPoints, FVec2());
-            FVec2* tempNormals = temporaryPoints.GetData();
+            FVec2* tempNormals = temporaryPoints.Data();
 
             for (int i0 = numPoints - 1, i1 = 0; i1 < numPoints; i0 = i1++)
             {

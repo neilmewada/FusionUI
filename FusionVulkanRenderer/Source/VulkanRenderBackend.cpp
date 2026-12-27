@@ -639,12 +639,12 @@ namespace Fusion::Vulkan
 
 			if (views.VertexBuffer.ByteSize > 0)
 			{
-				memcpy(dataPtr + views.VertexBuffer.StartOffset, snapshot->vertexArray.GetData(), views.VertexBuffer.ByteSize);
+				memcpy(dataPtr + views.VertexBuffer.StartOffset, snapshot->vertexArray.Data(), views.VertexBuffer.ByteSize);
 			}
 
 			if (views.IndexBuffer.ByteSize > 0)
 			{
-				memcpy(dataPtr + views.IndexBuffer.StartOffset, snapshot->indexArray.GetData(), views.IndexBuffer.ByteSize);
+				memcpy(dataPtr + views.IndexBuffer.StartOffset, snapshot->indexArray.Data(), views.IndexBuffer.ByteSize);
 			}
 
 			// View Data Set
@@ -756,21 +756,21 @@ namespace Fusion::Vulkan
 
 					if (views.DrawItemBuffers[layerIdx].ByteSize > 0)
 					{
-						memcpy(dataPtr + views.DrawItemBuffers[layerIdx].StartOffset, (u8*)snapshot->drawItemArray.GetData() + snapshot->drawItemSplits[layerIdx].StartOffset, views.DrawItemBuffers[layerIdx].ByteSize);
+						memcpy(dataPtr + views.DrawItemBuffers[layerIdx].StartOffset, (u8*)snapshot->drawItemArray.Data() + snapshot->drawItemSplits[layerIdx].StartOffset, views.DrawItemBuffers[layerIdx].ByteSize);
 
 						setWrites[setIdx].pBufferInfo = &bufferInfos[setIdx];
 					}
 
 					if (views.ClipRectsBuffers[layerIdx].ByteSize > 0)
 					{
-						memcpy(dataPtr + views.ClipRectsBuffers[layerIdx].StartOffset, (u8*)snapshot->clipRectArray.GetData() + snapshot->clipRectSplits[layerIdx].StartOffset, views.ClipRectsBuffers[layerIdx].ByteSize);
+						memcpy(dataPtr + views.ClipRectsBuffers[layerIdx].StartOffset, (u8*)snapshot->clipRectArray.Data() + snapshot->clipRectSplits[layerIdx].StartOffset, views.ClipRectsBuffers[layerIdx].ByteSize);
 
 						setWrites[setIdx + 1].pBufferInfo = &bufferInfos[setIdx + 1];
 					}
 
 					if (views.GradientStopBuffers[layerIdx].ByteSize > 0)
 					{
-						memcpy(dataPtr + views.GradientStopBuffers[layerIdx].StartOffset, (u8*)snapshot->gradientStopArray.GetData() + snapshot->gradientStopSplits[layerIdx].StartOffset, views.GradientStopBuffers[layerIdx].ByteSize);
+						memcpy(dataPtr + views.GradientStopBuffers[layerIdx].StartOffset, (u8*)snapshot->gradientStopArray.Data() + snapshot->gradientStopSplits[layerIdx].StartOffset, views.GradientStopBuffers[layerIdx].ByteSize);
 
 						setWrites[setIdx + 2].pBufferInfo = &bufferInfos[setIdx + 2];
 					}
@@ -843,7 +843,7 @@ namespace Fusion::Vulkan
 				m_StagingBuffers[m_FrameSlot]->EnsureCapacity(curUploadOffset + atlasUploadRegion.DataSize);
 
 				u8* dstData = m_StagingBuffers[m_FrameSlot]->m_MappedData + curUploadOffset;
-				memcpy(dstData, m_UploadArena.GetData() + atlasUploadRegion.DataOffset, atlasUploadRegion.DataSize);
+				memcpy(dstData, m_UploadArena.Data() + atlasUploadRegion.DataOffset, atlasUploadRegion.DataSize);
 
 				atlasUploadRegion.MappedDataOffset = curUploadOffset;
 
@@ -1038,7 +1038,7 @@ namespace Fusion::Vulkan
 					TransitionImageLayout(cmdBuffer, atlas->m_Image, atlas->m_CurLayout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, atlas->m_SubresourceRange);
 					atlas->m_CurLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
 
-					vkCmdCopyBufferToImage(cmdBuffer, m_StagingBuffers[m_FrameSlot]->m_Buffer, atlas->m_Image, atlas->m_CurLayout, (u32)m_BufferImageCopies.Size(), m_BufferImageCopies.GetData());
+					vkCmdCopyBufferToImage(cmdBuffer, m_StagingBuffers[m_FrameSlot]->m_Buffer, atlas->m_Image, atlas->m_CurLayout, (u32)m_BufferImageCopies.Size(), m_BufferImageCopies.Data());
 
 					TransitionImageLayout(cmdBuffer, atlas->m_Image, atlas->m_CurLayout, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, atlas->m_SubresourceRange);
 					atlas->m_CurLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;

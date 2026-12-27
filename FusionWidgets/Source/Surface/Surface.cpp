@@ -1147,23 +1147,23 @@ namespace Fusion
 		FUIDrawList* drawList = layer->GetDrawList();
 
 		snapshot->vertexSplits.Insert({ .StartOffset = snapshot->vertexArray.GetByteSize(), .ByteSize = drawList->vertexArray.GetByteSize() });
-		snapshot->vertexArray.InsertRange(drawList->vertexArray.GetData(), (int)drawList->vertexArray.Size());
+		snapshot->vertexArray.InsertRange(drawList->vertexArray.Data(), (int)drawList->vertexArray.Size());
 
 		snapshot->indexSplits.Insert({ .StartOffset = snapshot->indexArray.GetByteSize(), .ByteSize = drawList->indexArray.GetByteSize() });
-		snapshot->indexArray.InsertRange(drawList->indexArray.GetData(), (int)drawList->indexArray.Size());
+		snapshot->indexArray.InsertRange(drawList->indexArray.Data(), (int)drawList->indexArray.Size());
 
 		snapshot->drawItemSplits.Insert({ .StartOffset = snapshot->drawItemArray.GetByteSize(), .ByteSize = drawList->drawItemArray.GetByteSize() });
-		snapshot->drawItemArray.InsertRange(drawList->drawItemArray.GetData(), (int)drawList->drawItemArray.Size());
+		snapshot->drawItemArray.InsertRange(drawList->drawItemArray.Data(), (int)drawList->drawItemArray.Size());
 
 		snapshot->drawCmdSplits.Insert({ .StartOffset = snapshot->drawCmdArray.GetByteSize(), .ByteSize = drawList->drawCmdArray.GetByteSize() });
-		snapshot->drawCmdArray.InsertRange(drawList->drawCmdArray.GetData(), (int)drawList->drawCmdArray.Size());
+		snapshot->drawCmdArray.InsertRange(drawList->drawCmdArray.Data(), (int)drawList->drawCmdArray.Size());
 
 		const SizeT clipBase = snapshot->clipRectArray.Size();
 		const int ownClipCount = (int)drawList->clipRectArray.Size();
 		const int inheritedClipCount = (int)inheritedClips.Size();
 		const int inheritedClipIndex = inheritedClipCount > 0 ? ownClipCount : kClipIndexNone;
 
-		snapshot->clipRectArray.InsertRange(drawList->clipRectArray.GetData(), ownClipCount);
+		snapshot->clipRectArray.InsertRange(drawList->clipRectArray.Data(), ownClipCount);
 
 		// Edit the snapshot, not the draw list: the parent's clips can change without this layer repainting.
 		if (inheritedClipCount > 0)
@@ -1197,7 +1197,7 @@ namespace Fusion
 		WarnIfClipsTooDeep(*snapshot, clipBase, clipCount, *layer);
 
 		snapshot->gradientStopSplits.Insert({ .StartOffset = snapshot->gradientStopArray.GetByteSize(), .ByteSize = drawList->gradientStopArray.GetByteSize() });
-		snapshot->gradientStopArray.InsertRange(drawList->gradientStopArray.GetData(), (int)drawList->gradientStopArray.Size());
+		snapshot->gradientStopArray.InsertRange(drawList->gradientStopArray.Data(), (int)drawList->gradientStopArray.Size());
 		
 
 		u32 drawCmdSplitCount = layer->GetSplitPointCount();

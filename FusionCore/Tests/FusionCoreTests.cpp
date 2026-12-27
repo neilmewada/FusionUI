@@ -1421,8 +1421,8 @@ TEST(FStableDynamicArrayTest, DefaultConstructor)
     TStableGrowthArray<int> arr;
     EXPECT_TRUE(arr.IsEmpty());
     EXPECT_EQ(arr.Size(), 0);
-    EXPECT_EQ(arr.GetCapacity(), 0);
-    EXPECT_EQ(arr.GetData(), nullptr);
+    EXPECT_EQ(arr.Capacity(), 0);
+    EXPECT_EQ(arr.Data(), nullptr);
 }
 
 TEST(FStableDynamicArrayTest, InsertAndCount)
@@ -1445,10 +1445,10 @@ TEST(FStableDynamicArrayTest, GrowthIncrement)
     arr.Insert(2);
     arr.Insert(3);
     arr.Insert(4);
-    EXPECT_EQ(arr.GetCapacity(), 4);
+    EXPECT_EQ(arr.Capacity(), 4);
     // Inserting beyond capacity triggers Grow()
     arr.Insert(5);
-    EXPECT_GE(arr.GetCapacity(), 5);
+    EXPECT_GE(arr.Capacity(), 5);
     EXPECT_EQ(arr.Size(), 5);
     EXPECT_EQ(arr[4], 5);
 }
@@ -1472,7 +1472,7 @@ TEST(FStableDynamicArrayTest, RemoveAll)
     EXPECT_EQ(arr.Size(), 0);
     EXPECT_TRUE(arr.IsEmpty());
     // Capacity is retained
-    EXPECT_GT(arr.GetCapacity(), 0);
+    EXPECT_GT(arr.Capacity(), 0);
 }
 
 TEST(FStableDynamicArrayTest, RemoveAt)
@@ -1591,7 +1591,7 @@ TEST(FStableDynamicArrayTest, MoveConstructor)
     EXPECT_EQ(b.Size(), 2);
     EXPECT_EQ(b[0], 1);
     EXPECT_TRUE(a.IsEmpty());
-    EXPECT_EQ(a.GetData(), nullptr);
+    EXPECT_EQ(a.Data(), nullptr);
 }
 
 TEST(FStableDynamicArrayTest, MoveAssignment)
@@ -1604,7 +1604,7 @@ TEST(FStableDynamicArrayTest, MoveAssignment)
     b = std::move(a);
     EXPECT_EQ(b.Size(), 2);
     EXPECT_TRUE(a.IsEmpty());
-    EXPECT_EQ(a.GetData(), nullptr);
+    EXPECT_EQ(a.Data(), nullptr);
 }
 
 TEST(FStableDynamicArrayTest, SelfCopyAssignment)
@@ -1645,8 +1645,8 @@ TEST(FStableDynamicArrayTest, Free)
     arr.Free();
     EXPECT_TRUE(arr.IsEmpty());
     EXPECT_EQ(arr.Size(), 0);
-    EXPECT_EQ(arr.GetCapacity(), 0);
-    EXPECT_EQ(arr.GetData(), nullptr);
+    EXPECT_EQ(arr.Capacity(), 0);
+    EXPECT_EQ(arr.Data(), nullptr);
 }
 
 TEST(FStableDynamicArrayTest, InsertAfterFree)
