@@ -275,7 +275,16 @@ namespace Fusion
 
 		if (Ref<FSurface> keyboardSurface = m_KeyboardSurface.Lock())
 		{
-			keyboardSurface->DispatchKeyEvents();
+			if (m_PopupManager->IsBlocked(keyboardSurface))
+			{
+				// The focused widget must not see this Escape: a text input would undo its edit.
+				if (IsKeyDown(EKeyCode::Escape))
+					m_PopupManager->ClosePopup();
+			}
+			else
+			{
+				keyboardSurface->DispatchKeyEvents();
+			}
 		}
 
 		// Again, for surfaces closed by a key.
