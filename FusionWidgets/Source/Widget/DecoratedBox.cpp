@@ -33,7 +33,7 @@ namespace Fusion
 		{
 			childSize = m_Child->MeasureContent(childAvailableSize);
 		}
-			FUSION_CATCH(const FException& exception)
+		FUSION_CATCH(const FException& exception)
 		{
 			FUSION_LOG_ERROR("Widget", "Exception: {}. Exception thrown by a Widget [{}] in FCompoundWidget::MeasureContent.\n{}",
 				exception.what(), m_Child->GetClassName(), exception.GetStackTraceString(true));

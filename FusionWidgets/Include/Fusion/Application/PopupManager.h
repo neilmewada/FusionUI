@@ -47,6 +47,10 @@ namespace Fusion
 
         bool ShouldOpenNative(Ref<FSurface> parentWindow, bool isNested, EPopupPolicy policy) const;
 
+        //! @brief Returns the popup's top-left corner: below the anchor, or above it if it does not fit and there is more room.
+        //! All rectangles must be in the same space. Only 'bounds' differs between overlay and native popups.
+        static FVec2 PlacePopup(const FRect& anchor, FVec2 popupSize, const FRect& bounds);
+
         EPopupPolicy m_DefaultPolicy = EPopupPolicy::Auto;
 
         // Popups opened from inside this one are its descendants. Weak, because the parent surface owns it.

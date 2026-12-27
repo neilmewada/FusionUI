@@ -130,6 +130,8 @@ public:
 			)
 		);
 
+		auto size = content->MeasureContent(FVec2());
+
 		app->GetPopupManager()->OpenPopup(parent, content, FPopupOptions
 			{
 				.Position = FVec2(-20, 100),

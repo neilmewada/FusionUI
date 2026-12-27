@@ -116,4 +116,21 @@ namespace Fusion
         return policy != EPopupPolicy::PreferOverlay;
     }
 
+    FVec2 FPopupManager::PlacePopup(const FRect& anchor, FVec2 popupSize, const FRect& bounds)
+    {
+        const f32 roomBelow = bounds.bottom - anchor.bottom;
+        const f32 roomAbove = anchor.top - bounds.top;
+
+        FVec2 position = FVec2(anchor.left, anchor.bottom);
+
+        if (popupSize.y > roomBelow && roomAbove > roomBelow)
+            position.y = anchor.top - popupSize.y;
+
+        // Max is last, so a popup larger than the bounds keeps its top-left corner visible.
+        position.x = FMath::Max(FMath::Min(position.x, bounds.right - popupSize.x), bounds.left);
+        position.y = FMath::Max(FMath::Min(position.y, bounds.bottom - popupSize.y), bounds.top);
+
+        return position;
+    }
+
 } // namespace Fusion
