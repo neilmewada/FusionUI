@@ -551,6 +551,11 @@ namespace Fusion
 		IFPlatformBackend* platform = application->GetPlatformBackend();
 		EKeyModifier modifiers = application->GetKeyModifiers();
 
+        if (platform->IsKeyDown(EKeyCode::A))
+        {
+            FUSION_LOG(FLogLevel::Info, "Debug", "Surface keyboard: {}", GetName());
+        }
+
 		// KeyDown
 		for (EKeyCode key : platform->GetKeysDownThisTick())
 		{

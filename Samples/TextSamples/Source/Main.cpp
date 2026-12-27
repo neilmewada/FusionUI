@@ -116,7 +116,7 @@ public:
 		Ref<FDecoratedBox> content;
 
 		FAssignNew(FDecoratedBox, content)
-		.Background(FColors::Cyan)
+		.Background(FColors::Black)
 		.Padding(FMargin(5))
 		.Child(
 			FNew(FVerticalStack)
@@ -129,16 +129,23 @@ public:
 				.OnClick([] (FButton* button)
 				{
 					button->GetParentSurface()->Close();
-				})
+				}),
+
+				FNew(FTextInput)
+				.Placeholder("Type here...")
+				.Style("TextInput/Base")
 			)
 		);
 
-		app->GetPopupManager()->OpenPopup(parent, content, FPopupOptions
+		auto popup = app->GetPopupManager()->OpenPopup(parent, content, FPopupOptions
 			{
 				.Anchor = button->GetGlobalTransform().TransformAABB(FRect(FVec2(), button->GetLayoutSize())),
 				.Size = FVec2(button->GetLayoutSize().width, 150),
-				.Policy = EPopupPolicy::PreferNative
+				.Policy = EPopupPolicy::PreferNative,
+				.AcceptsKeyboard = true
 			});
+
+		popup->SetName("Native Popup");
 	}
 
 	void Construct() override
