@@ -164,6 +164,9 @@ namespace Fusion
 
         virtual FVec2i GetWindowPosition(FWindowHandle window) = 0;
 
+        //! @brief Usable area of the monitor at a desktop position, without the taskbar. Empty if unknown.
+        virtual FRect GetMonitorWorkArea(FVec2i desktopPosition) = 0;
+
         //! @brief Moves a window. The position is in screen coordinates, also for popups.
         virtual void SetWindowPosition(FWindowHandle window, FVec2i position) = 0;
 

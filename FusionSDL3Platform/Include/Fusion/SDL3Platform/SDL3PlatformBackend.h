@@ -112,6 +112,8 @@ namespace Fusion
 
         FVec2i GetWindowPosition(FWindowHandle window) override;
 
+        FRect GetMonitorWorkArea(FVec2i desktopPosition) override;
+
         void SetWindowPosition(FWindowHandle window, FVec2i position) override;
 
 		f32 GetDpiScaleForWindow(FWindowHandle window) override;

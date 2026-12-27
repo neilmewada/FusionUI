@@ -540,6 +540,24 @@ namespace Fusion
 		return parentPosition + sdlWindow->GetPosition();
 	}
 
+	FRect FSDL3PlatformBackend::GetMonitorWorkArea(FVec2i desktopPosition)
+	{
+		// Wayland hides window positions, so callers cannot compute a real desktop position.
+		if (IsWayland())
+			return {};
+
+		SDL_Point point{ desktopPosition.x, desktopPosition.y };
+		SDL_DisplayID displayId = SDL_GetDisplayForPoint(&point);
+		if (displayId == 0)
+			return {};
+
+		SDL_Rect rect{};
+		if (!SDL_GetDisplayUsableBounds(displayId, &rect))
+			return {};
+
+		return FRect::FromSize((float)rect.x, (float)rect.y, (float)rect.w, (float)rect.h);
+	}
+
 	void FSDL3PlatformBackend::SetWindowPosition(FWindowHandle window, FVec2i position)
 	{
 		if (!m_WindowsByHandle.Contains(window))

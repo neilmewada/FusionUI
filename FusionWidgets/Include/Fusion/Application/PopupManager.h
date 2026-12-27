@@ -49,8 +49,9 @@ namespace Fusion
 
         bool ShouldOpenNative(Ref<FSurface> parentWindow, bool isNested, EPopupPolicy policy) const;
 
-        //! @brief The area a popup must stay inside, in UI units relative to 'parentWindow'.
-        static FRect GetPopupBounds(Ref<FNativeSurface> parentWindow, Ref<FNativeSurface> boundsWindow);
+        //! @brief The area a popup must stay inside: the window for overlays, the monitor for native popups.
+        //! The anchor and the result are in UI units, relative to 'parentWindow'.
+        static FRect GetPopupBounds(Ref<FNativeSurface> parentWindow, const FRect& anchor, bool isNative);
 
         //! @brief Returns the popup's top-left corner: below the anchor, or above it if it does not fit and there is more room.
         //! All rectangles must be in the same space. Only 'bounds' differs between overlay and native popups.

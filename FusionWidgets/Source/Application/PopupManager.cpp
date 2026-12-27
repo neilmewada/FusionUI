@@ -32,16 +32,16 @@ namespace Fusion
         Ref<FSurface> activePopup = m_BlockingPopup.Lock();
         const bool isNested = FSurface::IsSameOrInside(parent, activePopup);
 
-        // A nested popup may leave the popup it opens from, but not the window underneath.
-        Ref<FNativeSurface> boundsWindow = isNested ? activePopup->GetParentSurface()->GetNativeSurface() : parentNativeSurface;
-        const FVec2 parentOrigin = -parent->WindowToSurfacePoint(FVec2());
+        const bool isNative = ShouldOpenNative(parentNativeSurface, isNested, options.Policy);
 
-        // In UI units, relative to the parent's window.
-        const FVec2 position = PlacePopup(options.Anchor.Translate(parentOrigin), options.Size, GetPopupBounds(parentNativeSurface, boundsWindow));
+        // Placement works in UI units, relative to the parent's window.
+        const FVec2 parentOrigin = -parent->WindowToSurfacePoint(FVec2());
+        const FRect anchor = options.Anchor.Translate(parentOrigin);
+        const FVec2 position = PlacePopup(anchor, options.Size, GetPopupBounds(parentNativeSurface, anchor, isNative));
 
         Ref<FSurface> popupSurface = nullptr;
 
-        if (ShouldOpenNative(parentNativeSurface, isNested, options.Policy))
+        if (isNative)
         {
             const f32 scale = parentNativeSurface->GetWindowUnitScale();
 
@@ -122,19 +122,25 @@ namespace Fusion
         return policy != EPopupPolicy::PreferOverlay;
     }
 
-    FRect FPopupManager::GetPopupBounds(Ref<FNativeSurface> parentWindow, Ref<FNativeSurface> boundsWindow)
+    FRect FPopupManager::GetPopupBounds(Ref<FNativeSurface> parentWindow, const FRect& anchor, bool isNative)
     {
-        // TODO: Native popups should use the monitor's usable area, once the platform backend can report it.
-        FVec2 origin;
+        const FRect windowArea = FRect::FromSize(FVec2(), parentWindow->GetAvailableSize());
+        if (!isNative)
+            return windowArea;
 
-        if (boundsWindow != parentWindow)
-        {
-            IFPlatformBackend* platform = parentWindow->GetApplication()->GetPlatformBackend();
-            const FVec2i offset = platform->GetWindowPosition(boundsWindow->GetWindowHandle()) - platform->GetWindowPosition(parentWindow->GetWindowHandle());
-            origin = offset.ToVec2() / parentWindow->GetWindowUnitScale();
-        }
+        IFPlatformBackend* platform = parentWindow->GetApplication()->GetPlatformBackend();
+        const f32 scale = parentWindow->GetWindowUnitScale();
+        const FVec2 windowPosition = platform->GetWindowPosition(parentWindow->GetWindowHandle()).ToVec2();
 
-        return FRect::FromSize(origin, boundsWindow->GetAvailableSize());
+        // The anchor picks the monitor, because the window may be spread across two.
+        const FVec2 desktopPosition = windowPosition + anchor.GetTopLeft() * scale;
+        const FRect workArea = platform->GetMonitorWorkArea(FVec2i(FMath::RoundToInt(desktopPosition.x), FMath::RoundToInt(desktopPosition.y)));
+
+        // Some platforms cannot tell, for example Wayland.
+        if (workArea.IsEmpty())
+            return windowArea;
+
+        return FRect((workArea.GetTopLeft() - windowPosition) / scale, (workArea.GetBottomRight() - windowPosition) / scale);
     }
 
     FVec2 FPopupManager::PlacePopup(const FRect& anchor, FVec2 popupSize, const FRect& bounds)
