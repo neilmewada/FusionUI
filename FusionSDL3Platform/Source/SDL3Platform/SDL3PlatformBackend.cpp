@@ -321,10 +321,17 @@ namespace Fusion
 
 		if (!IsWayland())
 		{
-			// Keep deriving window-relative coordinates from the global pointer:
-			// X11 reports global positions in physical pixels while
-			// GetWindowPosition() and the surface size are in logical pixels.
-			return (m_InputState.globalMousePosition - GetWindowPosition(window).ToVec2()) / GetDpiScaleForWindow(window);
+			// The global pointer and GetWindowPosition() are both in OS window units:
+			// physical pixels on Windows and X11, but already logical points on macOS.
+			// So only divide by the part of the DPI scale the OS has not applied yet.
+			f32 unitScale = GetDpiScaleForWindow(window);
+
+			// Zero while minimized.
+			const FVec2i pixelSize = GetWindowSizeInPixels(window);
+			if (pixelSize.x > 0)
+				unitScale *= (f32)GetWindowSize(window).x / (f32)pixelSize.x;
+
+			return (m_InputState.globalMousePosition - GetWindowPosition(window).ToVec2()) / unitScale;
 		}
 
 		// Wayland has no global pointer. SDL tracks coordinates relative to the
