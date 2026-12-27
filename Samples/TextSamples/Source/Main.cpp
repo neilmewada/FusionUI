@@ -11,44 +11,47 @@ class SampleWindow : public FScrollBox
 	FUSION_WIDGET(SampleWindow, FScrollBox)
 public:
 
-	Ref<FOverlaySurface> overlay;
+	Ref<FSurface> overlay;
 	Ref<FOverlaySurface> secondOverlay;
 
 	FOverlaySurface* secondPtr = nullptr;
 
-	void SpawnOverlaySurface()
+	void SpawnOverlaySurface(FButton* button)
 	{
 		if (overlay.IsValid())
 			return;
 
-		overlay = NewObject<FOverlaySurface>(this, "Overlay");
-		GetParentSurface()->AddChildSurface(overlay);
+		Ref<FDecoratedBox> content;
 
-		overlay->SetPositionInParent(FVec2(100, 50));
-		overlay->SetSize(FVec2(250, 150));
+		FAssignNew(FDecoratedBox, content)
+		.Background(FColors::White)
+		.Padding(FMargin(2.5f))
+		.Child(
+			FNew(FVerticalStack)
+			(
+				FNew(FTextButton)
+				.Text("Hello World!")
+				.Style("Button/Primary")
+				.Height(32)
+				.Name("TestBtn")
+				.OnClick([]
+				{
+					FUSION_LOG(FLogLevel::Info, "All", "Test");
+				}),
 
-		overlay->SetOwningWidget(
-			FNew(FDecoratedBox)
-			.Background(FColors::White)
-			.Padding(FMargin(2.5f))
-			.Child(
-				FNew(FVerticalStack)
-				(
-					FNew(FTextButton)
-					.Text("Hello World!")
-					.Style("Button/Primary")
-					.Height(32)
-					.Name("TestBtn")
-					.OnClick([]
-					{
-						FUSION_LOG(FLogLevel::Info, "All", "Test");
-					}),
-
-					FNew(FWidget)
-					.FillRatio(1.0f)
-				)
+				FNew(FWidget)
+				.FillRatio(1.0f)
 			)
 		);
+
+		overlay = GetApplication()->GetPopupManager()->OpenPopup(GetParentSurface(), content, FPopupOptions
+			{
+				.Anchor = button->GetGlobalTransform().TransformAABB(FRect(FVec2(), button->GetLayoutSize())),
+				.Size = FVec2(250, 150),
+				.Policy = EPopupPolicy::PreferOverlay,
+				// The other buttons in this row add to the popup and close it, so they must stay clickable.
+				.BlocksBackground = false
+			});
 	}
 
 	void SpawnSecondOverlay()
