@@ -315,7 +315,7 @@ namespace Fusion::Vulkan
 
 	bool FVulkanRenderBackend::InitializeInstance(FInstanceHandle instance)
 	{
-		if (m_Instances.KeyExists(instance))
+		if (m_Instances.Contains(instance))
 		{
 			return true;
 		}
@@ -334,7 +334,7 @@ namespace Fusion::Vulkan
 
 	void FVulkanRenderBackend::ShutdownInstance(FInstanceHandle instance)
 	{
-		if (!m_Instances.KeyExists(instance))
+		if (!m_Instances.Contains(instance))
 		{
 			return;
 		}
@@ -451,7 +451,7 @@ namespace Fusion::Vulkan
 	{
 		if (window.IsNull())
 			return {};
-		if (!m_SwapChainsByWindowHandle.KeyExists(window))
+		if (!m_SwapChainsByWindowHandle.Contains(window))
 			return {};
 		if (m_SwapChainsByWindowHandle[window] == nullptr)
 			return {};
@@ -565,7 +565,7 @@ namespace Fusion::Vulkan
 			views.ViewData.ByteSize = sizeof(snapshot->viewData);
 			currentDrawBufferOffset += views.ViewData.ByteSize;
 
-			for (int i = 0; i < snapshot->transformMatricesPerLayer.GetCount(); i++)
+			for (int i = 0; i < snapshot->transformMatricesPerLayer.Size(); i++)
 			{
 				currentDrawBufferOffset = FMappedBuffer::AlignUp(currentDrawBufferOffset, alignment);
 
@@ -577,7 +577,7 @@ namespace Fusion::Vulkan
 				currentDrawBufferOffset += sizeof(FMat4);
 			}
 
-			for (int i = 0; i < snapshot->drawItemSplits.GetCount(); i++)
+			for (int i = 0; i < snapshot->drawItemSplits.Size(); i++)
 			{
 				currentDrawBufferOffset = FMappedBuffer::AlignUp(currentDrawBufferOffset, alignment);
 
@@ -589,7 +589,7 @@ namespace Fusion::Vulkan
 				currentDrawBufferOffset += snapshot->drawItemSplits[i].ByteSize;
 			}
 
-			for (int i = 0; i < snapshot->clipRectSplits.GetCount(); i++)
+			for (int i = 0; i < snapshot->clipRectSplits.Size(); i++)
 			{
 				currentDrawBufferOffset = FMappedBuffer::AlignUp(currentDrawBufferOffset, alignment);
 
@@ -601,7 +601,7 @@ namespace Fusion::Vulkan
 				currentDrawBufferOffset += snapshot->clipRectSplits[i].ByteSize;
 			}
 
-			for (int i = 0; i < snapshot->gradientStopSplits.GetCount(); i++)
+			for (int i = 0; i < snapshot->gradientStopSplits.Size(); i++)
 			{
 				currentDrawBufferOffset = FMappedBuffer::AlignUp(currentDrawBufferOffset, alignment);
 
@@ -776,7 +776,7 @@ namespace Fusion::Vulkan
 					}
 				}
 
-				vkUpdateDescriptorSets(m_Device, (uint32_t)setWrites.Count(), setWrites.Data(), 0, nullptr);
+				vkUpdateDescriptorSets(m_Device, (uint32_t)setWrites.Size(), setWrites.Data(), 0, nullptr);
 			}
 
 			// Layer Transforms
@@ -818,7 +818,7 @@ namespace Fusion::Vulkan
 					}
 				}
 
-				vkUpdateDescriptorSets(m_Device, (uint32_t)setWrites.Count(), setWrites.Data(), 0, nullptr);
+				vkUpdateDescriptorSets(m_Device, (uint32_t)setWrites.Size(), setWrites.Data(), 0, nullptr);
 			}
 		}
 
@@ -1013,7 +1013,7 @@ namespace Fusion::Vulkan
 							0, nullptr);
                     }
 
-					m_BufferImageCopies.RemoveAll();
+					m_BufferImageCopies.Clear();
 
 					for (const auto& atlasUploadRegion : atlasUploadRegions)
 					{
@@ -1038,7 +1038,7 @@ namespace Fusion::Vulkan
 					TransitionImageLayout(cmdBuffer, atlas->m_Image, atlas->m_CurLayout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, atlas->m_SubresourceRange);
 					atlas->m_CurLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
 
-					vkCmdCopyBufferToImage(cmdBuffer, m_StagingBuffers[m_FrameSlot]->m_Buffer, atlas->m_Image, atlas->m_CurLayout, (u32)m_BufferImageCopies.GetCount(), m_BufferImageCopies.GetData());
+					vkCmdCopyBufferToImage(cmdBuffer, m_StagingBuffers[m_FrameSlot]->m_Buffer, atlas->m_Image, atlas->m_CurLayout, (u32)m_BufferImageCopies.Size(), m_BufferImageCopies.GetData());
 
 					TransitionImageLayout(cmdBuffer, atlas->m_Image, atlas->m_CurLayout, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, atlas->m_SubresourceRange);
 					atlas->m_CurLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
@@ -1115,7 +1115,7 @@ namespace Fusion::Vulkan
 					vkCmdBindVertexBuffers(cmdBuffer, 0, 1, &drawBuffer->m_Buffer, (const VkDeviceSize*)&views.VertexBuffer.StartOffset);
 					vkCmdBindIndexBuffer(cmdBuffer, drawBuffer->m_Buffer, views.IndexBuffer.StartOffset, sizeof(FUIIndex) == 4 ? VK_INDEX_TYPE_UINT32 : VK_INDEX_TYPE_UINT16);
 
-					for (SizeT i = 0; i < snapshot->renderPassArray.GetCount(); ++i)
+					for (SizeT i = 0; i < snapshot->renderPassArray.Size(); ++i)
 					{
 						const SizeT layerIndex = snapshot->renderPassArray[i].LayerIndex;
 						const SizeT drawCmdStartIndex = snapshot->renderPassArray[i].DrawCmdStartIndex;
@@ -1167,7 +1167,7 @@ namespace Fusion::Vulkan
 
 		m_PendingAtlasUploads.Clear();
 
-		if (presentSwapChains.Empty())
+		if (presentSwapChains.IsEmpty())
 			return false;
 
 		// - Present -
@@ -1343,8 +1343,8 @@ namespace Fusion::Vulkan
 				vkGetPhysicalDeviceSurfacePresentModesKHR(m_PhysicalDevice, tempSurfaceData.tempSurface, &presentModesCount, m_PresentationModes.Data());
 			}
 
-			FUSION_ASSERT(!m_SurfaceFormats.Empty(), "Failed to find any Surface Formats.");
-			FUSION_ASSERT(!m_PresentationModes.Empty(), "Failed to find any Surface Present Modes.");
+			FUSION_ASSERT(!m_SurfaceFormats.IsEmpty(), "Failed to find any Surface Formats.");
+			FUSION_ASSERT(!m_PresentationModes.IsEmpty(), "Failed to find any Surface Present Modes.");
 
 			// Select swapchain format: prefer R8G8B8A8, then B8G8R8A8, else use first available
 			m_SwapChainFormat = m_SurfaceFormats[0].format;
@@ -1435,7 +1435,7 @@ namespace Fusion::Vulkan
 		deviceCI.pQueueCreateInfos = &queueCI;
 
 		deviceCI.enabledExtensionCount = (uint32_t)deviceExtensionNames.Size();
-		deviceCI.ppEnabledExtensionNames = deviceExtensionNames.Empty() ? nullptr : deviceExtensionNames.Data();
+		deviceCI.ppEnabledExtensionNames = deviceExtensionNames.IsEmpty() ? nullptr : deviceExtensionNames.Data();
 
 		VkPhysicalDeviceFeatures deviceFeaturesToUse{};
 		deviceFeaturesToUse.samplerAnisotropy = m_PhysicalDeviceFeatures.samplerAnisotropy;
@@ -2423,7 +2423,7 @@ namespace Fusion::Vulkan
 			swapChain->m_Images.Add(texture);
 		}
 
-		if (!swapChain->m_FrameBuffers.Empty())
+		if (!swapChain->m_FrameBuffers.IsEmpty())
 		{
 			for (int i = 0; i < swapChain->m_FrameBuffers.Size(); i++)
 			{
@@ -2474,7 +2474,7 @@ namespace Fusion::Vulkan
 
 	void FVulkanRenderBackend::DestroySwapChain(FWindowHandle window)
 	{
-		if (!m_SwapChainsByWindowHandle.KeyExists(window))
+		if (!m_SwapChainsByWindowHandle.Contains(window))
 		{
 			return;
 		}

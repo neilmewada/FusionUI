@@ -32,7 +32,7 @@ namespace Fusion::Tests
 	{
 		// Every widget is called "Widget" until it's given a name.
 		const FString name = widget.GetName().ToString();
-		return !name.Empty() && name != FString("Widget");
+		return !name.IsEmpty() && name != FString("Widget");
 	}
 
 	static std::string NameOf(FWidget& widget, const std::string& path)

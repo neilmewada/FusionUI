@@ -60,7 +60,7 @@ namespace Fusion
 
         }
 
-        inline SizeT GetSize() const
+        inline SizeT Size() const
         {
             return Impl.size();
         }
@@ -70,12 +70,7 @@ namespace Fusion
             return Impl.empty();
         }
 
-        inline SizeT GetCount(const KeyType& key) const
-        {
-            return Impl.count(key);
-        }
-
-        inline bool KeyExists(const KeyType& key) const
+        inline bool Contains(const KeyType& key) const
         {
             return Impl.contains(key);
         }
@@ -206,7 +201,7 @@ namespace Fusion
             impl.erase(item);
         }
 
-        inline bool Empty() const
+        inline bool IsEmpty() const
         {
             return impl.empty();
         }
@@ -239,7 +234,7 @@ namespace Fusion
             impl.clear();
         }
 
-        inline SizeT GetSize() const { return impl.size(); }
+        inline SizeT Size() const { return impl.size(); }
 
         auto Begin() { return impl.begin(); }
         auto End() { return impl.end(); }

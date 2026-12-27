@@ -192,7 +192,7 @@ namespace Fusion::Vulkan
 
         bool IsInitialized(FInstanceHandle instance) override
         {
-            return m_Instances.KeyExists(instance);
+            return m_Instances.Contains(instance);
         }
 
         bool InitializeInstance(FInstanceHandle instance) override;

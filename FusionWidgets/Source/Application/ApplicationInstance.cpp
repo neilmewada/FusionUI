@@ -452,7 +452,7 @@ namespace Fusion
 
 	void FApplicationInstance::PopCursorOverride()
 	{
-		if (m_CursorOverrideStack.Empty())
+		if (m_CursorOverrideStack.IsEmpty())
 			return;
 
 		m_CursorOverrideStack.Pop();
@@ -461,7 +461,7 @@ namespace Fusion
 
 	void FApplicationInstance::ApplyCursor()
 	{
-		FCursor toApply = m_CursorOverrideStack.Empty()
+		FCursor toApply = m_CursorOverrideStack.IsEmpty()
 			? m_ActiveCursor
 			: m_CursorOverrideStack.Last();
 
@@ -505,7 +505,7 @@ namespace Fusion
 	void FApplicationInstance::CloseQueuedSurfaces()
 	{
 		// Closing notifies widgets, which may close more surfaces.
-		while (!m_SurfacesToClose.Empty())
+		while (!m_SurfacesToClose.IsEmpty())
 		{
 			TArray<Ref<FSurface>> surfaces = MoveTemp(m_SurfacesToClose);
 			m_SurfacesToClose.Clear();
@@ -519,7 +519,7 @@ namespace Fusion
 
 	void FApplicationInstance::OnWindowDestroyed(FWindowHandle window)
 	{
-		if (!m_NativeSurfacesByWindow.KeyExists(window))
+		if (!m_NativeSurfacesByWindow.Contains(window))
 			return;
 
 		Ref<FNativeSurface> nativeSurface = m_NativeSurfacesByWindow[window].Lock();
@@ -552,7 +552,7 @@ namespace Fusion
 
 	void FApplicationInstance::OnWindowCloseRequested(FWindowHandle window)
 	{
-		if (!m_NativeSurfacesByWindow.KeyExists(window))
+		if (!m_NativeSurfacesByWindow.Contains(window))
 			return;
 
 		Ref<FNativeSurface> nativeSurface = m_NativeSurfacesByWindow[window].Lock();

@@ -617,7 +617,7 @@ namespace Fusion
 
 		// TextInput
 		FString textInput = platform->GetTextInputThisTick();
-		if (!textInput.Empty())
+		if (!textInput.IsEmpty())
 		{
 			FTextInputEvent event{};
 			event.Type = EEventType::TextInput;
@@ -759,7 +759,7 @@ namespace Fusion
 
         collect(m_RootWidget);
 
-        if (focusable.Empty())
+        if (focusable.IsEmpty())
             return nullptr;
 
         if (!current)
@@ -1147,19 +1147,19 @@ namespace Fusion
 		FUIDrawList* drawList = layer->GetDrawList();
 
 		snapshot->vertexSplits.Insert({ .StartOffset = snapshot->vertexArray.GetByteSize(), .ByteSize = drawList->vertexArray.GetByteSize() });
-		snapshot->vertexArray.InsertRange(drawList->vertexArray.GetData(), (int)drawList->vertexArray.GetCount());
+		snapshot->vertexArray.InsertRange(drawList->vertexArray.GetData(), (int)drawList->vertexArray.Size());
 
 		snapshot->indexSplits.Insert({ .StartOffset = snapshot->indexArray.GetByteSize(), .ByteSize = drawList->indexArray.GetByteSize() });
-		snapshot->indexArray.InsertRange(drawList->indexArray.GetData(), (int)drawList->indexArray.GetCount());
+		snapshot->indexArray.InsertRange(drawList->indexArray.GetData(), (int)drawList->indexArray.Size());
 
 		snapshot->drawItemSplits.Insert({ .StartOffset = snapshot->drawItemArray.GetByteSize(), .ByteSize = drawList->drawItemArray.GetByteSize() });
-		snapshot->drawItemArray.InsertRange(drawList->drawItemArray.GetData(), (int)drawList->drawItemArray.GetCount());
+		snapshot->drawItemArray.InsertRange(drawList->drawItemArray.GetData(), (int)drawList->drawItemArray.Size());
 
 		snapshot->drawCmdSplits.Insert({ .StartOffset = snapshot->drawCmdArray.GetByteSize(), .ByteSize = drawList->drawCmdArray.GetByteSize() });
-		snapshot->drawCmdArray.InsertRange(drawList->drawCmdArray.GetData(), (int)drawList->drawCmdArray.GetCount());
+		snapshot->drawCmdArray.InsertRange(drawList->drawCmdArray.GetData(), (int)drawList->drawCmdArray.Size());
 
-		const SizeT clipBase = snapshot->clipRectArray.GetCount();
-		const int ownClipCount = (int)drawList->clipRectArray.GetCount();
+		const SizeT clipBase = snapshot->clipRectArray.Size();
+		const int ownClipCount = (int)drawList->clipRectArray.Size();
 		const int inheritedClipCount = (int)inheritedClips.Size();
 		const int inheritedClipIndex = inheritedClipCount > 0 ? ownClipCount : kClipIndexNone;
 
@@ -1183,7 +1183,7 @@ namespace Fusion
 			}
 
 			const SizeT drawItemBase = snapshot->drawItemSplits.Last().StartOffset / sizeof(FUIDrawItem);
-			for (SizeT i = drawItemBase; i < snapshot->drawItemArray.GetCount(); i++)
+			for (SizeT i = drawItemBase; i < snapshot->drawItemArray.Size(); i++)
 			{
 				FUIDrawItem& drawItem = snapshot->drawItemArray[i];
 				if (drawItem.clipRectIndex == kClipIndexInherit)
@@ -1191,13 +1191,13 @@ namespace Fusion
 			}
 		}
 
-		const SizeT clipCount = snapshot->clipRectArray.GetCount() - clipBase;
+		const SizeT clipCount = snapshot->clipRectArray.Size() - clipBase;
 		snapshot->clipRectSplits.Insert({ .StartOffset = clipBase * sizeof(FUIClipRect), .ByteSize = clipCount * sizeof(FUIClipRect) });
 
 		WarnIfClipsTooDeep(*snapshot, clipBase, clipCount, *layer);
 
 		snapshot->gradientStopSplits.Insert({ .StartOffset = snapshot->gradientStopArray.GetByteSize(), .ByteSize = drawList->gradientStopArray.GetByteSize() });
-		snapshot->gradientStopArray.InsertRange(drawList->gradientStopArray.GetData(), (int)drawList->gradientStopArray.GetCount());
+		snapshot->gradientStopArray.InsertRange(drawList->gradientStopArray.GetData(), (int)drawList->gradientStopArray.Size());
 		
 
 		u32 drawCmdSplitCount = layer->GetSplitPointCount();
@@ -1242,7 +1242,7 @@ namespace Fusion
 			}
 
 			// Child's index in the split arrays = current count before it inserts
-			CompositeLayer(snapshot, splitPoint.ChildLayer, (int)snapshot->vertexSplits.GetCount(), surfaceTransform, childClips);
+			CompositeLayer(snapshot, splitPoint.ChildLayer, (int)snapshot->vertexSplits.Size(), surfaceTransform, childClips);
 		}
 
 		FUIRenderPass rp2 = {
@@ -1264,7 +1264,7 @@ namespace Fusion
         if (!snapshot || m_LayerTree.IsNull() || m_LayerTree->GetRootLayer().IsNull())
             return;
 
-        CompositeLayer(snapshot, m_LayerTree->GetRootLayer(), (int)snapshot->vertexSplits.GetCount(), surfaceTransform);
+        CompositeLayer(snapshot, m_LayerTree->GetRootLayer(), (int)snapshot->vertexSplits.Size(), surfaceTransform);
 
         for (Ref<FSurface> child : m_ChildSurfaces)
         {

@@ -23,7 +23,7 @@ namespace Fusion
     {
         ZoneScoped;
 
-        if (!m_Layers.Empty())
+        if (!m_Layers.IsEmpty())
             return;
 
         IPtr<FAtlasLayer> layer = new FAtlasLayer;
@@ -71,7 +71,7 @@ namespace Fusion
 
     FImageAtlas::FAtlasItem FImageAtlas::AddImage(const FName& name, const FImage& imageSource)
     {
-        if (!name.IsValid() || !imageSource.IsValid() || m_ImagesByName.KeyExists(name))
+        if (!name.IsValid() || !imageSource.IsValid() || m_ImagesByName.Contains(name))
             return {};
 
         Ref<FApplicationInstance> application = m_ApplicationInstance.Lock();
@@ -135,7 +135,7 @@ namespace Fusion
 
     bool FImageAtlas::RemoveImage(const FName& name)
     {
-        if (!m_ImagesByName.KeyExists(name))
+        if (!m_ImagesByName.Contains(name))
             return false;
 
         int layerIndex = m_ImagesByName[name].layerIndex;
@@ -144,7 +144,7 @@ namespace Fusion
 
         IPtr<FAtlasLayer> atlas = m_Layers[layerIndex];
 
-        if (!atlas->NodesByImageName.KeyExists(name))
+        if (!atlas->NodesByImageName.Contains(name))
             return false;
 
         IPtr<FBinaryNode> node = atlas->NodesByImageName[name];

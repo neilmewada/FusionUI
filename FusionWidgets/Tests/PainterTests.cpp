@@ -48,7 +48,7 @@ namespace Fusion::Tests
 			Stroke(style, space, offset);
 
 			const IPtr<FRenderSnapshot> frame = LastFrame();
-			for (SizeT i = 0; i < frame->drawItemArray.GetCount(); i++)
+			for (SizeT i = 0; i < frame->drawItemArray.Size(); i++)
 				if (frame->drawItemArray[i].shaderType == EUIShaderType::LinearGradient)
 					return frame->drawItemArray[i].data[3];
 
@@ -61,7 +61,7 @@ namespace Fusion::Tests
 		{
 			FRect range(FVec2(1e9f, 1e9f), FVec2(-1e9f, -1e9f));
 			const IPtr<FRenderSnapshot> frame = LastFrame();
-			for (SizeT i = 0; i < frame->vertexArray.GetCount(); i++)
+			for (SizeT i = 0; i < frame->vertexArray.Size(); i++)
 			{
 				const FVec2 uv = frame->vertexArray[i].uv;
 				if (!std::isfinite(uv.x) || !std::isfinite(uv.y))

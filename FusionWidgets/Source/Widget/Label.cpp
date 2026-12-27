@@ -13,7 +13,7 @@ namespace Fusion
 
 	FVec2 FLabel::MeasureContent([[maybe_unused]] FVec2 availableSize)
 	{
-		if (Text().Empty() || !Font().Valid())
+		if (Text().IsEmpty() || !Font().Valid())
 			return m_DesiredSize = FVec2();
 
 		FFontAtlas* atlas = GetApplication()->GetFontAtlas().Get();
@@ -41,7 +41,7 @@ namespace Fusion
 	{
 		Super::Paint(painter);
 
-		if (Text().Empty() || !Font().Valid())
+		if (Text().IsEmpty() || !Font().Valid())
 			return;
 
 		FFontAtlas* atlas = GetApplication()->GetFontAtlas().Get();

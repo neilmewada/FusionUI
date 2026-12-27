@@ -35,7 +35,7 @@ namespace Fusion::Tests
 		Show(MakeBox("root", FRect(FVec2(0, 0), FVec2(800, 600))));
 
 		ASSERT_TRUE(LastFrame());
-		EXPECT_GT(LastFrame()->renderPassArray.GetCount(), 0);
+		EXPECT_GT(LastFrame()->renderPassArray.Size(), 0);
 	}
 
 	TEST_F(FWidgetTest, ScaleDoesNotMoveClicks)

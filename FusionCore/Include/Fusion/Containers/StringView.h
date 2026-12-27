@@ -77,7 +77,7 @@ namespace Fusion
         size_t      ByteLength() const noexcept { return m_Size; }
         size_t      Size()       const noexcept { return m_Size; }
         size_t      Length()     const noexcept { return m_Size; }
-        bool        Empty()      const noexcept { return m_Size == 0; }
+        bool        IsEmpty()    const noexcept { return m_Size == 0; }
 
         // Byte-level indexing. Asserts on out-of-bounds.
         char operator[](size_t byteIndex) const;

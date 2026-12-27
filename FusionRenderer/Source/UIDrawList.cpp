@@ -16,12 +16,12 @@ namespace Fusion
     {
         ZoneScoped;
 
-        vertexArray.RemoveAll();
-        indexArray.RemoveAll();
-        drawItemArray.RemoveAll();
-        clipRectArray.RemoveAll();
-        gradientStopArray.RemoveAll();
-        drawCmdArray.RemoveAll();
+        vertexArray.Clear();
+        indexArray.Clear();
+        drawItemArray.Clear();
+        clipRectArray.Clear();
+        gradientStopArray.Clear();
+        drawCmdArray.Clear();
 
         vertexWritePtr = nullptr;
         indexWritePtr = nullptr;
@@ -48,7 +48,7 @@ namespace Fusion
 
     u32 FUIDrawList::AddDrawItem(const FUIDrawItem& item)
     {
-        u32 index = (u32)drawItemArray.GetCount();
+        u32 index = (u32)drawItemArray.Size();
         drawItemArray.Insert(item);
         return index;
     }
@@ -59,7 +59,7 @@ namespace Fusion
             return drawCmdArray.Last(); // already a clean boundary, reuse it
 
         FUIDrawCmd cmd{};
-        cmd.IndexOffset = (u32)indexArray.GetCount();
+        cmd.IndexOffset = (u32)indexArray.Size();
         cmd.VertexOffset = 0;
         cmd.BlendMode = drawCmdArray.IsEmpty() ? EUIBlendMode::Normal : drawCmdArray.Last().BlendMode;
         drawCmdArray.Insert(cmd);
@@ -86,7 +86,7 @@ namespace Fusion
         }
 
         FUIDrawCmd cmd{};
-        cmd.IndexOffset = (u32)indexArray.GetCount();
+        cmd.IndexOffset = (u32)indexArray.Size();
         cmd.VertexOffset = 0;
         cmd.BlendMode = blendMode;
         drawCmdArray.Insert(cmd);
@@ -98,12 +98,12 @@ namespace Fusion
     {
         ZoneScoped;
 
-        SizeT curVertexCount = vertexArray.GetCount();
+        SizeT curVertexCount = vertexArray.Size();
 
         vertexArray.Insert(vertexCount, {});
         vertexWritePtr = vertexArray.GetData() + curVertexCount;
 
-        SizeT curIndexCount = indexArray.GetCount();
+        SizeT curIndexCount = indexArray.Size();
 
         indexArray.Insert(indexCount, {});
         indexWritePtr = indexArray.GetData() + curIndexCount;
@@ -151,7 +151,7 @@ namespace Fusion
 
             // Temporary buffer
             // The first <numPoints> items are normals at each line point, then after that there are either 2 or 4 temp points for each line point
-            temporaryPoints.RemoveAll();
+            temporaryPoints.Clear();
             temporaryPoints.Insert(numPoints * (thickLine ? 5 : 3));
             FVec2* tempNormals = temporaryPoints.GetData();
             FVec2* tempPoints = tempNormals + numPoints;
@@ -366,7 +366,7 @@ namespace Fusion
             PrimReserve(vertexCount, indexCount);
 
             // Compute per-edge outward normals
-            temporaryPoints.RemoveAll();
+            temporaryPoints.Clear();
             temporaryPoints.Insert(numPoints, FVec2());
             FVec2* tempNormals = temporaryPoints.GetData();
 

@@ -27,7 +27,7 @@ namespace Fusion
 
 	    FName(const FString& str)
 	    {
-		    if (!str.Empty())
+		    if (!str.IsEmpty())
 		    {
 	            m_Hash = str.GetHash();
 				m_String = str;

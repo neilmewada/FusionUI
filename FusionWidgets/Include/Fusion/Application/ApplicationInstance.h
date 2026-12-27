@@ -80,7 +80,7 @@ namespace Fusion
 		bool AddSurface(Ref<FSurface> surface);
 
 		//! @brief Whether any top-level surface is open. Child surfaces close with their parent, so they do not count.
-		bool HasOpenSurfaces() const { return !m_Surfaces.Empty(); }
+		bool HasOpenSurfaces() const { return !m_Surfaces.IsEmpty(); }
 
 		// - Exit -
 

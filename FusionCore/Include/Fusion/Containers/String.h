@@ -84,7 +84,7 @@ namespace Fusion
         size_t             Length() const { return m_Size; }
         size_t         ByteLength() const { return m_Size; }
         CodepointRange Codepoints() const { return { Data(), Data() + m_Size }; }
-        bool                Empty() const { return m_Size == 0; }
+        bool              IsEmpty() const { return m_Size == 0; }
 
         // Insert `length` bytes from `str` at `byteOffset`. Byte-level; no UTF-8 validation.
         // byteOffset is clamped to [0, ByteLength()].

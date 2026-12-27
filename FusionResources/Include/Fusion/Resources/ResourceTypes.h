@@ -23,8 +23,8 @@ namespace Fusion::Resources
         const FResource* begin() const { return m_Begin; }
         const FResource* end()   const { return m_End;   }
 
-        SizeT Count() const { return static_cast<SizeT>(m_End - m_Begin); }
-        bool  Empty() const { return m_Begin == m_End; }
+        SizeT Size()    const { return static_cast<SizeT>(m_End - m_Begin); }
+        bool  IsEmpty() const { return m_Begin == m_End; }
 
         const FResource& operator[](SizeT i) const { return m_Begin[i]; }
     };

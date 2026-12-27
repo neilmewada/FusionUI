@@ -148,7 +148,7 @@ namespace Fusion
         {
             ZoneScoped;
 
-            if (g.GetStops().Empty())                   return FColor(0, 0, 0, 0);
+            if (g.GetStops().IsEmpty())                   return FColor(0, 0, 0, 0);
             if (t <= g.GetStops()[0].Position)             return g.GetStops()[0].Color;
             if (t >= g.GetStops().Last().Position)         return g.GetStops().Last().Color;
 
@@ -206,7 +206,7 @@ namespace Fusion
                 else { pos = pb; bi++; }
 
                 // Skip positions that are effectively duplicates of the last one added
-                if (!out.GetStops().Empty() && FMath::Abs(out.GetStops().Last().Position - pos) < 1e-6f)
+                if (!out.GetStops().IsEmpty() && FMath::Abs(out.GetStops().Last().Position - pos) < 1e-6f)
                     continue;
 
                 out.GetStops().Add(FGradientStop{ FColor::Lerp(Sample(a, pos), Sample(b, pos), t), pos });
@@ -223,8 +223,8 @@ namespace Fusion
             ZoneScoped;
 
             // Empty gradient acts as additive zero
-            if (b.GetStops().Empty()) return a;
-            if (a.GetStops().Empty()) return b;
+            if (b.GetStops().IsEmpty()) return a;
+            if (a.GetStops().IsEmpty()) return b;
 
             // Fast path: same stop count
             if (a.GetStops().Size() == b.GetStops().Size())
@@ -257,7 +257,7 @@ namespace Fusion
                 if (pa <= pb) { pos = pa; ai++; if (FMath::Abs(pa - pb) < 1e-6f) bi++; }
                 else { pos = pb; bi++; }
 
-                if (!out.GetStops().Empty() && FMath::Abs(out.GetStops().Last().Position - pos) < 1e-6f)
+                if (!out.GetStops().IsEmpty() && FMath::Abs(out.GetStops().Last().Position - pos) < 1e-6f)
                     continue;
 
                 out.GetStops().Add(FGradientStop{ FAnimatable<FColor>::Add(Sample(a, pos), Sample(b, pos)), pos });

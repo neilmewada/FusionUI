@@ -56,7 +56,7 @@ namespace Fusion
             }
         }
 
-        if (!added.Empty() || !removed.Empty())
+        if (!added.IsEmpty() || !removed.IsEmpty())
         {
             m_OnSelectionChanged.Broadcast(added, removed);
         }

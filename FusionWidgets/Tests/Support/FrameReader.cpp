@@ -67,10 +67,10 @@ namespace Fusion::Tests
 		if (!m_Frame)
 			return;
 
-		for (SizeT i = 0; i < m_Frame->transformMatricesPerLayer.GetCount(); i++)
+		for (SizeT i = 0; i < m_Frame->transformMatricesPerLayer.Size(); i++)
 			m_WindowToLayer.push_back(m_Frame->transformMatricesPerLayer[i].GetInverse());
 
-		for (SizeT passIndex = 0; passIndex < m_Frame->renderPassArray.GetCount(); passIndex++)
+		for (SizeT passIndex = 0; passIndex < m_Frame->renderPassArray.Size(); passIndex++)
 		{
 			const FUIRenderPass& pass = m_Frame->renderPassArray[passIndex];
 			const FMat4 layerToWindow = m_Frame->transformMatricesPerLayer[pass.LayerIndex];

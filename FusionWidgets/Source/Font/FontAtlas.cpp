@@ -74,7 +74,7 @@ namespace Fusion
     {
         FFontFaceKey key = { familyName, weight, style };
 
-        if (m_FontFaces.KeyExists(key))
+        if (m_FontFaces.Contains(key))
             return;
 
         FT_Face ftFace = nullptr;
@@ -152,7 +152,7 @@ namespace Fusion
         int bestRowIndex = -1;
         int bestRowHeight = INT_MAX;
 
-        if (Rows.Empty())
+        if (Rows.IsEmpty())
         {
             Rows.Add({ .X = glyphSize.width, .Y = 0, .Height = glyphSize.height });
             outX = 0;

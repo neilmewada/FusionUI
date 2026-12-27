@@ -126,7 +126,7 @@ namespace Fusion
 	{
 		ZoneScoped;
 
-		m_Path.RemoveAll();
+		m_Path.Clear();
 
 		m_LocalPathMin = m_PathMin = FVec2(TNumericLimits<f32>::Max(), TNumericLimits<f32>::Max());
 		m_LocalPathMax = m_PathMax = FVec2(TNumericLimits<f32>::Min(), TNumericLimits<f32>::Min());
@@ -420,7 +420,7 @@ namespace Fusion
 	{
 		// Capture parent before pushing so the new clip knows its ancestor
 		const int parentClipIndex = GetInnermostClipIndex();
-		const int index = (int)m_DrawList->clipRectArray.GetCount();
+		const int index = (int)m_DrawList->clipRectArray.Size();
 
 		m_ClipStack.Insert(index);
 
@@ -531,7 +531,7 @@ namespace Fusion
 
 		m_Path.Insert(samples, FVec2());
 
-		FVec2* outPtr = m_Path.GetData() + (m_Path.GetCount() - samples);
+		FVec2* outPtr = m_Path.GetData() + (m_Path.Size() - samples);
 
 		int sampleIndex = sampleMin;
 		if (sampleIndex < 0 || sampleIndex >= kArcFastTableSize)
@@ -627,7 +627,7 @@ namespace Fusion
 		{
 			const FGradient& g = m_CurrentPen.GetGradient();
 			drawItem.shaderType = EUIShaderType::LinearGradient;
-			drawItem.gradientStartIndex = (int)m_DrawList->gradientStopArray.GetCount();
+			drawItem.gradientStartIndex = (int)m_DrawList->gradientStopArray.Size();
 			drawItem.gradientStopCount = (int)g.GetStops().Size();
 
 			for (const auto& stop : g.GetStops())
@@ -651,10 +651,10 @@ namespace Fusion
 		}
 
 		// Pre-compute per-point t values (0→1 along m_Path length) for gradient pens
-		m_TempPoints.RemoveAll();
+		m_TempPoints.Clear();
 		if (isGradientArcLength)
 		{
-			const int numPoints = (int)m_Path.GetCount();
+			const int numPoints = (int)m_Path.Size();
 			const int segCount = closed ? numPoints : numPoints - 1;
 
 			f32 totalLength = 0;
@@ -679,7 +679,7 @@ namespace Fusion
 			return true;
 		case EPenStyle::Solid:
 			// Only do closed line if we are not rendering a gradient
-			m_DrawList->AddPolyLine(m_Path.GetData(), (int)m_Path.GetCount(), color, thickness, closed && !hasGradient, m_AntiAliased, drawItemIndex,
+			m_DrawList->AddPolyLine(m_Path.GetData(), (int)m_Path.Size(), color, thickness, closed && !hasGradient, m_AntiAliased, drawItemIndex,
 				isGradientArcLength ? m_TempPoints.GetData() : nullptr, isGradientWorldSpace ? &minMax : nullptr);
 			break;
 		case EPenStyle::Dashed:
@@ -691,7 +691,7 @@ namespace Fusion
 			bool inDash = true;
 			m_CurrentPen.InitDashState(dashOffset, inDash);
 
-			const int numPoints = (int)m_Path.GetCount();
+			const int numPoints = (int)m_Path.Size();
 
 			for (int i = 0; i < numPoints; ++i)
 			{
@@ -761,7 +761,7 @@ namespace Fusion
 			bool inDash = true;
 			m_CurrentPen.InitDashState(dashOffset, inDash);
 
-			const int numPoints = (int)m_Path.GetCount();
+			const int numPoints = (int)m_Path.Size();
 
 			for (int i = 0; i < numPoints; ++i)
 			{
@@ -960,7 +960,7 @@ namespace Fusion
 			{
 				FUIDrawItem drawItem{};
 				drawItem.clipRectIndex = GetCurrentClipIndex();
-				drawItem.gradientStartIndex = (int)m_DrawList->gradientStopArray.GetCount();
+				drawItem.gradientStartIndex = (int)m_DrawList->gradientStopArray.Size();
 				drawItem.gradientStopCount = (int)m_CurrentBrush.GetGradient().GetStops().Size();
 
 				switch (m_CurrentBrush.GetGradient().GetType())
@@ -998,7 +998,7 @@ namespace Fusion
 			return true;
 		}
 		
-		m_DrawList->AddConvexPolyFilled(m_Path.GetData(), (int)m_Path.GetCount(), color, m_AntiAliased, drawItemIndex, uvDelegate);
+		m_DrawList->AddConvexPolyFilled(m_Path.GetData(), (int)m_Path.Size(), color, m_AntiAliased, drawItemIndex, uvDelegate);
 
 		return true;
 	}
@@ -1077,7 +1077,7 @@ namespace Fusion
 	void FPainter::DrawText(const FRect& rect, const FString& text,
 	                        ETextWrap wrap, EHAlign hAlign, EVAlign vAlign)
 	{
-		if (text.Empty())
+		if (text.IsEmpty())
 			return;
 
 		ZoneScoped;
@@ -1169,7 +1169,7 @@ namespace Fusion
 				lines.Add({ lineStart, n, lineWidth });
 		}
 
-		if (lines.Empty())
+		if (lines.IsEmpty())
 			return;
 
 		// --- Pass 2: render lines ---

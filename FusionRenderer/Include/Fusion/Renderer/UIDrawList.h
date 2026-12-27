@@ -22,10 +22,10 @@ namespace Fusion
         void Clear();
         void Finalize();
 
-        SizeT GetCurrentDrawCmdCount() const { return drawCmdArray.GetCount(); }
+        SizeT GetCurrentDrawCmdCount() const { return drawCmdArray.Size(); }
 
         // Current vertex count — used to compute relative index offsets
-        u32 GetCurrentVertexCount() const { return (u32)vertexArray.GetCount(); }
+        u32 GetCurrentVertexCount() const { return (u32)vertexArray.Size(); }
 
         FUIDrawCmd& NewDrawCmd();
 

@@ -206,11 +206,11 @@ namespace Fusion::Tests
 		Tick();
 		SetClip(true)(scene);
 		Tick();
-		const SizeT clips = LastFrame()->clipRectArray.GetCount();
+		const SizeT clips = LastFrame()->clipRectArray.Size();
 
 		Tick(3);
 
-		EXPECT_EQ(LastFrame()->clipRectArray.GetCount(), clips);
+		EXPECT_EQ(LastFrame()->clipRectArray.Size(), clips);
 		EXPECT_TRUE(SameColor(ColorAt({ 150, 75 }), root->Color));
 	}
 
@@ -238,7 +238,7 @@ namespace Fusion::Tests
 
 			f32 right = -1e9f;
 			const IPtr<FRenderSnapshot> frame = LastFrame();
-			for (SizeT i = 0; i < frame->vertexArray.GetCount(); i++)
+			for (SizeT i = 0; i < frame->vertexArray.Size(); i++)
 				right = std::max(right, frame->vertexArray[i].pos.x);
 			return right;
 		}

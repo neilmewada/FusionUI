@@ -199,7 +199,7 @@ namespace Fusion
         // Query
         // ----------------------------------------------------------------
 
-        bool IsBound()  const { return !m_Bindings.Empty(); }
+        bool IsBound()  const { return !m_Bindings.IsEmpty(); }
         SizeT Count()   const { return m_Bindings.Size(); }
 
     private:

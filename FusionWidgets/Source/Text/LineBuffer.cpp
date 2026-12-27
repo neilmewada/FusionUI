@@ -4,7 +4,7 @@ namespace Fusion
 {
 	void FLineBuffer::Insert(u32 lineNumber, u32 byteOffsetInLine, FStringView text)
 	{
-		if (lineNumber >= m_Lines.Size() || text.Empty())
+		if (lineNumber >= m_Lines.Size() || text.IsEmpty())
 			return;
 
 		FString& line = m_Lines[lineNumber];

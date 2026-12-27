@@ -19,7 +19,7 @@ namespace Fusion
 
 	bool FSDL3PlatformBackend::IsInitialized(FInstanceHandle instance)
 	{
-		return m_Instances.KeyExists(instance);
+		return m_Instances.Contains(instance);
 	}
 
 	bool SDLEventWatch(void* userdata, SDL_Event* event)
@@ -114,7 +114,7 @@ namespace Fusion
 
 	void FSDL3PlatformBackend::ShutdownInstance(FInstanceHandle instance)
 	{
-		if (!m_Instances.KeyExists(instance))
+		if (!m_Instances.Contains(instance))
 		{
 			return;
 		}
@@ -176,7 +176,7 @@ namespace Fusion
 	void* FSDL3PlatformBackend::GetNativeDisplayHandle([[maybe_unused]] FWindowHandle handle)
 	{
 #if FUSION_PLATFORM_LINUX
-		if (m_WindowsByHandle.KeyExists(handle))
+		if (m_WindowsByHandle.Contains(handle))
 		{
 			FSDL3PlatformWindow* platformWindow = m_WindowsByHandle[handle];
 			if (platformWindow)
@@ -198,7 +198,7 @@ namespace Fusion
 
 	void* FSDL3PlatformBackend::GetNativeWindowHandle(FWindowHandle handle)
 	{
-		if (!m_WindowsByHandle.KeyExists(handle))
+		if (!m_WindowsByHandle.Contains(handle))
 			return nullptr;
 
 		FSDL3PlatformWindow* platformWindow = m_WindowsByHandle[handle];
@@ -279,7 +279,7 @@ namespace Fusion
 
 	void FSDL3PlatformBackend::SetInstanceEventSink(FInstanceHandle instance, IFPlatformEventSink* eventSink)
 	{
-		if (!m_Instances.KeyExists(instance))
+		if (!m_Instances.Contains(instance))
 		{
 			return;
 		}
@@ -346,49 +346,49 @@ namespace Fusion
 
 	bool FSDL3PlatformBackend::IsKeyDown(EKeyCode key)
 	{
-		if (!m_InputState.stateChangesThisTick.KeyExists(key))
+		if (!m_InputState.stateChangesThisTick.Contains(key))
 			return false;
 		return m_InputState.stateChangesThisTick[key] == true;
 	}
 
 	bool FSDL3PlatformBackend::IsKeyUp(EKeyCode key)
 	{
-		if (!m_InputState.stateChangesThisTick.KeyExists(key))
+		if (!m_InputState.stateChangesThisTick.Contains(key))
 			return false;
 		return m_InputState.stateChangesThisTick[key] == false;
 	}
 
 	bool FSDL3PlatformBackend::IsKeyHeld(EKeyCode key)
 	{
-		if (!m_InputState.keyStates.KeyExists(key))
+		if (!m_InputState.keyStates.Contains(key))
 			return false;
 		return m_InputState.keyStates[key];
 	}
 
 	bool FSDL3PlatformBackend::IsMouseButtonDown(EMouseButton mouseButton)
 	{
-		if (!m_InputState.mouseButtonStateChanges.KeyExists(mouseButton))
+		if (!m_InputState.mouseButtonStateChanges.Contains(mouseButton))
 			return false;
 		return m_InputState.mouseButtonStateChanges[mouseButton] > 0;
 	}
 
 	bool FSDL3PlatformBackend::IsMouseButtonUp(EMouseButton mouseButton)
 	{
-		if (!m_InputState.mouseButtonStateChanges.KeyExists(mouseButton))
+		if (!m_InputState.mouseButtonStateChanges.Contains(mouseButton))
 			return false;
 		return m_InputState.mouseButtonStateChanges[mouseButton] == 0;
 	}
 
 	bool FSDL3PlatformBackend::IsMouseButtonHeld(EMouseButton mouseButton)
 	{
-		if (!m_InputState.mouseButtonStates.KeyExists(mouseButton))
+		if (!m_InputState.mouseButtonStates.Contains(mouseButton))
 			return false;
 		return m_InputState.mouseButtonStates[mouseButton] > 0;
 	}
 
 	int FSDL3PlatformBackend::GetMouseButtonClicks(EMouseButton mouseButton)
 	{
-		if (!m_InputState.mouseButtonStates.KeyExists(mouseButton))
+		if (!m_InputState.mouseButtonStates.Contains(mouseButton))
 			return 0;
 		return m_InputState.mouseButtonStates[mouseButton];
 	}
@@ -452,7 +452,7 @@ namespace Fusion
 
 	void FSDL3PlatformBackend::DestroyWindow(FWindowHandle window)
 	{
-		if (!m_WindowsByHandle.KeyExists(window))
+		if (!m_WindowsByHandle.Contains(window))
 		{
 			return;
 		}
@@ -487,7 +487,7 @@ namespace Fusion
 
     FVec2i FSDL3PlatformBackend::GetWindowSizeInPixels(FWindowHandle window)
 	{
-		if (!m_WindowsByHandle.KeyExists(window))
+		if (!m_WindowsByHandle.Contains(window))
 		{
 			return {};
 		}
@@ -503,7 +503,7 @@ namespace Fusion
 
 	FVec2i FSDL3PlatformBackend::GetWindowSize(FWindowHandle window)
 	{
-		if (!m_WindowsByHandle.KeyExists(window))
+		if (!m_WindowsByHandle.Contains(window))
 		{
 			return {};
 		}
@@ -519,7 +519,7 @@ namespace Fusion
 
 	FVec2i FSDL3PlatformBackend::GetWindowPosition(FWindowHandle window)
 	{
-		if (!m_WindowsByHandle.KeyExists(window))
+		if (!m_WindowsByHandle.Contains(window))
 		{
 			return {};
 		}
@@ -542,7 +542,7 @@ namespace Fusion
 
 	void FSDL3PlatformBackend::SetWindowPosition(FWindowHandle window, FVec2i position)
 	{
-		if (!m_WindowsByHandle.KeyExists(window))
+		if (!m_WindowsByHandle.Contains(window))
 		{
 			return;
 		}
@@ -565,7 +565,7 @@ namespace Fusion
 
 	f32 FSDL3PlatformBackend::GetDpiScaleForWindow(FWindowHandle window)
 	{
-		if (!m_WindowsByHandle.KeyExists(window))
+		if (!m_WindowsByHandle.Contains(window))
 		{
 			return {};
 		}
@@ -590,7 +590,7 @@ namespace Fusion
 
 	void FSDL3PlatformBackend::StartTextInput(FWindowHandle window)
 	{
-		if (!m_WindowsByHandle.KeyExists(window))
+		if (!m_WindowsByHandle.Contains(window))
 			return;
 
 		FSDL3PlatformWindow* sdlWindow = m_WindowsByHandle[window];
@@ -600,7 +600,7 @@ namespace Fusion
 
 	void FSDL3PlatformBackend::StopTextInput(FWindowHandle window)
 	{
-		if (!m_WindowsByHandle.KeyExists(window))
+		if (!m_WindowsByHandle.Contains(window))
 			return;
 
 		FSDL3PlatformWindow* sdlWindow = m_WindowsByHandle[window];
@@ -667,7 +667,7 @@ namespace Fusion
 			{
 				for (const auto& [instanceHandle, instanceData] : m_Instances)
 				{
-					if (m_WindowsByHandle.KeyExists(event.window.windowID))
+					if (m_WindowsByHandle.Contains(event.window.windowID))
 					{
 						if (instanceData.eventSink != nullptr)
 						{
@@ -915,7 +915,7 @@ namespace Fusion
 	{
 		if (windowHandle.IsNull())
 			return;
-		if (!m_WindowsByHandle.KeyExists(windowHandle))
+		if (!m_WindowsByHandle.Contains(windowHandle))
 			return;
 
 		FSDL3PlatformWindow* window = m_WindowsByHandle[windowHandle];

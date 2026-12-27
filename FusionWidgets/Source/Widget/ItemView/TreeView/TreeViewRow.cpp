@@ -31,7 +31,7 @@ namespace Fusion
         Super::Paint(painter);
 
         Ref<FTreeView> treeView = GetTreeView();
-        if (!treeView || m_Cells.Empty())
+        if (!treeView || m_Cells.IsEmpty())
             return;
 
         Ref<FItemModel> model = treeView->Model();
@@ -56,7 +56,7 @@ namespace Fusion
             // The row is narrower than the header by the scrollbar width.
             // Clamp the last boundary to the row width so the last column
             // doesn't overflow, while all earlier boundaries stay pixel-perfect.
-            if (!boundaries.Empty())
+            if (!boundaries.IsEmpty())
                 boundaries.Last() = FMath::Min(boundaries.Last(), layoutSize.width);
         }
         else
@@ -163,7 +163,7 @@ namespace Fusion
     FEventReply FTreeViewRow::OnMouseMove(FMouseEvent& event)
     {
         Ref<FTreeView> treeView = GetTreeView();
-        if (!treeView || m_Cells.Empty())
+        if (!treeView || m_Cells.IsEmpty())
             return Super::OnMouseMove(event);
 
         Ref<FItemViewDelegate> delegate = treeView->ItemDelegate();
@@ -207,7 +207,7 @@ namespace Fusion
         SetStyleStateFlag(EStyleState::Hovered, false);
 
         Ref<FTreeView> treeView = GetTreeView();
-        if (!treeView || m_Cells.Empty())
+        if (!treeView || m_Cells.IsEmpty())
             return;
 
         Ref<FItemViewDelegate> delegate = treeView->ItemDelegate();

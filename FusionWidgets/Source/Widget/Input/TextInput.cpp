@@ -137,7 +137,7 @@ namespace Fusion
     FString FTextInput::GetDisplayText() const
     {
         ZoneScoped;
-        if (!IsPassword() || m_Text.Empty())
+        if (!IsPassword() || m_Text.IsEmpty())
             return m_Text;
 
         // Replace every codepoint with U+2022 BULLET '•' (UTF-8: E2 80 A2)
@@ -412,9 +412,9 @@ namespace Fusion
 
         // --- Placeholder or text ---
 
-        if (m_Text.Empty())
+        if (m_Text.IsEmpty())
         {
-            if (!Placeholder().Empty())
+            if (!Placeholder().IsEmpty())
             {
                 painter.SetFont(font);
                 painter.SetPen(FPen::Solid(PlaceholderColor()));

@@ -13,7 +13,7 @@ namespace Fusion::Vulkan
 		VkDevice device = m_Device;
 		FVulkanRenderBackend* backend = m_RenderBackend;
 
-		if (imageView || image || !m_Allocations.Empty())
+		if (imageView || image || !m_Allocations.IsEmpty())
 		{
 			auto allocations = m_Allocations;
 

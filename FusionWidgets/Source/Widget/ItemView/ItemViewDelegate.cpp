@@ -64,7 +64,7 @@ namespace Fusion
             else if (icon.Has<FString>())
                 iconPath = icon.Get<FString>();
 
-            if (!iconPath.Empty())
+            if (!iconPath.IsEmpty())
             {
                 FBrush iconBrush = FBrush::Image(iconPath)
                     .BrushSize(FVec2(iconWidth, iconWidth));

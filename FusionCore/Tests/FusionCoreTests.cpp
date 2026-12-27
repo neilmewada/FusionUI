@@ -13,7 +13,7 @@ TEST(FStringTest, DefaultConstructor)
 {
     FString str;
     EXPECT_EQ(str.ByteLength(), 0);
-    EXPECT_TRUE(str.Empty());
+    EXPECT_TRUE(str.IsEmpty());
     EXPECT_STREQ(str.CStr(), "");
 }
 
@@ -21,14 +21,14 @@ TEST(FStringTest, ConstructFromCStr)
 {
     FString str("Hello");
     EXPECT_EQ(str.ByteLength(), 5);
-    EXPECT_FALSE(str.Empty());
+    EXPECT_FALSE(str.IsEmpty());
     EXPECT_STREQ(str.CStr(), "Hello");
 }
 
 TEST(FStringTest, ConstructFromNullCStr)
 {
     FString str(nullptr);
-    EXPECT_TRUE(str.Empty());
+    EXPECT_TRUE(str.IsEmpty());
     EXPECT_EQ(str.ByteLength(), 0);
 }
 
@@ -61,7 +61,7 @@ TEST(FStringTest, MoveConstructor)
     FString a("Hello");
     FString b(std::move(a));
     EXPECT_STREQ(b.CStr(), "Hello");
-    EXPECT_TRUE(a.Empty());
+    EXPECT_TRUE(a.IsEmpty());
 }
 
 TEST(FStringTest, CopyAssignment)
@@ -79,7 +79,7 @@ TEST(FStringTest, MoveAssignment)
     FString b;
     b = std::move(a);
     EXPECT_STREQ(b.CStr(), "Hello");
-    EXPECT_TRUE(a.Empty());
+    EXPECT_TRUE(a.IsEmpty());
 }
 
 TEST(FStringTest, AssignFromCStr)
@@ -651,7 +651,7 @@ TEST(FArrayTest, DefaultConstructorEmpty)
 {
     TArray<int> arr;
     EXPECT_EQ(arr.Size(), 0);
-    EXPECT_TRUE(arr.Empty());
+    EXPECT_TRUE(arr.IsEmpty());
     EXPECT_EQ(arr.Capacity(), 4); // default InlineCapacity
 }
 
@@ -731,7 +731,7 @@ TEST(FArrayTest, Clear)
     TArray<int> arr = { 1, 2, 3 };
     arr.Clear();
     EXPECT_EQ(arr.Size(), 0);
-    EXPECT_TRUE(arr.Empty());
+    EXPECT_TRUE(arr.IsEmpty());
 }
 
 TEST(FArrayTest, ReserveDoesNotShrink)
@@ -1420,7 +1420,7 @@ TEST(FStableDynamicArrayTest, DefaultConstructor)
 {
     TStableGrowthArray<int> arr;
     EXPECT_TRUE(arr.IsEmpty());
-    EXPECT_EQ(arr.GetCount(), 0);
+    EXPECT_EQ(arr.Size(), 0);
     EXPECT_EQ(arr.GetCapacity(), 0);
     EXPECT_EQ(arr.GetData(), nullptr);
 }
@@ -1431,7 +1431,7 @@ TEST(FStableDynamicArrayTest, InsertAndCount)
     arr.Insert(1);
     arr.Insert(2);
     arr.Insert(3);
-    EXPECT_EQ(arr.GetCount(), 3);
+    EXPECT_EQ(arr.Size(), 3);
     EXPECT_FALSE(arr.IsEmpty());
     EXPECT_EQ(arr[0], 1);
     EXPECT_EQ(arr[1], 2);
@@ -1449,7 +1449,7 @@ TEST(FStableDynamicArrayTest, GrowthIncrement)
     // Inserting beyond capacity triggers Grow()
     arr.Insert(5);
     EXPECT_GE(arr.GetCapacity(), 5);
-    EXPECT_EQ(arr.GetCount(), 5);
+    EXPECT_EQ(arr.Size(), 5);
     EXPECT_EQ(arr[4], 5);
 }
 
@@ -1468,8 +1468,8 @@ TEST(FStableDynamicArrayTest, RemoveAll)
     TStableGrowthArray<int> arr;
     arr.Insert(1);
     arr.Insert(2);
-    arr.RemoveAll();
-    EXPECT_EQ(arr.GetCount(), 0);
+    arr.Clear();
+    EXPECT_EQ(arr.Size(), 0);
     EXPECT_TRUE(arr.IsEmpty());
     // Capacity is retained
     EXPECT_GT(arr.GetCapacity(), 0);
@@ -1482,7 +1482,7 @@ TEST(FStableDynamicArrayTest, RemoveAt)
     arr.Insert(2);
     arr.Insert(3);
     arr.RemoveAt(1);
-    EXPECT_EQ(arr.GetCount(), 2);
+    EXPECT_EQ(arr.Size(), 2);
     EXPECT_EQ(arr[0], 1);
     EXPECT_EQ(arr[1], 3);
 }
@@ -1494,7 +1494,7 @@ TEST(FStableDynamicArrayTest, RemoveAtFirst)
     arr.Insert(20);
     arr.Insert(30);
     arr.RemoveAt(0);
-    EXPECT_EQ(arr.GetCount(), 2);
+    EXPECT_EQ(arr.Size(), 2);
     EXPECT_EQ(arr[0], 20);
     EXPECT_EQ(arr[1], 30);
 }
@@ -1504,7 +1504,7 @@ TEST(FStableDynamicArrayTest, RemoveAtOutOfBounds)
     TStableGrowthArray<int> arr;
     arr.Insert(1);
     arr.RemoveAt(5); // should not crash, no-op
-    EXPECT_EQ(arr.GetCount(), 1);
+    EXPECT_EQ(arr.Size(), 1);
 }
 
 TEST(FStableDynamicArrayTest, RemoveLast)
@@ -1514,7 +1514,7 @@ TEST(FStableDynamicArrayTest, RemoveLast)
     arr.Insert(2);
     arr.Insert(3);
     arr.RemoveLast();
-    EXPECT_EQ(arr.GetCount(), 2);
+    EXPECT_EQ(arr.Size(), 2);
     EXPECT_EQ(arr.Last(), 2);
 }
 
@@ -1522,7 +1522,7 @@ TEST(FStableDynamicArrayTest, InsertRange)
 {
     TStableGrowthArray<int> arr;
     arr.Insert(3, 42);
-    EXPECT_EQ(arr.GetCount(), 3);
+    EXPECT_EQ(arr.Size(), 3);
     EXPECT_EQ(arr[0], 42);
     EXPECT_EQ(arr[1], 42);
     EXPECT_EQ(arr[2], 42);
@@ -1533,7 +1533,7 @@ TEST(FStableDynamicArrayTest, InsertMultipleValues)
     TStableGrowthArray<int> arr;
     int values[] = { 5, 10, 15 };
     arr.InsertRange(values, 3);
-    EXPECT_EQ(arr.GetCount(), 3);
+    EXPECT_EQ(arr.Size(), 3);
     EXPECT_EQ(arr[0], 5);
     EXPECT_EQ(arr[1], 10);
     EXPECT_EQ(arr[2], 15);
@@ -1555,14 +1555,14 @@ TEST(FStableDynamicArrayTest, CopyConstructor)
     a.Insert(3);
 
     TStableGrowthArray<int> b(a);
-    EXPECT_EQ(b.GetCount(), 3);
+    EXPECT_EQ(b.Size(), 3);
     EXPECT_EQ(b[0], 1);
     EXPECT_EQ(b[1], 2);
     EXPECT_EQ(b[2], 3);
 
     // Ensure deep copy — modifying b doesn't affect a
     b.RemoveAt(0);
-    EXPECT_EQ(a.GetCount(), 3);
+    EXPECT_EQ(a.Size(), 3);
 }
 
 TEST(FStableDynamicArrayTest, CopyAssignment)
@@ -1575,10 +1575,10 @@ TEST(FStableDynamicArrayTest, CopyAssignment)
     b.Insert(99);
     b = a;
 
-    EXPECT_EQ(b.GetCount(), 2);
+    EXPECT_EQ(b.Size(), 2);
     EXPECT_EQ(b[0], 10);
     EXPECT_EQ(b[1], 20);
-    EXPECT_EQ(a.GetCount(), 2); // a unchanged
+    EXPECT_EQ(a.Size(), 2); // a unchanged
 }
 
 TEST(FStableDynamicArrayTest, MoveConstructor)
@@ -1588,7 +1588,7 @@ TEST(FStableDynamicArrayTest, MoveConstructor)
     a.Insert(2);
 
     TStableGrowthArray<int> b(std::move(a));
-    EXPECT_EQ(b.GetCount(), 2);
+    EXPECT_EQ(b.Size(), 2);
     EXPECT_EQ(b[0], 1);
     EXPECT_TRUE(a.IsEmpty());
     EXPECT_EQ(a.GetData(), nullptr);
@@ -1602,7 +1602,7 @@ TEST(FStableDynamicArrayTest, MoveAssignment)
 
     TStableGrowthArray<int> b;
     b = std::move(a);
-    EXPECT_EQ(b.GetCount(), 2);
+    EXPECT_EQ(b.Size(), 2);
     EXPECT_TRUE(a.IsEmpty());
     EXPECT_EQ(a.GetData(), nullptr);
 }
@@ -1612,7 +1612,7 @@ TEST(FStableDynamicArrayTest, SelfCopyAssignment)
     TStableGrowthArray<int> a;
     a.Insert(1);
     a = a;
-    EXPECT_EQ(a.GetCount(), 1);
+    EXPECT_EQ(a.Size(), 1);
     EXPECT_EQ(a[0], 1);
 }
 
@@ -1621,7 +1621,7 @@ TEST(FStableDynamicArrayTest, SelfMoveAssignment)
     TStableGrowthArray<int> a;
     a.Insert(1);
     a = std::move(a);
-    EXPECT_EQ(a.GetCount(), 1);
+    EXPECT_EQ(a.Size(), 1);
 }
 
 TEST(FStableDynamicArrayTest, RangeBasedFor)
@@ -1644,7 +1644,7 @@ TEST(FStableDynamicArrayTest, Free)
     arr.Insert(2);
     arr.Free();
     EXPECT_TRUE(arr.IsEmpty());
-    EXPECT_EQ(arr.GetCount(), 0);
+    EXPECT_EQ(arr.Size(), 0);
     EXPECT_EQ(arr.GetCapacity(), 0);
     EXPECT_EQ(arr.GetData(), nullptr);
 }
@@ -1655,7 +1655,7 @@ TEST(FStableDynamicArrayTest, InsertAfterFree)
     arr.Insert(1);
     arr.Free();
     arr.Insert(2);
-    EXPECT_EQ(arr.GetCount(), 1);
+    EXPECT_EQ(arr.Size(), 1);
     EXPECT_EQ(arr[0], 2);
 }
 
@@ -1667,7 +1667,7 @@ TEST(FStringViewTest, DefaultConstructor)
 {
     FStringView sv;
     EXPECT_EQ(sv.ByteLength(), 0);
-    EXPECT_TRUE(sv.Empty());
+    EXPECT_TRUE(sv.IsEmpty());
     EXPECT_EQ(sv.Data()[0], '\0');
 }
 
@@ -1675,7 +1675,7 @@ TEST(FStringViewTest, ConstructFromCStr)
 {
     FStringView sv("Hello");
     EXPECT_EQ(sv.ByteLength(), 5);
-    EXPECT_FALSE(sv.Empty());
+    EXPECT_FALSE(sv.IsEmpty());
     EXPECT_EQ(sv[0], 'H');
     EXPECT_EQ(sv[4], 'o');
 }
@@ -1683,7 +1683,7 @@ TEST(FStringViewTest, ConstructFromCStr)
 TEST(FStringViewTest, ConstructFromNullCStr)
 {
     FStringView sv(nullptr);
-    EXPECT_TRUE(sv.Empty());
+    EXPECT_TRUE(sv.IsEmpty());
     EXPECT_EQ(sv.ByteLength(), 0);
 }
 
@@ -1804,7 +1804,7 @@ TEST(FStringViewTest, SubstrOffsetAtEnd)
 {
     FStringView sv("Hello");
     FStringView sub = sv.Substr(5);
-    EXPECT_TRUE(sub.Empty());
+    EXPECT_TRUE(sub.IsEmpty());
     EXPECT_EQ(sub.ByteLength(), 0);
 }
 
@@ -1812,7 +1812,7 @@ TEST(FStringViewTest, SubstrOffsetBeyondEnd)
 {
     FStringView sv("Hello");
     FStringView sub = sv.Substr(100);
-    EXPECT_TRUE(sub.Empty());
+    EXPECT_TRUE(sub.IsEmpty());
 }
 
 TEST(FStringViewTest, SubstrClampedLength)
@@ -1860,7 +1860,7 @@ TEST(FStringViewTest, TrimAllWhitespace)
 {
     FStringView sv("   \t\n  ");
     FStringView trimmed = sv.Trim();
-    EXPECT_TRUE(trimmed.Empty());
+    EXPECT_TRUE(trimmed.IsEmpty());
 }
 
 TEST(FStringViewTest, StartsWithTrue)

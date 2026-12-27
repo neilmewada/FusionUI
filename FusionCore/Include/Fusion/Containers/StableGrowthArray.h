@@ -169,7 +169,7 @@ namespace Fusion
             }
         }
 
-        void RemoveAll()
+        void Clear()
         {
             ZoneScoped;
 
@@ -208,7 +208,7 @@ namespace Fusion
             return capacity;
         }
 
-        SizeT GetCount() const
+        SizeT Size() const
         {
             return count;
         }

@@ -117,12 +117,10 @@ namespace Fusion
         // Capacity
         // ----------------------------------------------------------------
 
-        //! @brief Both Size() and Count() return the number of elements, not the byte size.
+        //! @brief The number of elements, not the byte size.
         size_t Size()     const { return m_Size; }
-        //! @brief Both Size() and Count() return the number of elements, not the byte size.
-        size_t Count()    const { return m_Size; }
         size_t Capacity() const { return m_Capacity; }
-        bool   Empty()    const { return m_Size == 0; }
+        bool   IsEmpty()  const { return m_Size == 0; }
 
         void Reserve(size_t newCapacity)
         {

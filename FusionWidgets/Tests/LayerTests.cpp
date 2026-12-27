@@ -237,7 +237,7 @@ namespace Fusion::Tests
 
 		const IPtr<FRenderSnapshot> frame = LastFrame();
 
-		ASSERT_EQ(frame->drawCmdArray.GetCount(), 1);
+		ASSERT_EQ(frame->drawCmdArray.Size(), 1);
 		EXPECT_EQ(frame->drawCmdArray[0].IndexOffset, 0);
 		EXPECT_EQ(frame->drawCmdArray[0].IndexCount, 4 * 6);
 	}

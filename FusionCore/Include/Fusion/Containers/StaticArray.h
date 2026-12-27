@@ -72,12 +72,10 @@ namespace Fusion
         // Capacity
         // ----------------------------------------------------------------
 
-        //! @brief Both Size() and Count() return the number of elements (always equal to N).
+        //! @brief The number of elements (always equal to N).
         constexpr size_t Size()     const { return N; }
-        //! @brief Both Size() and Count() return the number of elements (always equal to N).
-        constexpr size_t Count()    const { return N; }
         constexpr size_t Capacity() const { return N; }
-        constexpr bool   Empty()    const { return N == 0; }
+        constexpr bool   IsEmpty()  const { return N == 0; }
 
         // ----------------------------------------------------------------
         // Modifiers
