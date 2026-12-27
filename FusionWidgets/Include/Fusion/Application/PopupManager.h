@@ -34,7 +34,7 @@ namespace Fusion
 
         void SetDefaultPopupPolicy(EPopupPolicy policy) { m_DefaultPolicy = policy; }
 
-        //! @brief Opens a popup owned by 'parent', and closes the one that is already open. Returns null on failure.
+        //! @brief Opens a popup owned by 'parent'. A blocking popup closes the blocking one that is already open. Returns null on failure.
         //! Opening from inside a popup keeps that popup open, and closes together with it.
         Ref<FSurface> OpenPopup(Ref<FSurface> parent, Ref<FWidget> content, const FPopupOptions& options);
 
@@ -51,8 +51,6 @@ namespace Fusion
 
         // Popups opened from inside this one are its descendants. Weak, because the parent surface owns it.
         WeakRef<FSurface> m_BlockingPopup;
-
-        WeakRef<FSurface> m_NonBlockingPopup;
 
         friend class FApplicationInstance;
     };

@@ -29,12 +29,7 @@ namespace Fusion
             return nullptr;
         }
 
-        Ref<FSurface> activePopup = nullptr; 
-        if (options.BlocksBackground)
-            activePopup = m_BlockingPopup.Lock();
-        else 
-            activePopup = m_NonBlockingPopup.Lock();
-
+        Ref<FSurface> activePopup = m_BlockingPopup.Lock();
         const bool isNested = FSurface::IsSameOrInside(parent, activePopup);
 
         Ref<FSurface> popupSurface = nullptr;
@@ -75,15 +70,12 @@ namespace Fusion
 
         popupSurface->SetOwningWidget(content);
 
-        if (!isNested)
+        if (options.BlocksBackground && !isNested)
         {
             if (activePopup)
                 activePopup->Close();
 
-            if (options.BlocksBackground)
-                m_BlockingPopup = popupSurface;
-            else
-                m_NonBlockingPopup = popupSurface;
+            m_BlockingPopup = popupSurface;
         }
 
         return popupSurface;
