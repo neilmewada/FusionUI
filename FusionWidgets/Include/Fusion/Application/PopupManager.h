@@ -4,6 +4,7 @@ namespace Fusion
 {
     class FApplicationInstance;
     class FSurface;
+    class FNativeSurface;
 
     enum class EPopupPolicy
     {
@@ -15,7 +16,8 @@ namespace Fusion
 
     struct FPopupOptions
     {
-        FVec2 Position;
+        //! @brief What the popup opens next to, relative to the parent surface. Use a zero-size rectangle to open at a point.
+        FRect Anchor;
         FVec2 Size;
         EPopupPolicy Policy = EPopupPolicy::Auto;
         bool BlocksBackground = true;
@@ -46,6 +48,9 @@ namespace Fusion
     private:
 
         bool ShouldOpenNative(Ref<FSurface> parentWindow, bool isNested, EPopupPolicy policy) const;
+
+        //! @brief The area a popup must stay inside, in UI units relative to 'parentWindow'.
+        static FRect GetPopupBounds(Ref<FNativeSurface> parentWindow, Ref<FNativeSurface> boundsWindow);
 
         //! @brief Returns the popup's top-left corner: below the anchor, or above it if it does not fit and there is more room.
         //! All rectangles must be in the same space. Only 'bounds' differs between overlay and native popups.

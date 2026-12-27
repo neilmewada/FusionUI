@@ -32,22 +32,28 @@ namespace Fusion
         Ref<FSurface> activePopup = m_BlockingPopup.Lock();
         const bool isNested = FSurface::IsSameOrInside(parent, activePopup);
 
+        // A nested popup may leave the popup it opens from, but not the window underneath.
+        Ref<FNativeSurface> boundsWindow = isNested ? activePopup->GetParentSurface()->GetNativeSurface() : parentNativeSurface;
+        const FVec2 parentOrigin = -parent->WindowToSurfacePoint(FVec2());
+
+        // In UI units, relative to the parent's window.
+        const FVec2 position = PlacePopup(options.Anchor.Translate(parentOrigin), options.Size, GetPopupBounds(parentNativeSurface, boundsWindow));
+
         Ref<FSurface> popupSurface = nullptr;
 
         if (ShouldOpenNative(parentNativeSurface, isNested, options.Policy))
         {
             const f32 scale = parentNativeSurface->GetWindowUnitScale();
 
-            // The OS counts from the parent window, so add the offsets of any overlays in between.
-            const FVec2 position = (options.Position - parent->WindowToSurfacePoint(FVec2())) * scale;
-            const FVec2 size = options.Size * scale;
+            const FVec2 osPosition = position * scale;
+            const FVec2 osSize = options.Size * scale;
 
             FPlatformWindowInfo info;
             info.Resizable = false;
-            info.OpenPos = FVec2i(FMath::RoundToInt(position.x), FMath::RoundToInt(position.y));
+            info.OpenPos = FVec2i(FMath::RoundToInt(osPosition.x), FMath::RoundToInt(osPosition.y));
             info.WindowFlags = EPlatformWindowFlags::PopupMenu | EPlatformWindowFlags::NotFocusable;
 
-            popupSurface = NewObject<FNativeSurface>(parent.Get(), "Popup", FVec2i(FMath::RoundToInt(size.x), FMath::RoundToInt(size.y)), info);
+            popupSurface = NewObject<FNativeSurface>(parent.Get(), "Popup", FVec2i(FMath::RoundToInt(osSize.x), FMath::RoundToInt(osSize.y)), info);
 
             if (!parent->AddChildSurface(popupSurface))
                 return nullptr;
@@ -59,7 +65,7 @@ namespace Fusion
             if (!parent->AddChildSurface(overlay))
                 return nullptr;
 
-            overlay->SetPositionInParent(options.Position);
+            overlay->SetPositionInParent(position - parentOrigin);
             overlay->SetSize(options.Size);
 
             popupSurface = overlay;
@@ -114,6 +120,21 @@ namespace Fusion
             policy = m_DefaultPolicy;
 
         return policy != EPopupPolicy::PreferOverlay;
+    }
+
+    FRect FPopupManager::GetPopupBounds(Ref<FNativeSurface> parentWindow, Ref<FNativeSurface> boundsWindow)
+    {
+        // TODO: Native popups should use the monitor's usable area, once the platform backend can report it.
+        FVec2 origin;
+
+        if (boundsWindow != parentWindow)
+        {
+            IFPlatformBackend* platform = parentWindow->GetApplication()->GetPlatformBackend();
+            const FVec2i offset = platform->GetWindowPosition(boundsWindow->GetWindowHandle()) - platform->GetWindowPosition(parentWindow->GetWindowHandle());
+            origin = offset.ToVec2() / parentWindow->GetWindowUnitScale();
+        }
+
+        return FRect::FromSize(origin, boundsWindow->GetAvailableSize());
     }
 
     FVec2 FPopupManager::PlacePopup(const FRect& anchor, FVec2 popupSize, const FRect& bounds)

@@ -105,7 +105,7 @@ public:
 		secondOverlay = nullptr;
 	}
 
-	void SpawnNativeSurface()
+	void SpawnNativeSurface(FButton* button)
 	{
 		auto parent = GetParentSurface()->GetNativeSurface();
 		auto app = parent->GetApplication();
@@ -130,12 +130,10 @@ public:
 			)
 		);
 
-		auto size = content->MeasureContent(FVec2());
-
 		app->GetPopupManager()->OpenPopup(parent, content, FPopupOptions
 			{
-				.Position = FVec2(-20, 100),
-				.Size = FVec2(100, 150),
+				.Anchor = button->GetGlobalTransform().TransformAABB(FRect(FVec2(), button->GetLayoutSize())),
+				.Size = FVec2(button->GetLayoutSize().width, 150),
 				.Policy = EPopupPolicy::PreferNative
 			});
 	}
