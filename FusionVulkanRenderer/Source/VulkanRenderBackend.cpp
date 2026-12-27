@@ -395,7 +395,7 @@ namespace Fusion::Vulkan
 			return;
 
 		u32 bytesPerRow = size.x * bytesPerPixel;
-		SizeT byteOffset = m_UploadArena.GetByteSize();
+		SizeT byteOffset = m_UploadArena.ByteSize();
 		SizeT byteCount = (SizeT)size.y * bytesPerRow;
 
 		for (int row = 0; row < size.y; row++)
@@ -553,11 +553,11 @@ namespace Fusion::Vulkan
 			views.RenderTarget = renderTargetHandle;
 
 			views.VertexBuffer.StartOffset = currentDrawBufferOffset;
-			views.VertexBuffer.ByteSize = snapshot->vertexArray.GetByteSize();
+			views.VertexBuffer.ByteSize = snapshot->vertexArray.ByteSize();
 			currentDrawBufferOffset += views.VertexBuffer.ByteSize;
 
 			views.IndexBuffer.StartOffset = currentDrawBufferOffset;
-			views.IndexBuffer.ByteSize = snapshot->indexArray.GetByteSize();
+			views.IndexBuffer.ByteSize = snapshot->indexArray.ByteSize();
 			currentDrawBufferOffset += views.IndexBuffer.ByteSize;
 
 			currentDrawBufferOffset = FMappedBuffer::AlignUp(currentDrawBufferOffset, alignment);

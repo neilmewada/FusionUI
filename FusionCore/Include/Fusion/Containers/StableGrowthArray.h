@@ -213,7 +213,7 @@ namespace Fusion
             return count;
         }
 
-        SizeT GetByteSize() const
+        SizeT ByteSize() const
         {
             return count * sizeof(T);
         }

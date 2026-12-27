@@ -1463,7 +1463,7 @@ TEST(FStableDynamicArrayTest, FirstAndLast)
     EXPECT_EQ(arr.Last(), 30);
 }
 
-TEST(FStableDynamicArrayTest, RemoveAll)
+TEST(FStableDynamicArrayTest, Clear)
 {
     TStableGrowthArray<int> arr;
     arr.Insert(1);
@@ -1539,12 +1539,12 @@ TEST(FStableDynamicArrayTest, InsertMultipleValues)
     EXPECT_EQ(arr[2], 15);
 }
 
-TEST(FStableDynamicArrayTest, GetByteSize)
+TEST(FStableDynamicArrayTest, ByteSize)
 {
     TStableGrowthArray<int> arr;
     arr.Insert(1);
     arr.Insert(2);
-    EXPECT_EQ(arr.GetByteSize(), 2 * sizeof(int));
+    EXPECT_EQ(arr.ByteSize(), 2 * sizeof(int));
 }
 
 TEST(FStableDynamicArrayTest, CopyConstructor)

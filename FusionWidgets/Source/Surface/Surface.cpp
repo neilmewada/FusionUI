@@ -1146,16 +1146,16 @@ namespace Fusion
 
 		FUIDrawList* drawList = layer->GetDrawList();
 
-		snapshot->vertexSplits.Insert({ .StartOffset = snapshot->vertexArray.GetByteSize(), .ByteSize = drawList->vertexArray.GetByteSize() });
+		snapshot->vertexSplits.Insert({ .StartOffset = snapshot->vertexArray.ByteSize(), .ByteSize = drawList->vertexArray.ByteSize() });
 		snapshot->vertexArray.InsertRange(drawList->vertexArray.Data(), (int)drawList->vertexArray.Size());
 
-		snapshot->indexSplits.Insert({ .StartOffset = snapshot->indexArray.GetByteSize(), .ByteSize = drawList->indexArray.GetByteSize() });
+		snapshot->indexSplits.Insert({ .StartOffset = snapshot->indexArray.ByteSize(), .ByteSize = drawList->indexArray.ByteSize() });
 		snapshot->indexArray.InsertRange(drawList->indexArray.Data(), (int)drawList->indexArray.Size());
 
-		snapshot->drawItemSplits.Insert({ .StartOffset = snapshot->drawItemArray.GetByteSize(), .ByteSize = drawList->drawItemArray.GetByteSize() });
+		snapshot->drawItemSplits.Insert({ .StartOffset = snapshot->drawItemArray.ByteSize(), .ByteSize = drawList->drawItemArray.ByteSize() });
 		snapshot->drawItemArray.InsertRange(drawList->drawItemArray.Data(), (int)drawList->drawItemArray.Size());
 
-		snapshot->drawCmdSplits.Insert({ .StartOffset = snapshot->drawCmdArray.GetByteSize(), .ByteSize = drawList->drawCmdArray.GetByteSize() });
+		snapshot->drawCmdSplits.Insert({ .StartOffset = snapshot->drawCmdArray.ByteSize(), .ByteSize = drawList->drawCmdArray.ByteSize() });
 		snapshot->drawCmdArray.InsertRange(drawList->drawCmdArray.Data(), (int)drawList->drawCmdArray.Size());
 
 		const SizeT clipBase = snapshot->clipRectArray.Size();
@@ -1196,7 +1196,7 @@ namespace Fusion
 
 		WarnIfClipsTooDeep(*snapshot, clipBase, clipCount, *layer);
 
-		snapshot->gradientStopSplits.Insert({ .StartOffset = snapshot->gradientStopArray.GetByteSize(), .ByteSize = drawList->gradientStopArray.GetByteSize() });
+		snapshot->gradientStopSplits.Insert({ .StartOffset = snapshot->gradientStopArray.ByteSize(), .ByteSize = drawList->gradientStopArray.ByteSize() });
 		snapshot->gradientStopArray.InsertRange(drawList->gradientStopArray.Data(), (int)drawList->gradientStopArray.Size());
 		
 
