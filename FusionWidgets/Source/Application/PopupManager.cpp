@@ -26,7 +26,8 @@ namespace Fusion
         Ref<FSurface> activePopup = m_BlockingPopup.Lock();
         const bool isNested = FSurface::IsSameOrInside(parent, activePopup);
 
-        const bool isNative = ShouldOpenNative(parentNativeSurface, isNested, options.Policy);
+        // Popups that need keyboard are overlays on every OS: SDL never gives popup windows the keyboard on Windows. https://github.com/libsdl-org/SDL/issues/17070
+        const bool isNative = !options.AcceptsKeyboard && ShouldOpenNative(parentNativeSurface, isNested, options.Policy);
 
         // TODO: Measure native popups too, once the platform backend can resize and show a window.
         if (isNative && (options.Size.x <= 0 || options.Size.y <= 0))
@@ -52,9 +53,7 @@ namespace Fusion
             FPlatformWindowInfo info;
             info.Resizable = false;
             info.OpenPos = FVec2i(FMath::RoundToInt(osPosition.x), FMath::RoundToInt(osPosition.y));
-            info.WindowFlags = EPlatformWindowFlags::PopupMenu;
-            if (!options.AcceptsKeyboard)
-                info.WindowFlags |= EPlatformWindowFlags::NotFocusable;
+            info.WindowFlags = EPlatformWindowFlags::PopupMenu | EPlatformWindowFlags::NotFocusable;
 
             popupSurface = NewObject<FNativeSurface>(parent.Get(), "Popup", FVec2i(FMath::RoundToInt(osSize.x), FMath::RoundToInt(osSize.y)), info);
 
