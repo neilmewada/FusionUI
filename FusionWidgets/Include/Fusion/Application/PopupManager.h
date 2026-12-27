@@ -42,6 +42,8 @@ namespace Fusion
         //! Opening from inside a popup keeps that popup open, and closes together with it.
         Ref<FSurface> OpenPopup(Ref<FSurface> parent, Ref<FWidget> content, const FPopupOptions& options);
 
+        bool HasBlockingPopup() const;
+
         //! @brief True if an open popup keeps input away from this surface.
         bool IsBlocked(Ref<FSurface> surface) const;
 

@@ -273,19 +273,16 @@ namespace Fusion
 		// Again after the dispatch, in case the active window changed or a surface was removed.
 		UpdateKeyboardSurface();
 
-		if (Ref<FSurface> keyboardSurface = m_KeyboardSurface.Lock())
+		const bool escapeClosesPopup = m_PopupManager->HasBlockingPopup() && IsKeyDown(EKeyCode::Escape);
+
+		if (Ref<FSurface> keyboardSurface = m_KeyboardSurface.Lock(); keyboardSurface && !m_PopupManager->IsBlocked(keyboardSurface))
 		{
-			if (m_PopupManager->IsBlocked(keyboardSurface))
-			{
-				// The focused widget must not see this Escape: a text input would undo its edit.
-				if (IsKeyDown(EKeyCode::Escape))
-					m_PopupManager->ClosePopup();
-			}
-			else
-			{
-				keyboardSurface->DispatchKeyEvents();
-			}
+			keyboardSurface->DispatchKeyEvents();
 		}
+
+		// After the dispatch, so a text input in the popup cancels its edit. Closing it first would submit the text.
+		if (escapeClosesPopup)
+			m_PopupManager->ClosePopup();
 
 		// Again, for surfaces closed by a key.
 		CloseQueuedSurfaces();

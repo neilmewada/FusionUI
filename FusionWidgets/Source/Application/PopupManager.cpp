@@ -100,13 +100,15 @@ namespace Fusion
         return popupSurface;
     }
 
-    bool FPopupManager::IsBlocked(Ref<FSurface> surface) const
+    bool FPopupManager::HasBlockingPopup() const
     {
         Ref<FSurface> activePopup = m_BlockingPopup.Lock();
-        if (!activePopup || activePopup->IsClosing())
-            return false;
+        return activePopup && !activePopup->IsClosing();
+    }
 
-        return !FSurface::IsSameOrInside(surface, activePopup);
+    bool FPopupManager::IsBlocked(Ref<FSurface> surface) const
+    {
+        return HasBlockingPopup() && !FSurface::IsSameOrInside(surface, m_BlockingPopup.Lock());
     }
 
     void FPopupManager::ClosePopup()
