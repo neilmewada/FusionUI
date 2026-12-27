@@ -11,82 +11,6 @@ class SampleWindow : public FScrollBox
 	FUSION_WIDGET(SampleWindow, FScrollBox)
 public:
 
-	void SpawnNativeSurface(FButton* button)
-	{
-		auto parent = GetParentSurface()->GetNativeSurface();
-		auto app = parent->GetApplication();
-		
-		Ref<FDecoratedBox> content;
-
-		FAssignNew(FDecoratedBox, content)
-		.Background(FColors::Black)
-		.Padding(FMargin(5))
-		.Child(
-			FNew(FVerticalStack)
-			(
-				FNew(FTextButton)
-				.Text("Close")
-				.Style("Button/Primary")
-				.Height(32)
-				.Name("DestroyBtn")
-				.OnClick([] (FButton* button)
-				{
-					button->GetParentSurface()->Close();
-				}),
-
-				FNew(FTextInput)
-				.Placeholder("Type here...")
-				.Style("TextInput/Base")
-			)
-		);
-
-		auto popup = app->GetPopupManager()->OpenPopup(parent, content, FPopupOptions
-			{
-				.Anchor = button->GetGlobalTransform().TransformAABB(FRect(FVec2(), button->GetLayoutSize())),
-				.Size = FVec2(button->GetLayoutSize().width, 150),
-				.Policy = EPopupPolicy::PreferNative,
-				.AcceptsKeyboard = true
-			});
-
-		popup->SetName("Overlay Popup");
-	}
-
-	void SpawnNativeSurface2(FButton* button)
-	{
-		auto parent = GetParentSurface()->GetNativeSurface();
-		auto app = parent->GetApplication();
-
-		Ref<FDecoratedBox> content;
-
-		FAssignNew(FDecoratedBox, content)
-			.Background(FColors::Black)
-			.Padding(FMargin(5))
-			.Child(
-				FNew(FVerticalStack)
-				(
-					FNew(FTextButton)
-					.Text("Close")
-					.Style("Button/Primary")
-					.Height(32)
-					.Name("DestroyBtn")
-					.OnClick([](FButton* button)
-						{
-							button->GetParentSurface()->Close();
-						})
-				)
-			);
-
-		auto popup = app->GetPopupManager()->OpenPopup(parent, content, FPopupOptions
-			{
-				.Anchor = button->GetGlobalTransform().TransformAABB(FRect(FVec2(), button->GetLayoutSize())),
-				.Size = FVec2(button->GetLayoutSize().width, 150),
-				.Policy = EPopupPolicy::PreferNative,
-				.AcceptsKeyboard = false
-			});
-
-		popup->SetName("Native Popup");
-	}
-
 	void Construct() override
 	{
 		Super::Construct();
@@ -131,16 +55,14 @@ public:
 					FNew(FTextButton)
 					.FillRatio(1.0f)
 					.Height(32)
-					.Text("Overlay Popup")
-					.Style("Button/Primary")
-					.OnClick(FUSION_HANDLER(this, SpawnNativeSurface)),
+					.Text("Primary")
+					.Style("Button/Primary"),
 
 					FNew(FTextButton)
 					.FillRatio(1.0f)
 					.Height(32)
-					.Text("Native Popup")
-					.Style("Button/Secondary")
-					.OnClick(FUSION_HANDLER(this, SpawnNativeSurface2)),
+					.Text("Secondary")
+					.Style("Button/Secondary"),
 
 					FNew(FTextButton)
 					.FillRatio(1.0f)
