@@ -11,16 +11,6 @@ namespace Fusion
 		m_VAlign = EVAlign::Fill;
 	}
 
-	void FStackBox::SetParentSurfaceRecursive(Ref<FSurface> surface)
-	{
-		Super::SetParentSurfaceRecursive(surface);
-
-		for (int i = 0; i < GetChildCount(); i++)
-		{
-			GetChildAt(i)->SetParentSurfaceRecursive(surface);
-		}
-	}
-
 	FVec2 FStackBox::MeasureContent(FVec2 availableSize)
 	{
         ZoneScoped;

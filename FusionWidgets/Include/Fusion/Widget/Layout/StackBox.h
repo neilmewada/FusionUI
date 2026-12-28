@@ -19,10 +19,6 @@ namespace Fusion
 
         FStackBox();
 
-        // - Public API -
-
-        void SetParentSurfaceRecursive(Ref<FSurface> surface) override;
-
         // - Layout -
 
         FVec2 MeasureContent(FVec2 availableSize) override;
