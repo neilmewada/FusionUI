@@ -41,12 +41,13 @@ namespace Fusion::Tests
 			SDL_PushEvent(&event);
 		}
 
-		static void Wheel(f32 x, f32 y)
+		static void Wheel(f32 x, f32 y, SDL_MouseWheelDirection direction = SDL_MOUSEWHEEL_NORMAL)
 		{
 			SDL_Event event{};
 			event.type = SDL_EVENT_MOUSE_WHEEL;
 			event.wheel.x = x;
 			event.wheel.y = y;
+			event.wheel.direction = direction;
 			SDL_PushEvent(&event);
 		}
 	};
@@ -92,6 +93,17 @@ namespace Fusion::Tests
 		EXPECT_FALSE(Backend.IsMouseButtonDown(button));
 		EXPECT_TRUE(Backend.IsMouseButtonUp(button));
 		EXPECT_FALSE(Backend.IsMouseButtonHeld(button));
+	}
+
+	// SDL's values already follow the setting, so flipping them again would scroll the wrong way.
+	TEST_F(MouseInputTest, NaturalScrollingIsNotAppliedTwice)
+	{
+		for (SDL_MouseWheelDirection direction : { SDL_MOUSEWHEEL_NORMAL, SDL_MOUSEWHEEL_FLIPPED })
+		{
+			Wheel(1, 2, direction);
+			NextFrame();
+			EXPECT_EQ(Backend.GetMouseWheelDelta(), FVec2(-1, 2));
+		}
 	}
 
 	TEST_F(MouseInputTest, WheelEventsInOneFrameAddUp)

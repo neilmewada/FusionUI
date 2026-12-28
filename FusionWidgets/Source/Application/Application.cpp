@@ -56,10 +56,20 @@ namespace Fusion
 		if (m_MainTheme)
 			m_MainApplication->SetRootTheme(m_MainTheme);
 
-		m_MainApplication->Initialize({
+		const bool initialized = m_MainApplication->Initialize({
 			m_PlatformBackend,
 			m_RenderBackend
 		});
+
+		if (!initialized)
+		{
+			m_MainApplication->Shutdown();
+
+			delete m_RenderBackend; m_RenderBackend = nullptr;
+			delete m_PlatformBackend; m_PlatformBackend = nullptr;
+
+			return -1;
+		}
 
 		if (m_MainWindow)
 		{

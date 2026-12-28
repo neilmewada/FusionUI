@@ -44,7 +44,7 @@ namespace Fusion
 	{
 		if (m_InitFailed)
 		{
-			return 0;
+			return FInstanceHandle::NullValue;
 		}
 
 		if (!m_IsInitialized)
@@ -75,8 +75,9 @@ namespace Fusion
 
 			if (!SDL_Init(SDL_INIT_VIDEO))
 			{
+				FUSION_LOG_ERROR("SDL3Platform", "Failed to start SDL: {}", SDL_GetError());
 				m_InitFailed = true;
-				return false;
+				return FInstanceHandle::NullValue;
 			}
 
 			SDL_AddEventWatch(SDLEventWatch, this);
@@ -938,14 +939,9 @@ namespace Fusion
 		case SDL_EVENT_MOUSE_WHEEL:
 		{
 			m_InputWindowHandle = event.wheel.windowID;
-#if PLATFORM_MAC
-			f32 flipX = event.wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -1 : 1;
-			f32 flipY = event.wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? 1 : -1;
-#else
-			f32 flipX = -1.0f, flipY = 1.0f;
-#endif
-
-			m_WheelDelta += FVec2(event.wheel.x * flipX, event.wheel.y * flipY);
+			// SDL's x is positive to the right, ours to the left. Ignore wheel.direction: the values
+			// already follow the user's natural scrolling setting.
+			m_WheelDelta += FVec2(-event.wheel.x, event.wheel.y);
 		}
 		break;
 		}

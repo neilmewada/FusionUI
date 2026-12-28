@@ -97,10 +97,13 @@ namespace Fusion
 		m_Surfaces.Clear();
 		m_SurfacesToClose.Clear();
 
-		m_ImageAtlas->Shutdown();
+		// Null if Initialize() failed.
+		if (m_ImageAtlas)
+			m_ImageAtlas->Shutdown();
 		m_ImageAtlas = nullptr;
 
-		m_FontAtlas->Shutdown();
+		if (m_FontAtlas)
+			m_FontAtlas->Shutdown();
 		m_FontAtlas = nullptr;
 
 		if (m_RenderBackend)
