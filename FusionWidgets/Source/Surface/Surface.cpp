@@ -1002,6 +1002,36 @@ namespace Fusion
 		}
 	}
 
+	static void MarkPaintDirtyRecursively(FWidget& widget)
+	{
+		widget.MarkPaintDirty();
+
+		for (int i = 0; i < widget.GetChildCount(); i++)
+		{
+			if (Ref<FWidget> child = widget.GetChildAt(i))
+				MarkPaintDirtyRecursively(*child);
+		}
+	}
+
+	void FSurface::SetDpiScale(f32 scale)
+	{
+		// Zero if the platform can't tell.
+		if (scale <= 0.0f || scale == m_DpiScale)
+			return;
+
+		m_DpiScale = scale;
+
+		// Every layer, because painting uses the scale and the layout may not change.
+		if (m_RootWidget)
+			MarkPaintDirtyRecursively(*m_RootWidget);
+
+		for (const Ref<FSurface>& child : m_ChildSurfaces)
+		{
+			if (!child->IsNativeSurface())
+				child->SetDpiScale(scale);
+		}
+	}
+
 	void FSurface::OnSurfaceResize()
 	{
 		MarkRootLayoutDirty();

@@ -41,6 +41,12 @@ namespace Fusion::Tests
 		m_Sink->OnWindowResized(window, (u32)size.x, (u32)size.y);
 	}
 
+	void FFakePlatform::ChangeWindowScale(FWindowHandle window, f32 scale, FVec2i size)
+	{
+		m_Windows.at(window.Get()).Scale = scale;
+		ResizeWindow(window, size);
+	}
+
 	void FFakePlatform::EndTick()
 	{
 		m_ButtonsDown.clear();

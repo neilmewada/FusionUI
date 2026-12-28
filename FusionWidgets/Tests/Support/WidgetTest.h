@@ -55,6 +55,8 @@ namespace Fusion::Tests
 		void TypeText(const FString& text);
 		void ResizeWindow(FVec2i size) { m_App->Platform.ResizeWindow(m_App->Window, size); }
 
+		void ChangeScale(f32 scale, FVec2i size) { m_App->Platform.ChangeWindowScale(m_App->Window, scale, size); }
+
 		FVec2 CenterOf(FWidget& widget) const;
 		FWidget* WidgetAt(FVec2 position) const { return m_Surface->HitTestWidget(position); }
 		Ref<FNativeSurface> GetSurface() const { return m_Surface; }

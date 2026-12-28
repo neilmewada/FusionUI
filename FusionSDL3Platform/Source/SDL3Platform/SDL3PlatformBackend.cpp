@@ -25,7 +25,8 @@ namespace Fusion
 	bool SDLEventWatch(void* userdata, SDL_Event* event)
 	{
 		FSDL3PlatformBackend* backend = (FSDL3PlatformBackend*)userdata;
-		if (event->type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED) 
+		// SDL reports a new size before it updates the scale, so the scale needs its own update.
+		if (event->type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED || event->type == SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED)
 		{
 			FWindowHandle windowId = event->window.windowID;
 			backend->ProcessWindowResizeEvent(windowId);

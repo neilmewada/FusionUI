@@ -62,6 +62,72 @@ namespace Fusion::Tests
 		EXPECT_EQ(GetSurface()->GetAvailableSize(), FVec2(400, 300));
 	}
 
+	// The window keeps its 800x600 pixels.
+	TEST_F(FWidgetTest, ScaleChangeUpdatesTheLayout)
+	{
+		Show(MakeBox("root", FRect(FVec2(0, 0), FVec2(800, 600))));
+
+		ChangeScale(2.0f, { 400, 300 });
+		Tick();
+
+		EXPECT_EQ(GetSurface()->GetDpiScale(), 2.0f);
+		EXPECT_EQ(GetSurface()->GetAvailableSize(), FVec2(400, 300));
+		EXPECT_EQ(GetSurface()->GetPixelSize(), FVec2(800, 600));
+	}
+
+	// The OS usually grows the window by the same factor, so its size in UI units stays the same.
+	TEST_F(FWidgetTest, ScaleChangeUpdatesThePixelSizeIfTheLayoutStaysTheSame)
+	{
+		Show(MakeBox("root", FRect(FVec2(0, 0), FVec2(800, 600))));
+
+		ChangeScale(2.0f, { 800, 600 });
+		Tick();
+
+		EXPECT_EQ(GetSurface()->GetAvailableSize(), FVec2(800, 600));
+		EXPECT_EQ(LastFrame()->viewData.PixelResolution, FVec2(1600, 1200));
+	}
+
+	// Painting uses the scale, for example for the size of images.
+	TEST_F(FWidgetTest, ScaleChangeRepaintsEveryLayer)
+	{
+		Ref<TestBox> inner = MakeBox("inner", FRect(FVec2(0, 0), FVec2(50, 50)));
+		inner->ForcePaintBoundary(true);
+		Ref<TestBox> outer = MakeBox("outer", FRect(FVec2(0, 0), FVec2(100, 100)), { inner });
+		outer->ForcePaintBoundary(true);
+		Show(MakeBox("root", FRect(FVec2(0, 0), FVec2(800, 600)), { outer }));
+		Tick();
+		inner->PaintCount = outer->PaintCount = 0;
+
+		ChangeScale(2.0f, { 800, 600 });
+		Tick();
+
+		EXPECT_EQ(outer->PaintCount, 1);
+		EXPECT_EQ(inner->PaintCount, 1);
+	}
+
+	TEST_F(FWidgetTest, ScaleChangeReachesNestedOverlays)
+	{
+		Show(MakeBox("root", FRect(FVec2(0, 0), FVec2(800, 600))));
+
+		Ref<TestBox> content = MakeBox("content", FRect(FVec2(0, 0), FVec2(100, 50)));
+		Ref<FOverlaySurface> outer = NewObject<FOverlaySurface>(nullptr);
+		Ref<FOverlaySurface> inner = NewObject<FOverlaySurface>(nullptr);
+		ASSERT_TRUE(GetSurface()->AddChildSurface(outer));
+		ASSERT_TRUE(outer->AddChildSurface(inner));
+		inner->SetOwningWidget(content);
+		inner->SetSize(FVec2(100, 50));
+		Tick(2);
+		content->PaintCount = 0;
+
+		ChangeScale(2.0f, { 800, 600 });
+		Tick();
+
+		EXPECT_EQ(inner->GetDpiScale(), 2.0f);
+		EXPECT_EQ(inner->GetAvailableSize(), FVec2(100, 50));
+		EXPECT_EQ(inner->GetPixelSize(), FVec2(200, 100));
+		EXPECT_EQ(content->PaintCount, 1);
+	}
+
 	// These two run in order: the first leaves the mouse held down.
 	TEST_F(FWidgetTest, MouseHeldAtTheEnd)
 	{

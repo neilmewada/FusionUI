@@ -35,6 +35,9 @@ namespace Fusion::Tests
 		void SetNextWindowScale(f32 scale) { m_NextScale = scale; }
 		void ResizeWindow(FWindowHandle window, FVec2i size);
 
+		//! @brief As if moved to another monitor. `size` is the new size in UI units.
+		void ChangeWindowScale(FWindowHandle window, f32 scale, FVec2i size);
+
 		//! @brief Forgets everything that only lasts one tick.
 		void EndTick();
 

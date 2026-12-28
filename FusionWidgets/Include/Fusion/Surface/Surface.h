@@ -134,6 +134,9 @@ namespace Fusion
 
         virtual void Shutdown();
 
+        //! @brief Also updates the overlays inside. Child windows have their own scale.
+        virtual void SetDpiScale(f32 scale);
+
     public:
 
         // - Widget -

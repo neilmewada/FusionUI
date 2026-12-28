@@ -161,14 +161,18 @@ namespace Fusion
 	{
 		if (Ref<FApplicationInstance> application = GetApplication())
 		{
+			SetDpiScale(application->GetDpiScaleForWindow(m_WindowHandle));
+
 			FVec2i pixelSize = application->GetWindowSizeInPixels(m_WindowHandle);
+
+			// Outside the check below: a new scale can change this and leave the available size the same.
+			m_PixelSize = pixelSize.ToVec2();
 
 			FVec2 availableSize = FVec2((f32)pixelSize.x, (f32)pixelSize.y) / m_DpiScale;
 
 			if (m_AvailableSize != availableSize)
 			{
 				m_AvailableSize = availableSize;
-				m_PixelSize = pixelSize.ToVec2();
 
 				OnSurfaceResize();
 			}

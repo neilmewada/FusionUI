@@ -17,6 +17,8 @@ namespace Fusion
 
 		bool Initialize() override;
 
+		void SetDpiScale(f32 scale) override;
+
 	public:
 
 		// - Public API -

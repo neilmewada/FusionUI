@@ -25,6 +25,13 @@ namespace Fusion
         return true;
     }
 
+    void FOverlaySurface::SetDpiScale(f32 scale)
+    {
+        Super::SetDpiScale(scale);
+
+        m_PixelSize = m_AvailableSize * m_DpiScale;
+    }
+
     FVec2 FOverlaySurface::GetPositionInParent()
     {
         return m_PositionInParent;
