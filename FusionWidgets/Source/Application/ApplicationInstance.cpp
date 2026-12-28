@@ -267,7 +267,7 @@ namespace Fusion
 
 		// After the dispatch, so a text input in the popup cancels its edit. Closing it first would submit the text.
 		if (escapeClosesPopup)
-			m_PopupManager->ClosePopup();
+			m_PopupManager->CloseLastPopup();
 
 		// Again, for surfaces closed by a key.
 		CloseQueuedSurfaces();

@@ -49,6 +49,8 @@ namespace Fusion
 
         void ClosePopup();
 
+        void CloseLastPopup();
+
     private:
 
         bool ShouldOpenNative(Ref<FSurface> parentWindow, bool isNested, EPopupPolicy policy) const;
