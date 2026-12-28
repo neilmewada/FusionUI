@@ -14,8 +14,9 @@ public:
 	Ref<FLabel> status;
 	int clicks = 0;
 
-	// Whoever opens a non-blocking popup closes it, so it has to be remembered.
-	WeakRef<FSurface> nonBlockingPopup;
+	// Whoever opens a non-blocking popup closes it, so they have to be remembered.
+	WeakRef<FSurface> nonBlockingOverlay;
+	WeakRef<FSurface> nonBlockingNative;
 
 	void SetStatus(const FString& text)
 	{
@@ -64,14 +65,10 @@ public:
 		options.Anchor = GetAnchor(button);
 		options.Policy = policy;
 
-		// Native popups cannot fit their content yet.
-		if (policy == EPopupPolicy::PreferNative)
-			options.Size = FVec2(176, 86);
-
 		GetApplication()->GetPopupManager()->OpenPopup(button->GetParentSurface(), content, options);
 	}
 
-	void OpenTypingPopup(FButton* button)
+	void OpenTypingPopup(FButton* button, EPopupPolicy policy)
 	{
 		Ref<FDecoratedBox> content;
 
@@ -93,6 +90,7 @@ public:
 
 		FPopupOptions options;
 		options.Anchor = GetAnchor(button);
+		options.Policy = policy;
 		// A text input takes all the width it can get, so only the height is measured.
 		options.Size = FVec2(240, 0);
 		options.AcceptsKeyboard = true;
@@ -100,9 +98,9 @@ public:
 		GetApplication()->GetPopupManager()->OpenPopup(button->GetParentSurface(), content, options);
 	}
 
-	void ToggleNonBlockingPopup(FButton* button)
+	void ToggleNonBlockingPopup(FButton* button, EPopupPolicy policy, WeakRef<FSurface>& openPopup)
 	{
-		if (Ref<FSurface> popup = nonBlockingPopup.Lock(); popup && !popup->IsClosing())
+		if (Ref<FSurface> popup = openPopup.Lock(); popup && !popup->IsClosing())
 		{
 			popup->Close();
 			return;
@@ -113,17 +111,56 @@ public:
 		FAssignNew(FDecoratedBox, content)
 		.Style("PopupPanel")
 		.Child(
-			FNew(FLabel)
-			.Text("The window still works. Click the button again to close.")
-			.Style("Label/Text")
+			FNew(FVerticalStack)
+			.ContentHAlign(EHAlign::Fill)
+			.Spacing(6)
+			(
+				FNew(FLabel)
+				.Text("The window still works. Click the button again to close.")
+				.Style("Label/Text"),
+
+				// Only possible from a non-blocking popup: popups inside a blocking one always open as its type.
+				FNew(FTextButton)
+				.Text("Open native from here")
+				.Style("Button/Primary")
+				.Height(32)
+				.OnClick([this] (FButton* nestedButton)
+				{
+					OpenPanel(nestedButton, EPopupPolicy::PreferNative);
+				})
+			)
 		);
 
 		FPopupOptions options;
 		options.Anchor = GetAnchor(button);
-		options.Policy = EPopupPolicy::PreferOverlay;
+		options.Policy = policy;
 		options.BlocksBackground = false;
 
-		nonBlockingPopup = GetApplication()->GetPopupManager()->OpenPopup(button->GetParentSurface(), content, options);
+		openPopup = GetApplication()->GetPopupManager()->OpenPopup(button->GetParentSurface(), content, options);
+	}
+
+	FEventReply OnMouseButtonUp(FMouseEvent& event) override
+	{
+		if (!event.IsRightButton())
+			return Super::OnMouseButtonUp(event);
+
+		Ref<FDecoratedBox> content;
+
+		FAssignNew(FDecoratedBox, content)
+		.Style("PopupPanel")
+		.Child(
+			FNew(FLabel)
+			.Text("Opened at the mouse")
+			.Style("Label/Text")
+		);
+
+		FPopupOptions options;
+		// No size, so the popup opens at a point instead of next to a widget.
+		options.Anchor = FRect::FromSize(event.MousePosition, FVec2());
+
+		GetApplication()->GetPopupManager()->OpenPopup(GetParentSurface(), content, options);
+
+		return FEventReply::Handled();
 	}
 
 	void Construct() override
@@ -134,6 +171,10 @@ public:
 
 		auto openOverlay = [this] (FButton* button) { OpenPanel(button, EPopupPolicy::PreferOverlay); };
 		auto openNative = [this] (FButton* button) { OpenPanel(button, EPopupPolicy::PreferNative); };
+		auto typeInOverlay = [this] (FButton* button) { OpenTypingPopup(button, EPopupPolicy::PreferOverlay); };
+		auto typeInNative = [this] (FButton* button) { OpenTypingPopup(button, EPopupPolicy::PreferNative); };
+		auto toggleOverlay = [this] (FButton* button) { ToggleNonBlockingPopup(button, EPopupPolicy::PreferOverlay, nonBlockingOverlay); };
+		auto toggleNative = [this] (FButton* button) { ToggleNonBlockingPopup(button, EPopupPolicy::PreferNative, nonBlockingNative); };
 
 		Child(
 			FNew(FVerticalStack)
@@ -168,11 +209,18 @@ public:
 					.OnClick(openNative),
 
 					FNew(FTextButton)
-					.Text("With text input")
+					.Text("Type in overlay")
 					.Style("Button/Primary")
 					.FillRatio(1.0f)
 					.Height(32)
-					.OnClick(FUSION_HANDLER(this, OpenTypingPopup))
+					.OnClick(typeInOverlay),
+
+					FNew(FTextButton)
+					.Text("Type in native")
+					.Style("Button/Primary")
+					.FillRatio(1.0f)
+					.Height(32)
+					.OnClick(typeInNative)
 				),
 
 				FNew(FLabel)
@@ -183,11 +231,18 @@ public:
 				.Spacing(10)
 				(
 					FNew(FTextButton)
-					.Text("Toggle non-blocking")
+					.Text("Toggle overlay")
 					.Style("Button/Secondary")
 					.FillRatio(1.0f)
 					.Height(32)
-					.OnClick(FUSION_HANDLER(this, ToggleNonBlockingPopup)),
+					.OnClick(toggleOverlay),
+
+					FNew(FTextButton)
+					.Text("Toggle native")
+					.Style("Button/Secondary")
+					.FillRatio(1.0f)
+					.Height(32)
+					.OnClick(toggleNative),
 
 					FNew(FTextButton)
 					.Text("Count clicks")
@@ -204,6 +259,10 @@ public:
 				FNew(FLabel)
 				.Assign(status)
 				.Text("Ready")
+				.Style("Label/Text"),
+
+				FNew(FLabel)
+				.Text("At a point: right-click the empty area below")
 				.Style("Label/Text"),
 
 				FNew(FWidget)

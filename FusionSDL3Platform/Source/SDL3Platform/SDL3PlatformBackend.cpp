@@ -647,6 +647,18 @@ namespace Fusion
 		SDL_SetCursor(it->second);
 	}
 
+#if !FUSION_PLATFORM_MAC
+	// SDL drops text typed into a popup unless text input is also on for the window that owns it.
+	// Remove once fixed: https://github.com/libsdl-org/SDL/issues/17073
+	static SDL_Window* GetPopupOwner(SDL_Window* window)
+	{
+		while (SDL_GetWindowFlags(window) & (SDL_WINDOW_POPUP_MENU | SDL_WINDOW_TOOLTIP))
+			window = SDL_GetWindowParent(window);
+
+		return window;
+	}
+#endif
+
 	void FSDL3PlatformBackend::StartTextInput(FWindowHandle window)
 	{
 		if (!m_WindowsByHandle.Contains(window))
@@ -654,7 +666,12 @@ namespace Fusion
 
 		FSDL3PlatformWindow* sdlWindow = m_WindowsByHandle[window];
 		if (sdlWindow)
+		{
 			SDL_StartTextInput(sdlWindow->GetSdlHandle());
+#if !FUSION_PLATFORM_MAC
+			SDL_StartTextInput(GetPopupOwner(sdlWindow->GetSdlHandle()));
+#endif
+		}
 	}
 
 	void FSDL3PlatformBackend::StopTextInput(FWindowHandle window)
@@ -664,7 +681,12 @@ namespace Fusion
 
 		FSDL3PlatformWindow* sdlWindow = m_WindowsByHandle[window];
 		if (sdlWindow)
+		{
 			SDL_StopTextInput(sdlWindow->GetSdlHandle());
+#if !FUSION_PLATFORM_MAC
+			SDL_StopTextInput(GetPopupOwner(sdlWindow->GetSdlHandle()));
+#endif
+		}
 	}
 
 	TArray<EKeyCode> FSDL3PlatformBackend::GetKeysDownThisTick()
