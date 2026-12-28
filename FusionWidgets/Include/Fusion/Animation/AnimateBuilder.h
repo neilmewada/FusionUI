@@ -126,21 +126,21 @@ namespace Fusion
             return anim;
         }
 
-        Ref<FAnimation> Play()
-        {
-            if (!targetValid || !owner.IsValid())
-                return nullptr;
-            Ref<FAnimation> anim = Build(owner.Get());
-            application->PlayAnimation(anim, owner, name);
-            return anim;
-        }
+        Ref<FAnimation> Play() { return Play(name); }
 
         Ref<FAnimation> Play(FName slot)
         {
             if (!targetValid || !owner.IsValid())
                 return nullptr;
             name = slot;
+
+            Ref<FAnimation> previous = application->FindAnimation(owner, name);
             Ref<FAnimation> anim = Build(owner.Get());
+
+            // A delayed spring waits at rest, so it has no speed to keep.
+            if (auto* spring = dynamic_cast<FSpringAnimation*>(previous.Get()); spring && delay <= 0.0f)
+                static_cast<FSpringAnimation*>(anim.Get())->template ContinueFrom<T>(*spring);
+
             application->PlayAnimation(anim, owner, name);
             return anim;
         }

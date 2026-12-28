@@ -32,18 +32,33 @@ namespace Fusion
 
         const T& GetTarget() const { return target; }
 
+        void SetVelocity(T value) { velocity = MoveTemp(value); }
+
+        const T& GetVelocity() const { return velocity; }
+
         void Tick(f32 dt) override
         {
             using A = FAnimatable<T>;
 
-            // Semi-implicit Euler:
-            // force    = stiffness * (target - current) - damping * velocity
-            // velocity += force * dt
-            // current  += velocity * dt
-            const T error    = A::Add(target,   A::Scale(current,  -1.0f));
-            const T force    = A::Add(A::Scale(error, stiffness), A::Scale(velocity, -damping));
-            velocity         = A::Add(velocity, A::Scale(force,    dt));
-            current          = A::Add(current,  A::Scale(velocity, dt));
+            // Long steps overshoot, so split them. After a stall, resume instead of jumping ahead.
+            dt = std::min(dt, 0.064f);
+            while (dt > 0.0f)
+            {
+                const f32 step = std::min(dt, 1.0f / 120.0f);
+
+                // Semi-implicit Euler:
+                // force    = stiffness * (target - current) - damping * velocity
+                // velocity += force * step
+                // current  += velocity * step
+                // The force goes first because Add keeps the first brush's type, and it has the new target's.
+                const T error = A::Add(target, A::Scale(current, -1.0f));
+                const T force = A::Add(A::Scale(error, stiffness), A::Scale(velocity, -damping));
+                velocity      = A::Add(A::Scale(force, step), velocity);
+                current       = A::Add(current, A::Scale(velocity, step));
+
+                dt -= step;
+            }
+
             setter(current);
         }
 
@@ -95,6 +110,16 @@ namespace Fusion
         {
             auto* state = dynamic_cast<const FSpringState<T>*>(springState.Get());
             return state ? &state->GetTarget() : nullptr;
+        }
+
+        //! @brief Keeps moving at the speed of the spring this one replaces.
+        template<typename T>
+        void ContinueFrom(const FSpringAnimation& previous)
+        {
+            auto* from = dynamic_cast<const FSpringState<T>*>(previous.springState.Get());
+            auto* to = dynamic_cast<FSpringState<T>*>(springState.Get());
+            if (from && to && previous.m_State == EAnimationState::Playing)
+                to->SetVelocity(from->GetVelocity());
         }
 
         void Tick(f32 dt) override;

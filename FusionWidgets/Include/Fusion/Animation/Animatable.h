@@ -111,7 +111,7 @@ namespace Fusion
         }
 
         // Identity/zero value — needed for spring initial velocity
-        static FAffineTransform Identity() { return FAffineTransform::Identity(); }
+        static FAffineTransform Identity() { return Scale(FAffineTransform::Identity(), 0.0f); }
 
         // Spring arithmetic helpers — element-wise, treating the matrix as a 6-vector
         static FAffineTransform Add(const FAffineTransform& a, const FAffineTransform& b)
