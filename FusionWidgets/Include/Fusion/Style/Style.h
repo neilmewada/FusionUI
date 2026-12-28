@@ -58,6 +58,11 @@ namespace Fusion
                     continue; // mask must be fully satisfied by active states
 
                 int bits = std::popcount((u32)mask);
+
+                // A disabled widget can still be hovered or pressed, but must look disabled.
+                if (FEnumHasFlag(mask, EStyleState::Disabled))
+                    bits += 32; // More than the number of states
+
                 if (bits >= bestBits) // >= : later entry wins on tie (CSS source-order rule)
                 {
                     best = &value;
