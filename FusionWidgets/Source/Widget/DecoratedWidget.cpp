@@ -16,7 +16,7 @@ namespace Fusion
 		Super::Paint(painter);
 
 		FVec2 layoutSize = GetLayoutSize();
-		FRect widgetRect(0, 0, layoutSize.width, layoutSize.height);
+		FRect widgetRect = FRect(0, 0, layoutSize.width, layoutSize.height);
 
 		painter.SetBrush(Background());
 		painter.SetPen(Border());
@@ -31,7 +31,7 @@ namespace Fusion
 			return;
 
 		FVec2 layoutSize = GetLayoutSize();
-		FRect widgetRect(0, 0, layoutSize.width, layoutSize.height);
+		FRect widgetRect = FRect(0, 0, layoutSize.width, layoutSize.height);
 
 		FPen outline = Outline();
 		if (Outline().IsValid())

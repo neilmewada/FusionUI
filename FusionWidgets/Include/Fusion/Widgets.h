@@ -81,6 +81,7 @@
 #include "Widget/Layout/StackBox.h"
 #include "Widget/Label.h"
 #include "Widget/Input/Button.h"
+#include "Widget/Input/ComboBox.h"
 #include "Widget/Window/TitleBar.h"
 #include "Widget/Window/Window.h"
 #include "Widget/Input/TextButton.h"

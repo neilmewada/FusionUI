@@ -1,0 +1,47 @@
+#pragma once
+
+namespace Fusion
+{
+    
+    class FUSIONWIDGETS_API FComboBox : public FDecoratedWidget
+    {
+        FUSION_WIDGET(FComboBox, FDecoratedWidget)
+    protected:
+
+        FComboBox();
+
+        void Paint(FPainter& painter) override;
+
+        // - Input -
+
+        void OnMouseEnter(FMouseEvent& event) override;
+        void OnMouseLeave(FMouseEvent& event) override;
+
+        FEventReply OnMouseButtonDown(FMouseEvent& event) override;
+        FEventReply OnMouseButtonUp(FMouseEvent& event) override;
+
+        FEventReply OnKeyDown(FKeyEvent& event) override;
+        FEventReply OnKeyUp(FKeyEvent& event) override;
+
+        void OnFocusChanged(FFocusEvent& event) override;
+
+    public: // - Public API -
+
+
+
+    private: // - Internal -
+
+    public: // - Fusion Properties -
+
+        FUSION_PROPERTY(TArray<FString>, Options);
+
+        FUSION_PROPERTY(int, SelectedItemIndex);
+
+        FUSION_STYLE_PROPERTIES(
+			(FColor, TextColor, Paint),
+			(FFont,  Font,      Paint)
+        );
+
+    };
+
+} // namespace Fusion
