@@ -472,6 +472,10 @@ namespace Fusion
     FEventReply FTextInput::OnMouseButtonDown(FMouseEvent& event)
     {
         ZoneScoped;
+        // Keeps the selection and the edit, for example while a context menu is open.
+        if (event.IsRightButton())
+            return FEventReply::Handled().FocusSelf();
+
         if (!event.IsLeftButton())
             return FEventReply::Unhandled();
 
