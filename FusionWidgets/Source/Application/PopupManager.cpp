@@ -37,74 +37,37 @@ namespace Fusion
 
         if (isNative)
         {
-            const f32 scale = parentNativeSurface->GetWindowUnitScale();
-            const bool autoSize = options.Size.x <= 0 || options.Size.y <= 0;
-            FVec2 osSize = options.Size * scale;
-            if (osSize.x <= 0)
-                osSize.x = 32;
-            if (osSize.y <= 0)
-                osSize.y = 32;
-
             FPlatformWindowInfo info;
             info.Resizable = false;
             info.WindowFlags = EPlatformWindowFlags::PopupMenu;
-            info.Hidden = autoSize;
             if (!options.AcceptsKeyboard)
                 info.WindowFlags |= EPlatformWindowFlags::NotFocusable;
 
-            if (!autoSize)
-            {
-                const FVec2 osPosition = PlacePopup(anchor, options.Size, bounds) * scale;
-	            info.OpenPos = FVec2i(FMath::RoundToInt(osPosition.x), FMath::RoundToInt(osPosition.y));
-            }
-
-            popupSurface = NewObject<FNativeSurface>(parent.Get(), "Popup", FVec2i(FMath::RoundToInt(osSize.x), FMath::RoundToInt(osSize.y)), info);
-
-            if (!parent->AddChildSurface(popupSurface))
-                return nullptr;
-
-            popupSurface->SetOwningWidget(content);
-
-            if (autoSize)
-            {
-                FVec2 contentSize = MeasurePopup(popupSurface, options.Size, bounds.GetSize());
-                if (contentSize.x <= 0 || contentSize.y <= 0)
-                {
-                    popupSurface->Close();
-                    return nullptr;
-                }
-
-                popupSurface->SetSize(contentSize);
-
-                const FVec2 position = PlacePopup(anchor, contentSize, bounds);
-                popupSurface->SetPositionInParent(position - parentOrigin);
-
-                popupSurface->Show();
-            }
+            // Measuring needs a window, so it stays hidden until it has its real size and position.
+            info.Hidden = true;
+            popupSurface = NewObject<FNativeSurface>(parent.Get(), "Popup", FVec2i(32, 32), info);
         }
         else
         {
-            Ref<FOverlaySurface> overlay = NewObject<FOverlaySurface>(parent.Get(), "Popup");
-
-            if (!parent->AddChildSurface(overlay))
-                return nullptr;
-
-            // Before measuring, because widgets get their font and style through the surface.
-            overlay->SetOwningWidget(content);
-
-            const FVec2 size = MeasurePopup(overlay, options.Size, bounds.GetSize());
-            if (size.x <= 0 || size.y <= 0)
-            {
-                FUSION_LOG_ERROR("Popup", "OpenPopup() needs a size, because the content measured as empty.");
-                overlay->Close();
-                return nullptr;
-            }
-
-            overlay->SetPositionInParent(PlacePopup(anchor, size, bounds) - parentOrigin);
-            overlay->SetSize(size);
-
-            popupSurface = overlay;
+            popupSurface = NewObject<FOverlaySurface>(parent.Get(), "Popup");
         }
+
+        if (!parent->AddChildSurface(popupSurface))
+            return nullptr;
+
+        // Before measuring, because widgets get their font and style through the surface.
+        popupSurface->SetOwningWidget(content);
+
+        const FVec2 size = MeasurePopup(popupSurface, options.Size, bounds.GetSize());
+        if (size.x <= 0 || size.y <= 0)
+        {
+            FUSION_LOG_ERROR("Popup", "OpenPopup() needs a size, because the content measured as empty.");
+            popupSurface->Close();
+            return nullptr;
+        }
+
+        popupSurface->SetSize(size);
+        popupSurface->SetPositionInParent(PlacePopup(anchor, size, bounds) - parentOrigin);
 
         // A click in the popup must not take the focus from the widget that opened it.
         popupSurface->SetAcceptsKeyboard(options.AcceptsKeyboard);
@@ -116,6 +79,8 @@ namespace Fusion
 
             m_BlockingPopup = popupSurface;
         }
+
+        popupSurface->Show();
 
         return popupSurface;
     }

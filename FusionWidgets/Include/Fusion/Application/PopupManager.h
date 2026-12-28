@@ -18,7 +18,7 @@ namespace Fusion
     {
         //! @brief What the popup opens next to, relative to the parent surface. Use a zero-size rectangle to open at a point.
         FRect Anchor;
-        //! @brief Leave an axis at 0 to fit the content. Native popups cannot do that yet, and need both.
+        //! @brief Leave an axis at 0 to fit the content.
         FVec2 Size;
         EPopupPolicy Policy = EPopupPolicy::Auto;
         bool BlocksBackground = true;
