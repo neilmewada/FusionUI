@@ -1,5 +1,8 @@
 #include "Support/WidgetTest.h"
 
+#include <chrono>
+#include <thread>
+
 // Copyright (c) 2026 Neil Mewada
 // SPDX-License-Identifier: MIT
 
@@ -127,5 +130,137 @@ namespace Fusion::Tests
 
 		button->Enabled(false);
 		EXPECT_EQ(button->Background(), FBrush(FColors::Red));
+	}
+
+	//! @brief A button that is black, and red while hovered.
+	class TransitionTest : public FWidgetTest
+	{
+	protected:
+
+		FTestApp App;
+		Ref<FButton> Button;
+
+		void Open(FStyleSheet styles)
+		{
+			Ref<FTheme> theme = NewObject<FTheme>(nullptr);
+			theme->MergeStyleSheet(std::move(styles));
+			App.App->SetRootTheme(theme);
+
+			Button = NewObject<FButton>(nullptr);
+			Button->Style("Animated");
+			App.Platform.MousePosition = FVec2(-10, -10);
+			App.Open(Button);
+
+			// The first style is applied through the same transition, so let it finish.
+			Wait(400);
+			ASSERT_NEAR(Redness(), 0, 0.01f);
+		}
+
+		void Wait(int ms)
+		{
+			const auto end = std::chrono::steady_clock::now() + std::chrono::milliseconds(ms);
+			do
+			{
+				App.Tick();
+				std::this_thread::sleep_for(std::chrono::milliseconds(5));
+			} while (std::chrono::steady_clock::now() < end);
+			App.Tick();
+		}
+
+		void Hover(bool inside)
+		{
+			App.Platform.MousePosition = inside ? FVec2(400, 300) : FVec2(-10, -10);
+			App.Tick();
+		}
+
+		f32 Redness() const { return Button->Background().GetColor().r; }
+
+		Ref<FAnimation> Running() { return App.App->FindAnimation(Button, "Background"); }
+	};
+
+#define ANIMATED_BUTTON(...) \
+	FUSION_STYLE(FButton, "Animated", Background) \
+	{ \
+		Background = FColor(0, 0, 0); \
+		FUSION_ON(Hovered) { Background = FColor(1, 0, 0); } \
+		FTransition transition = __VA_ARGS__; \
+		Transition(Background, transition); \
+	}
+
+	static FTransition DelayedTween()
+	{
+		FTransition transition = FTransition::MakeTween(0.1f);
+		transition.Tween.Delay = 0.2f;
+		return transition;
+	}
+
+	static FTransition DelayedSpring()
+	{
+		FTransition transition = FTransition::MakeSpring(2000.0f, 90.0f);
+		transition.Spring.Delay = 0.2f;
+		return transition;
+	}
+
+	TEST_F(TransitionTest, LeavingAfterItFinishesReturnsToNormal)
+	{
+		Open(FUSION_STYLE_SHEET { ANIMATED_BUTTON(DelayedTween()) });
+
+		Hover(true);
+		Wait(500);
+		EXPECT_FLOAT_EQ(Redness(), 1);
+
+		Hover(false);
+		Wait(500);
+		EXPECT_FLOAT_EQ(Redness(), 0);
+	}
+
+	TEST_F(TransitionTest, LeavingDuringTheDelayReturnsToNormal)
+	{
+		Open(FUSION_STYLE_SHEET { ANIMATED_BUTTON(DelayedTween()) });
+
+		Hover(true);
+		Hover(false);
+		Wait(500);
+		EXPECT_FLOAT_EQ(Redness(), 0);
+	}
+
+	TEST_F(TransitionTest, LeavingDuringASpringsDelayReturnsToNormal)
+	{
+		Open(FUSION_STYLE_SHEET { ANIMATED_BUTTON(DelayedSpring()) });
+
+		Hover(true);
+		Hover(false);
+		Wait(500);
+		EXPECT_NEAR(Redness(), 0, 0.01f);
+	}
+
+	TEST_F(TransitionTest, UnrelatedStateDoesNotRestartIt)
+	{
+		Open(FUSION_STYLE_SHEET { ANIMATED_BUTTON(FTransition::MakeTween(0.2f)) });
+
+		Hover(true);
+		Wait(50);
+		Ref<FAnimation> animation = Running();
+		ASSERT_EQ(animation->GetState(), EAnimationState::Playing);
+
+		Button->Enabled(false); // Has no color of its own, so the target stays red
+		EXPECT_EQ(Running(), animation);
+	}
+
+	TEST_F(TransitionTest, StyleWithoutATransitionCancelsIt)
+	{
+		Open(FUSION_STYLE_SHEET
+		{
+			ANIMATED_BUTTON(DelayedTween())
+			FUSION_STYLE(FButton, "Plain", Background)
+			{
+				Background = FColor(0.5f, 0, 0);
+			}
+		});
+
+		Hover(true);
+		Button->Style("Plain");
+		Wait(500);
+		EXPECT_FLOAT_EQ(Redness(), 0.5f);
 	}
 }

@@ -152,7 +152,8 @@ namespace Fusion
 		m_InputState.modifierStates = m_ModifierStates;
 		//inputState.keyStatesDelayed = keyStatesDelayed;
 		m_InputState.mouseButtonStates = m_MouseButtonStates;
-		m_InputState.mouseButtonStateChanges = m_MouseButtonStateChanges;
+		m_InputState.mouseButtonsDownThisTick = m_MouseButtonsDownThisTick;
+		m_InputState.mouseButtonsUpThisTick = m_MouseButtonsUpThisTick;
 		m_InputState.mousePosition = m_MousePosition;
 		m_InputState.globalMousePosition = m_GlobalMousePosition;
 		m_InputState.mouseDelta = m_GlobalMousePosition - m_PrevGlobalMousePosition;
@@ -168,7 +169,8 @@ namespace Fusion
 
 		m_StateChangesThisTick.Clear();
 		m_KeyRepeatThisTick.Clear();
-		m_MouseButtonStateChanges.Clear();
+		m_MouseButtonsDownThisTick.Clear();
+		m_MouseButtonsUpThisTick.Clear();
 		m_FocusGainedWindows.Clear();
 		m_FocusLostWindows.Clear();
 	}
@@ -374,16 +376,12 @@ namespace Fusion
 
 	bool FSDL3PlatformBackend::IsMouseButtonDown(EMouseButton mouseButton)
 	{
-		if (!m_InputState.mouseButtonStateChanges.Contains(mouseButton))
-			return false;
-		return m_InputState.mouseButtonStateChanges[mouseButton] > 0;
+		return m_InputState.mouseButtonsDownThisTick.Contains(mouseButton);
 	}
 
 	bool FSDL3PlatformBackend::IsMouseButtonUp(EMouseButton mouseButton)
 	{
-		if (!m_InputState.mouseButtonStateChanges.Contains(mouseButton))
-			return false;
-		return m_InputState.mouseButtonStateChanges[mouseButton] == 0;
+		return m_InputState.mouseButtonsUpThisTick.Contains(mouseButton);
 	}
 
 	bool FSDL3PlatformBackend::IsMouseButtonHeld(EMouseButton mouseButton)
@@ -395,6 +393,10 @@ namespace Fusion
 
 	int FSDL3PlatformBackend::GetMouseButtonClicks(EMouseButton mouseButton)
 	{
+		// It may have been released again already.
+		if (m_InputState.mouseButtonsDownThisTick.Contains(mouseButton))
+			return m_InputState.mouseButtonsDownThisTick[mouseButton];
+
 		if (!m_InputState.mouseButtonStates.Contains(mouseButton))
 			return 0;
 		return m_InputState.mouseButtonStates[mouseButton];
@@ -928,7 +930,7 @@ namespace Fusion
 			m_InputWindowHandle = event.button.windowID;
 			if (m_MouseButtonStates[(EMouseButton)event.button.button] != event.button.clicks)
 			{
-				m_MouseButtonStateChanges[(EMouseButton)event.button.button] = event.button.clicks;
+				m_MouseButtonsDownThisTick[(EMouseButton)event.button.button] = event.button.clicks;
 			}
 			m_MouseButtonStates[(EMouseButton)event.button.button] = event.button.clicks;
 			break;
@@ -936,7 +938,7 @@ namespace Fusion
 			m_InputWindowHandle = event.button.windowID;
 			if (m_MouseButtonStates[(EMouseButton)event.button.button] != 0)
 			{
-				m_MouseButtonStateChanges[(EMouseButton)event.button.button] = 0;
+				m_MouseButtonsUpThisTick.Add((EMouseButton)event.button.button);
 			}
 			m_MouseButtonStates[(EMouseButton)event.button.button] = 0;
 			break;
@@ -956,14 +958,14 @@ namespace Fusion
 			f32 flipX = -1.0f, flipY = 1.0f;
 #endif
 
-			m_WheelDelta = FVec2(event.wheel.x * flipX, event.wheel.y * flipY);
+			m_WheelDelta += FVec2(event.wheel.x * flipX, event.wheel.y * flipY);
 		}
 		break;
 		}
 
 		if (m_MouseButtonStates[EMouseButton::Left] != 0 && (mouseBtnMask & SDL_BUTTON_MASK(SDL_BUTTON_LEFT)) == 0)
 		{
-			m_MouseButtonStateChanges[EMouseButton::Left] = 0;
+			m_MouseButtonsUpThisTick.Add(EMouseButton::Left);
 			m_MouseButtonStates[EMouseButton::Left] = 0;
 		}
 	}

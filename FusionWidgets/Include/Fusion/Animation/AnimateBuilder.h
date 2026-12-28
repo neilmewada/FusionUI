@@ -168,6 +168,29 @@ namespace Fusion
     {
     public:
 
+        //! @brief The value that an unfinished animation will leave in a property.
+        //! Null if nothing is running, or if it loops and so never arrives.
+        template<typename T, class TWidgetType>
+        static const T* FindTarget(TWidgetType* widget, FName propertyName)
+        {
+            Ref<FApplicationInstance> application = widget->GetApplication();
+            if (!application)
+                return nullptr;
+
+            Ref<FAnimation> animation = application->FindAnimation(widget, propertyName);
+            if (!animation || animation->GetLoopMode() != EAnimationLoopMode::Once)
+                return nullptr;
+
+            if (animation->GetState() != EAnimationState::Playing && animation->GetState() != EAnimationState::Paused)
+                return nullptr;
+
+            if (auto* tween = dynamic_cast<FTweenAnimation*>(animation.Get()))
+                return tween->template GetTarget<T>();
+            if (auto* spring = dynamic_cast<FSpringAnimation*>(animation.Get()))
+                return spring->template GetTarget<T>();
+            return nullptr;
+        }
+
         template<class TWidgetType, typename T>
         static FTweenBuilder<T> Tween(FName name, TWidgetType* target, T(TWidgetType::* getter)() const, void (TWidgetType::* setter)(const T&))
         {

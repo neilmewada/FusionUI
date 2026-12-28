@@ -30,6 +30,8 @@ namespace Fusion
             setter(FAnimatable<T>::Lerp(from, to, easing.Evaluate(t)));
         }
 
+        const T& GetTarget() const { return to; }
+
     private:
         T from{};
         T to{};
@@ -51,6 +53,14 @@ namespace Fusion
         {
             m_Interpolator.Reset(new FInterpolator<T>(
                 MoveTemp(from), MoveTemp(to), easing, MoveTemp(setter)));
+        }
+
+        //! @brief Returns null if this doesn't animate a T.
+        template<typename T>
+        const T* GetTarget() const
+        {
+            auto* interpolator = dynamic_cast<const FInterpolator<T>*>(m_Interpolator.Get());
+            return interpolator ? &interpolator->GetTarget() : nullptr;
         }
 
         void Apply(f32 normalizedTime) override;

@@ -21,6 +21,24 @@ namespace Fusion::Tests
 		EXPECT_EQ(clicks, 1);
 	}
 
+	TEST_F(FWidgetTest, PressAndReleaseInOneFrameClicksAButton)
+	{
+		FTestApp app;
+		Ref<FButton> button = NewObject<FButton>(nullptr);
+		int clicks = 0;
+		button->OnClick([&] { clicks++; });
+		app.Open(button);
+		app.Platform.MousePosition = FVec2(400, 300);
+		app.Tick(2);
+
+		app.Platform.Press(EMouseButton::Left);
+		app.Platform.Release(EMouseButton::Left);
+		app.Tick(2);
+
+		EXPECT_EQ(clicks, 1);
+		EXPECT_FALSE(button->TestStyleState(EStyleState::Pressed));
+	}
+
 	struct FExpectedHit
 	{
 		FVec2 Point;

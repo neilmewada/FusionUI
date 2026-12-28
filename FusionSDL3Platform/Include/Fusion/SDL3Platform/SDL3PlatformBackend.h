@@ -29,7 +29,9 @@ namespace Fusion
         // Per-Tick changes
         THashMap<EKeyCode, bool> stateChangesThisTick{};
         TArray<EKeyCode> keyRepeatThisTick{};
-        THashMap<EMouseButton, int> mouseButtonStateChanges{};
+        // Separate, because a fast click goes down and up in the same tick.
+        THashMap<EMouseButton, int> mouseButtonsDownThisTick{}; // Value is the click count
+        THashSet<EMouseButton> mouseButtonsUpThisTick{};
 
         EKeyModifier modifierStates{};
         FString textInput{};
@@ -182,7 +184,8 @@ namespace Fusion
         // Per-Tick changes
         THashMap<EKeyCode, bool> m_StateChangesThisTick{};
         TArray<EKeyCode> m_KeyRepeatThisTick{};
-        THashMap<EMouseButton, int> m_MouseButtonStateChanges{};
+        THashMap<EMouseButton, int> m_MouseButtonsDownThisTick{};
+        THashSet<EMouseButton> m_MouseButtonsUpThisTick{};
 
         EKeyModifier m_ModifierStates{};
 

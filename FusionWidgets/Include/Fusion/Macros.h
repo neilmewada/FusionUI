@@ -159,21 +159,30 @@
 			return self;\
 		}
 
+// Compares with where the property is heading, not where it is now. Otherwise a state that flips back before
+// the value moved would leave the old animation running.
 #define __FUSION_APPLY_STYLE(PropertyName)\
 	if (!m_Inline##PropertyName.has_value())\
 	{\
-		decltype(m_##PropertyName) value;\
+		using FPropertyType = decltype(m_##PropertyName);\
+		FPropertyType value;\
 		if (style.TryGet(#PropertyName, value, GetStyleState()))\
 		{\
-			bool areEqual = false;\
-			if constexpr (TFEquitable<decltype(m_##PropertyName)>::Value)\
+			const FPropertyType* heading = &m_##PropertyName;\
+			if constexpr (FAnimatable<FPropertyType>::Supported)\
 			{\
-				areEqual = TFEquitable<decltype(m_##PropertyName)>::AreEqual(m_##PropertyName, value);\
+				if (const FPropertyType* target = FAnimate::FindTarget<FPropertyType>(this, #PropertyName))\
+					heading = target;\
 			}\
-			if constexpr (FAnimatable<decltype(m_##PropertyName)>::Supported)\
+			bool areEqual = false;\
+			if constexpr (TFEquitable<FPropertyType>::Value)\
+			{\
+				areEqual = TFEquitable<FPropertyType>::AreEqual(*heading, value);\
+			}\
+			if constexpr (FAnimatable<FPropertyType>::Supported)\
 			{\
 				FTransition transition;\
-				if (!areEqual && style.TryGetTransition(#PropertyName, transition))\
+				if (!areEqual && style.TryGetTransition(#PropertyName, transition) && transition.Type != ETransitionType::None)\
 				{\
 					if (transition.Type == ETransitionType::Tween)\
 					{\
@@ -193,13 +202,11 @@
 						.Delay(transition.Spring.Delay)\
 						.Play();\
 					}\
-					else\
-					{\
-						__StyleBypassSetter_##PropertyName(value);\
-					}\
 				}\
 				else if (!areEqual)\
 				{\
+					if (heading != &m_##PropertyName)\
+						GetApplication()->TerminateAnimation(this, #PropertyName);\
 					__StyleBypassSetter_##PropertyName(value);\
 				}\
 			}\

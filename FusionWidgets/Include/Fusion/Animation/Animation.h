@@ -32,6 +32,8 @@ namespace Fusion
 
         f32 GetDelay() const { return m_Delay; }
 
+        EAnimationLoopMode GetLoopMode() const { return m_LoopMode; }
+
         void SetDelay(f32 value) { m_Delay = value; }
 
         void SetDuration(f32 value) { m_Duration = value; }

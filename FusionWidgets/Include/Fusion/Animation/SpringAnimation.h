@@ -30,6 +30,8 @@ namespace Fusion
 
         void SetTarget(T newTarget) { target = MoveTemp(newTarget); }
 
+        const T& GetTarget() const { return target; }
+
         void Tick(f32 dt) override
         {
             using A = FAnimatable<T>;
@@ -85,6 +87,14 @@ namespace Fusion
         {
             if (auto* s = dynamic_cast<FSpringState<T>*>(springState.Get()))
                 s->SetTarget(MoveTemp(newTarget));
+        }
+
+        //! @brief Returns null if this doesn't animate a T.
+        template<typename T>
+        const T* GetTarget() const
+        {
+            auto* state = dynamic_cast<const FSpringState<T>*>(springState.Get());
+            return state ? &state->GetTarget() : nullptr;
         }
 
         void Tick(f32 dt) override;

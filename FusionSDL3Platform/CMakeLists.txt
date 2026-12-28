@@ -26,4 +26,6 @@ if(FUSION_PLATFORM_MAC)
         PROPERTIES SKIP_PRECOMPILE_HEADERS ON
     )
 endif()
-
+if(FUSION_BUILD_TESTS)
+    add_subdirectory(Tests)
+endif()

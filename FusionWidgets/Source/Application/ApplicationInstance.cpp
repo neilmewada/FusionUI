@@ -141,25 +141,7 @@ namespace Fusion
 
 		// - Animation -
 
-		for (auto& [ownerUuid, animationsBySlot] : m_AnimationSlotsByWidget)
-		{
-			for (auto& [slot, animation] : animationsBySlot)
-			{
-				if (!animation->IsOwnerValid())
-				{
-					m_AnimationsToDestroy.Add({ ownerUuid, slot });
-					continue;
-				}
-
-				animation->Tick(m_DeltaTime);
-
-				if (animation->GetState() == EAnimationState::Completed ||
-					animation->GetState() == EAnimationState::Idle)
-				{
-					m_AnimationsToDestroy.Add({ ownerUuid, slot });
-				}
-			}
-		}
+		TickAnimations();
 
 		// - Timers -
 
@@ -300,6 +282,50 @@ namespace Fusion
 		m_PreviousTime = MoveTemp(curTime);
 	}
 
+	void FApplicationInstance::TickAnimations()
+	{
+		// Copied first, because a callback may start or replace animations.
+		for (auto& [ownerUuid, animationsBySlot] : m_AnimationSlotsByWidget)
+		{
+			for (auto& [slot, animation] : animationsBySlot)
+				m_AnimationsThisTick.Add({ ownerUuid, slot, animation });
+		}
+
+		for (FAnimationEntry& entry : m_AnimationsThisTick)
+		{
+			if (entry.Animation->IsOwnerValid())
+			{
+				entry.Animation->Tick(m_DeltaTime);
+
+				const EAnimationState state = entry.Animation->GetState();
+				if (state != EAnimationState::Completed && state != EAnimationState::Idle)
+					continue;
+			}
+
+			RemoveAnimation(entry);
+		}
+
+		m_AnimationsThisTick.Clear();
+	}
+
+	void FApplicationInstance::RemoveAnimation(const FAnimationEntry& entry)
+	{
+		auto ownerIt = m_AnimationSlotsByWidget.Find(entry.OwnerUuid);
+		if (ownerIt == m_AnimationSlotsByWidget.end())
+			return;
+
+		// A newer animation may be using the slot by now.
+		auto slotIt = ownerIt->second.Find(entry.Slot);
+		if (slotIt == ownerIt->second.end() || slotIt->second != entry.Animation)
+			return;
+
+		ownerIt->second.Remove(entry.Slot);
+		if (ownerIt->second.IsEmpty())
+			m_AnimationSlotsByWidget.Remove(entry.OwnerUuid);
+
+		entry.Animation->BeginDestroy();
+	}
+
 	Ref<FNativeSurface> FApplicationInstance::OpenWindow(const FString& title, FVec2i size, Ref<FWidget> content, const FPlatformWindowInfo& info)
 	{
 		Ref<FNativeSurface> nativeSurface = NewObject<FNativeSurface>(this, title, size, info);
@@ -390,6 +416,19 @@ namespace Fusion
 		m_AnimationSlotsByWidget[ownerUuid][slot] = animation;
 	}
 
+	Ref<FAnimation> FApplicationInstance::FindAnimation(Ref<FObject> owner, FName slot)
+	{
+		if (!owner.IsValid())
+			return nullptr;
+
+		auto ownerIt = m_AnimationSlotsByWidget.Find(owner->GetUuid());
+		if (ownerIt == m_AnimationSlotsByWidget.end())
+			return nullptr;
+
+		auto slotIt = ownerIt->second.Find(slot);
+		return slotIt != ownerIt->second.end() ? slotIt->second : nullptr;
+	}
+
 	void FApplicationInstance::TerminateAnimation(Ref<FObject> owner, FName slot, bool complete)
 	{
 		if (!owner.IsValid())
@@ -410,8 +449,7 @@ namespace Fusion
 		if (complete)
 			animation->Apply(1.0f);
 
-		animation->Stop();
-		m_AnimationsToDestroy.Add({ ownerUuid, slot });
+		animation->Stop(); // The next tick removes it
 	}
 
 	void FApplicationInstance::TerminateAllAnimations(Ref<FObject> owner, bool complete)
@@ -430,8 +468,7 @@ namespace Fusion
 			if (complete)
 				animation->Apply(1.0f);
 
-			animation->Stop();
-			m_AnimationsToDestroy.Add({ ownerUuid, slot });
+			animation->Stop(); // The next tick removes it
 		}
 	}
 

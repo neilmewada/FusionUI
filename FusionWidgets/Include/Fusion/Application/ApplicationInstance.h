@@ -116,6 +116,9 @@ namespace Fusion
 
 		void PlayAnimation(Ref<FAnimation> animation, Ref<FObject> owner, FName slot);
 
+		//! @brief Null if there is none. Finished and terminated animations are removed on the next tick at the latest.
+		Ref<FAnimation> FindAnimation(Ref<FObject> owner, FName slot);
+
 		void TerminateAnimation(Ref<FObject> owner, FName slot, bool complete = false);
 
 		void TerminateAllAnimations(Ref<FObject> owner, bool complete = false);
@@ -182,8 +185,18 @@ namespace Fusion
 
 		THashMap<FUuid, THashMap<FName, Ref<FAnimation>>> m_AnimationSlotsByWidget;
 
-		// Flat list of (ownerUuid, slot) pairs queued for removal this tick
-		TArray<TPair<FUuid, FName>> m_AnimationsToDestroy;
+		struct FAnimationEntry
+		{
+			FUuid OwnerUuid;
+			FName Slot;
+			Ref<FAnimation> Animation;
+		};
+
+		void TickAnimations();
+		void RemoveAnimation(const FAnimationEntry& entry);
+
+		// Only filled during TickAnimations(). Kept to reuse its memory.
+		TArray<FAnimationEntry> m_AnimationsThisTick;
 
 		// - Atlases
 
