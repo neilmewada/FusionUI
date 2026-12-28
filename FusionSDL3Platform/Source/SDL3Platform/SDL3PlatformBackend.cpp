@@ -146,7 +146,8 @@ namespace Fusion
 		SDL_GetGlobalMouseState(&m_GlobalMousePosition.x, &m_GlobalMousePosition.y);
 
 		m_InputState.windowHandle = m_InputWindowHandle;
-		m_InputState.stateChangesThisTick = m_StateChangesThisTick;
+		m_InputState.keysDownThisTick     = m_KeysDownThisTick;
+		m_InputState.keysUpThisTick       = m_KeysUpThisTick;
 		m_InputState.keyRepeatThisTick    = m_KeyRepeatThisTick;
 		m_InputState.keyStates = m_KeyStates;
 		m_InputState.modifierStates = m_ModifierStates;
@@ -167,7 +168,8 @@ namespace Fusion
 		m_InputState.textInput = MoveTemp(m_TextInput);
 		m_TextInput = {};
 
-		m_StateChangesThisTick.Clear();
+		m_KeysDownThisTick.Clear();
+		m_KeysUpThisTick.Clear();
 		m_KeyRepeatThisTick.Clear();
 		m_MouseButtonsDownThisTick.Clear();
 		m_MouseButtonsUpThisTick.Clear();
@@ -355,16 +357,12 @@ namespace Fusion
 
 	bool FSDL3PlatformBackend::IsKeyDown(EKeyCode key)
 	{
-		if (!m_InputState.stateChangesThisTick.Contains(key))
-			return false;
-		return m_InputState.stateChangesThisTick[key] == true;
+		return m_InputState.keysDownThisTick.Contains(key);
 	}
 
 	bool FSDL3PlatformBackend::IsKeyUp(EKeyCode key)
 	{
-		if (!m_InputState.stateChangesThisTick.Contains(key))
-			return false;
-		return m_InputState.stateChangesThisTick[key] == false;
+		return m_InputState.keysUpThisTick.Contains(key);
 	}
 
 	bool FSDL3PlatformBackend::IsKeyHeld(EKeyCode key)
@@ -669,12 +667,7 @@ namespace Fusion
 
 	TArray<EKeyCode> FSDL3PlatformBackend::GetKeysDownThisTick()
 	{
-		TArray<EKeyCode> result;
-		for (const auto& [key, isDown] : m_InputState.stateChangesThisTick)
-		{
-			if (isDown)
-				result.Add(key);
-		}
+		TArray<EKeyCode> result = m_InputState.keysDownThisTick;
 		for (EKeyCode key : m_InputState.keyRepeatThisTick)
 		{
 			result.Add(key);
@@ -684,13 +677,7 @@ namespace Fusion
 
 	TArray<EKeyCode> FSDL3PlatformBackend::GetKeysUpThisTick()
 	{
-		TArray<EKeyCode> result;
-		for (const auto& [key, isDown] : m_InputState.stateChangesThisTick)
-		{
-			if (!isDown)
-				result.Add(key);
-		}
-		return result;
+		return m_InputState.keysUpThisTick;
 	}
 
 	FString FSDL3PlatformBackend::GetTextInputThisTick()
@@ -911,7 +898,7 @@ namespace Fusion
 			}
 			else
 			{
-				m_StateChangesThisTick[(EKeyCode)event.key.key] = true;
+				m_KeysDownThisTick.Add((EKeyCode)event.key.key);
 			}
 			m_KeyStates[(EKeyCode)event.key.key] = true;
 			m_ModifierStates = (EKeyModifier)event.key.mod;
@@ -920,7 +907,7 @@ namespace Fusion
 			m_InputWindowHandle = event.key.windowID;
 			if (m_KeyStates[(EKeyCode)event.key.key])
 			{
-				m_StateChangesThisTick[(EKeyCode)event.key.key] = false;
+				m_KeysUpThisTick.Add((EKeyCode)event.key.key);
 			}
 			m_KeyStates[(EKeyCode)event.key.key] = false;
 			//keyStatesDelayed[(FKeyCode)event.key.key] = { .state = false, .lastEnabledTime = 0 };

@@ -27,9 +27,10 @@ namespace Fusion
         THashMap<EMouseButton, int> mouseButtonStates{};
 
         // Per-Tick changes
-        THashMap<EKeyCode, bool> stateChangesThisTick{};
+        // Down and up are separate, because a fast press goes down and up in the same tick.
+        TArray<EKeyCode> keysDownThisTick{};
+        TArray<EKeyCode> keysUpThisTick{};
         TArray<EKeyCode> keyRepeatThisTick{};
-        // Separate, because a fast click goes down and up in the same tick.
         THashMap<EMouseButton, int> mouseButtonsDownThisTick{}; // Value is the click count
         THashSet<EMouseButton> mouseButtonsUpThisTick{};
 
@@ -182,7 +183,8 @@ namespace Fusion
         THashMap<EMouseButton, int> m_MouseButtonStates{};
 
         // Per-Tick changes
-        THashMap<EKeyCode, bool> m_StateChangesThisTick{};
+        TArray<EKeyCode> m_KeysDownThisTick{};
+        TArray<EKeyCode> m_KeysUpThisTick{};
         TArray<EKeyCode> m_KeyRepeatThisTick{};
         THashMap<EMouseButton, int> m_MouseButtonsDownThisTick{};
         THashSet<EMouseButton> m_MouseButtonsUpThisTick{};
