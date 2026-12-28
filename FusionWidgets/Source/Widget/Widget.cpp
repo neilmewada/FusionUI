@@ -157,17 +157,6 @@ namespace Fusion
 			m_StyleCached = false;
 
 		    RefreshStyleRecursively();
-
-			for (int i = 0; i < GetChildCount(); i++)
-			{
-				if (Ref<FWidget> child = GetChildAt(i))
-				{
-					if (child->m_SubStyle.IsValid()) // Child's resolved style name is dependent on this widget
-					{
-						child->RefreshStyle();
-					}
-				}
-			}
 		}
 		else if (propertyName == opacityProperty)
 		{
