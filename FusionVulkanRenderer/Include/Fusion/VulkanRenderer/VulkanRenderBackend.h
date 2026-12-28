@@ -12,6 +12,10 @@ namespace Fusion::Vulkan
 
     struct FUSIONVULKANRENDERER_API FDescriptorPool
     {
+        static constexpr u32 kMaxSetsPerPool = 128;
+        // The most descriptors of one type in any set layout. Raise it if a layout needs more.
+        static constexpr u32 kMaxDescriptorsPerSet = 3;
+
         FDescriptorPool(FVulkanRenderBackend* renderBackend, VkDevice device) 
     		: m_RenderBackend(renderBackend), m_Device(device)
         {
@@ -30,6 +34,7 @@ namespace Fusion::Vulkan
         VkDevice m_Device = VK_NULL_HANDLE;
         
         int m_CurPoolIndex = 0;
+        u32 m_SetsInCurPool = 0;
         TArray<VkDescriptorPool> m_Pools{};
     };
 

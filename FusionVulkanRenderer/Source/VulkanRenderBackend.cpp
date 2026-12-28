@@ -129,20 +129,19 @@ namespace Fusion::Vulkan
 
 	void FDescriptorPool::Grow()
 	{
-		TArray<VkDescriptorPoolSize, 10> poolSizes = {
-			{.type = VK_DESCRIPTOR_TYPE_SAMPLER, .descriptorCount = 32 },
-			{.type = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, .descriptorCount = 32 },
-			{.type = VK_DESCRIPTOR_TYPE_INPUT_ATTACHMENT, .descriptorCount = 4 },
-			{.type = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, .descriptorCount = 32 },
-			{.type = VK_DESCRIPTOR_TYPE_UNIFORM_TEXEL_BUFFER, .descriptorCount = 2 },
-			{.type = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, .descriptorCount = 2 },
-			{.type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .descriptorCount = 32 },
-			{.type = VK_DESCRIPTOR_TYPE_STORAGE_TEXEL_BUFFER, .descriptorCount = 2 },
+		// Room for every type in every set, so a pool can only run out of sets.
+		constexpr u32 kDescriptorCount = kMaxSetsPerPool * kMaxDescriptorsPerSet;
+
+		TArray<VkDescriptorPoolSize, 4> poolSizes = {
+			{.type = VK_DESCRIPTOR_TYPE_SAMPLER, .descriptorCount = kDescriptorCount },
+			{.type = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, .descriptorCount = kDescriptorCount },
+			{.type = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, .descriptorCount = kDescriptorCount },
+			{.type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .descriptorCount = kDescriptorCount },
 		};
 
 		VkDescriptorPoolCreateInfo poolCI{};
 		poolCI.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
-		poolCI.maxSets = 128;
+		poolCI.maxSets = kMaxSetsPerPool;
 		poolCI.poolSizeCount = (uint32_t)poolSizes.Size();
 		poolCI.pPoolSizes = poolSizes.Data();
 		poolCI.flags = 0;
@@ -163,10 +162,21 @@ namespace Fusion::Vulkan
 		}
 
 		m_CurPoolIndex = 0;
+		m_SetsInCurPool = 0;
 	}
 
 	VkDescriptorSet FDescriptorPool::Allocate(VkDescriptorSetLayout setLayout)
 	{
+		// Vulkan 1.0 does not allow allocating from a full pool, so there is no error to wait for.
+		if (m_SetsInCurPool == kMaxSetsPerPool)
+		{
+			m_CurPoolIndex++;
+			m_SetsInCurPool = 0;
+
+			if (m_CurPoolIndex == (int)m_Pools.Size())
+				Grow();
+		}
+
 		VkDescriptorSetAllocateInfo allocateInfo{};
 		allocateInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
 		allocateInfo.descriptorPool = m_Pools[m_CurPoolIndex];
@@ -177,28 +187,9 @@ namespace Fusion::Vulkan
 
 		auto result = vkAllocateDescriptorSets(m_Device, &allocateInfo, &set);
 
-		while (result == VK_ERROR_OUT_OF_POOL_MEMORY)
-		{
-			bool wasIncremented = false;
-
-			if (m_CurPoolIndex < (int)m_Pools.Size() - 1)
-			{
-				m_CurPoolIndex++;
-			}
-			else
-			{
-				Grow();
-				m_CurPoolIndex++;
-				wasIncremented = true;
-			}
-
-			allocateInfo.descriptorPool = m_Pools[m_CurPoolIndex];
-			result = vkAllocateDescriptorSets(m_Device, &allocateInfo, &set);
-
-			FUSION_ASSERT(!wasIncremented || result == VK_SUCCESS, "Failed to allocate VkDescriptorSet");
-		}
-
 		VULKAN_CHECK(result, "Failed to allocate VkDescriptorSet");
+
+		m_SetsInCurPool++;
 
 		return set;
 	}
