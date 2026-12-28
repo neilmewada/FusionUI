@@ -156,7 +156,7 @@ namespace Fusion
 			m_CachedStyle = nullptr;
 			m_StyleCached = false;
 
-		    RefreshStyle();
+		    RefreshStyleRecursively();
 
 			for (int i = 0; i < GetChildCount(); i++)
 			{
@@ -477,6 +477,9 @@ namespace Fusion
 
 	void FWidget::LinkChild(Ref<FWidget> child)
 	{
+		if (!child)
+			return;
+
 		child->DetachFromParent();
 
 		// FNew makes the creating object the owner. Move ownership to the parent widget,
@@ -489,7 +492,12 @@ namespace Fusion
 		child->OnAttachedToParent(this);
 
 		if (Ref<FSurface> surface = GetParentSurface())
+		{
 			surface->MarkLayerTreeDirty();
+
+			// Descendants were linked before there was a theme to resolve against.
+			child->RefreshStyleRecursively();
+		}
 
 		MarkLayoutDirty();
 		MarkPaintDirty();
@@ -497,6 +505,9 @@ namespace Fusion
 
 	void FWidget::UnlinkChild(Ref<FWidget> child)
 	{
+		if (!child)
+			return;
+
 		child->OnDetachedFromParent(this);
 		child->SetParentSurfaceRecursive(nullptr);
 		child->SetParentWidget(nullptr);
