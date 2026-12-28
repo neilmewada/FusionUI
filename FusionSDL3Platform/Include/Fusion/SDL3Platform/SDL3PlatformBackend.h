@@ -116,6 +116,10 @@ namespace Fusion
 
         void SetWindowPosition(FWindowHandle window, FVec2i position) override;
 
+        void SetWindowSize(FWindowHandle window, FVec2i size) override;
+
+        void ShowWindow(FWindowHandle window) override;
+
 		f32 GetDpiScaleForWindow(FWindowHandle window) override;
 
         void SetSystemCursor(ESystemCursor cursor) override;

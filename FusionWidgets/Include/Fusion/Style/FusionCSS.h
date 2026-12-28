@@ -81,6 +81,8 @@ namespace Fusion::CSS
 	if ([[maybe_unused]] auto Extends = [&](const FName& baseStyleName) -> void {      \
 			if (Ref<FStyle> parent = theme->FindStyle(baseStyleName))                       \
 				_fusion_css_ctx.Style.CopyFrom(*parent);                                \
+			else                                                                       \
+				FUSION_LOG_WARNING("Style", "Style '{}' extends '{}', which was not found. Define it first.", StyleName, baseStyleName);\
 		}; true)                                                                        \
     if ([[maybe_unused]] auto Transition = [&]<class T>(const Fusion::CSS::FStyleProp<T>& property, const ::Fusion::FTransition& transition)\
     {\

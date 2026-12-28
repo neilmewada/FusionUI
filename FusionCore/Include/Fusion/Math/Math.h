@@ -147,6 +147,16 @@ namespace Fusion
             return std::llround(value);
         }
 
+        inline static int CeilToInt(f32 value)
+        {
+            return (int)std::ceil(value);
+        }
+
+        inline static int FloorToInt(f32 value)
+        {
+            return (int)std::floor(value);
+        }
+
         template<typename T>
         inline static T Min(T a, T b)
         {

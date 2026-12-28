@@ -21,6 +21,9 @@ namespace Fusion
 
         Ref<FStyle> FindStyle(const FName& name) const;
 
+        //! @brief Logs a warning, but only once per name, because many widgets can share a style.
+        void WarnMissingStyle(const FName& name);
+
         void ClearAll();
 
         // - Builder API -
@@ -37,6 +40,8 @@ namespace Fusion
         WeakRef<FTheme> m_Parent;
 
         THashMap<FName, Ref<FStyle>> m_Styles;
+
+        THashSet<FName> m_WarnedStyles;
     };
 
 } // namespace Fusion

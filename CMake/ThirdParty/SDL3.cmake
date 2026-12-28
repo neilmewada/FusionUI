@@ -14,8 +14,9 @@ message(STATUS "[Fusion] SDL3 not found, fetching via FetchContent...")
 FetchContent_Declare(
     SDL3
     GIT_REPOSITORY https://github.com/libsdl-org/SDL.git
-    GIT_TAG        release-3.4.22
-    GIT_SHALLOW    TRUE
+    # 3.4 branch with the popup keyboard fix. Go back to a release tag at 3.4.24.
+    GIT_TAG        b26247a096782728c4f7dca6e45ed100a51144a1
+    GIT_SHALLOW    FALSE
 )
 
 set(SDL_SHARED  OFF CACHE BOOL "" FORCE)

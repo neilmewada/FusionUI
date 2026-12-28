@@ -365,7 +365,13 @@ namespace Fusion
 		{
 			if (Ref<FTheme> theme = surface->GetTheme())
 			{
-				return theme->FindStyle(styleName);
+				Ref<FStyle> style = theme->FindStyle(styleName);
+
+				// Only for names set by the user. Class names and sub-styles are optional.
+				if (!style && m_Style.IsValid())
+					theme->WarnMissingStyle(styleName);
+
+				return style;
 			}
 		}
 

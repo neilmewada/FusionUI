@@ -108,7 +108,7 @@ namespace Fusion
 
 		Ref<FTheme> GetTheme() const { return m_RootTheme; }
 
-		void SetRootTheme(Ref<FTheme> styleSheet);
+		void SetRootTheme(Ref<FTheme> theme);
 
 		void RefreshStyleRecursively();
 

@@ -62,6 +62,9 @@ namespace Fusion
 
         virtual bool SelfHitTest(FVec2 mousePositionInWindow);
 
+        virtual void SetPositionInParent([[maybe_unused]] FVec2 position) {}
+        virtual void SetSize([[maybe_unused]] FVec2 size) {}
+
         // - Input Settings -
 
         //! @brief If false, the mouse goes to whatever is behind this surface. Child surfaces are not affected.

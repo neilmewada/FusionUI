@@ -588,6 +588,38 @@ namespace Fusion
 		sdlWindow->SetPosition(position - parentPosition);
 	}
 
+	void FSDL3PlatformBackend::SetWindowSize(FWindowHandle window, FVec2i size)
+	{
+		if (!m_WindowsByHandle.Contains(window))
+		{
+			return;
+		}
+
+		FSDL3PlatformWindow* sdlWindow = m_WindowsByHandle[window];
+		if (!sdlWindow)
+		{
+			return;
+		}
+
+		sdlWindow->SetSize(size);
+	}
+
+	void FSDL3PlatformBackend::ShowWindow(FWindowHandle window)
+	{
+		if (!m_WindowsByHandle.Contains(window))
+		{
+			return;
+		}
+
+		FSDL3PlatformWindow* sdlWindow = m_WindowsByHandle[window];
+		if (!sdlWindow)
+		{
+			return;
+		}
+
+		sdlWindow->Show();
+	}
+
 	f32 FSDL3PlatformBackend::GetDpiScaleForWindow(FWindowHandle window)
 	{
 		if (!m_WindowsByHandle.Contains(window))

@@ -29,9 +29,19 @@ namespace Fusion
 		return nullptr;
 	}
 
+	void FTheme::WarnMissingStyle(const FName& name)
+	{
+		if (m_WarnedStyles.Contains(name))
+			return;
+
+		m_WarnedStyles.Add(name);
+		FUSION_LOG_WARNING("Style", "Style '{}' was not found in the theme.", name);
+	}
+
 	void FTheme::ClearAll()
 	{
 		m_Styles.Clear();
+		m_WarnedStyles.Clear();
 	}
 
 	FStyle& FTheme::Style(const FName& name)

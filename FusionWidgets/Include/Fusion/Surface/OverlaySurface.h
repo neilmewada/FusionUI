@@ -23,9 +23,9 @@ namespace Fusion
 
 		FVec2 GetPositionInParent() override;
 
-		void SetPositionInParent(FVec2 position) { m_PositionInParent = position; }
+		void SetPositionInParent(FVec2 position) override { m_PositionInParent = position; }
 
-		void SetSize(FVec2 size);
+		void SetSize(FVec2 size) override;
 
 		FWindowHandle GetWindowHandle() const override;
 

@@ -32,7 +32,11 @@ namespace Fusion
 
         //! @brief Moves the window, in UI units relative to the parent surface. Call after AddChildSurface().
         //! The OS may place it elsewhere, for example to keep a popup on screen.
-        void SetPositionInParent(FVec2 position);
+        void SetPositionInParent(FVec2 position) override;
+
+        void SetSize(FVec2 size) override;
+
+        void Show();
 
         //! @brief OS window units per UI unit. Positions and sizes given to the OS need this, and it is not
         //! always the DPI scale: macOS uses points.

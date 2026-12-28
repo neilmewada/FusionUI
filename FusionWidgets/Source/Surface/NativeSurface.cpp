@@ -98,6 +98,27 @@ namespace Fusion
 		platform->SetWindowPosition(m_WindowHandle, platform->GetWindowPosition(parentWindow) + offset);
 	}
 
+	void FNativeSurface::SetSize(FVec2 size)
+	{
+		Ref<FApplicationInstance> application = GetApplication();
+		if (!application || m_WindowHandle.IsNull())
+			return;
+
+		auto platform = application->GetPlatformBackend();
+		FVec2 windowSize = GetWindowUnitScale() * size;
+
+		platform->SetWindowSize(m_WindowHandle, FVec2i(FMath::CeilToInt(windowSize.x), FMath::CeilToInt(windowSize.y)));
+	}
+
+	void FNativeSurface::Show()
+	{
+		Ref<FApplicationInstance> application = GetApplication();
+		if (!application || m_WindowHandle.IsNull())
+			return;
+
+		application->GetPlatformBackend()->ShowWindow(m_WindowHandle);
+	}
+
 	f32 FNativeSurface::GetWindowUnitScale() const
 	{
 		Ref<FApplicationInstance> application = GetApplication();
