@@ -28,13 +28,6 @@ namespace Fusion
 
         const bool isNative = ShouldOpenNative(parentNativeSurface, isNested, options.Policy);
 
-        // TODO: Measure native popups too, once the platform backend can resize and show a window.
-        if (isNative && (options.Size.x <= 0 || options.Size.y <= 0))
-        {
-            FUSION_LOG_ERROR("Popup", "OpenPopup() needs a size for native popups, because they cannot fit their content yet.");
-            return nullptr;
-        }
-
         // Placement works in UI units, relative to the parent's window.
         const FVec2 parentOrigin = -parent->WindowToSurfacePoint(FVec2());
         const FRect anchor = options.Anchor.Translate(parentOrigin);
@@ -46,28 +39,24 @@ namespace Fusion
         {
             const f32 scale = parentNativeSurface->GetWindowUnitScale();
             const bool autoSize = options.Size.x <= 0 || options.Size.y <= 0;
+            FVec2 osSize = options.Size * scale;
+            if (osSize.x <= 0)
+                osSize.x = 32;
+            if (osSize.y <= 0)
+                osSize.y = 32;
 
-            /*FPlatformWindowInfo info;
+            FPlatformWindowInfo info;
             info.Resizable = false;
             info.WindowFlags = EPlatformWindowFlags::PopupMenu;
             info.Hidden = autoSize;
+            if (!options.AcceptsKeyboard)
+                info.WindowFlags |= EPlatformWindowFlags::NotFocusable;
 
             if (!autoSize)
             {
                 const FVec2 osPosition = PlacePopup(anchor, options.Size, bounds) * scale;
 	            info.OpenPos = FVec2i(FMath::RoundToInt(osPosition.x), FMath::RoundToInt(osPosition.y));
-            }*/
-
-            const FVec2 osPosition = PlacePopup(anchor, options.Size, bounds) * scale;
-            const FVec2 osSize = options.Size * scale;
-
-            FPlatformWindowInfo info;
-            info.Resizable = false;
-            info.OpenPos = FVec2i(FMath::RoundToInt(osPosition.x), FMath::RoundToInt(osPosition.y));
-            info.WindowFlags = EPlatformWindowFlags::PopupMenu;
-            //info.Hidden = autoSize;
-            if (!options.AcceptsKeyboard)
-                info.WindowFlags |= EPlatformWindowFlags::NotFocusable;
+            }
 
             popupSurface = NewObject<FNativeSurface>(parent.Get(), "Popup", FVec2i(FMath::RoundToInt(osSize.x), FMath::RoundToInt(osSize.y)), info);
 
@@ -75,6 +64,23 @@ namespace Fusion
                 return nullptr;
 
             popupSurface->SetOwningWidget(content);
+
+            if (autoSize)
+            {
+                FVec2 contentSize = MeasurePopup(popupSurface, options.Size, bounds.GetSize());
+                if (contentSize.x <= 0 || contentSize.y <= 0)
+                {
+                    popupSurface->Close();
+                    return nullptr;
+                }
+
+                popupSurface->SetSize(contentSize);
+
+                const FVec2 position = PlacePopup(anchor, contentSize, bounds);
+                popupSurface->SetPositionInParent(position - parentOrigin);
+
+                popupSurface->Show();
+            }
         }
         else
         {

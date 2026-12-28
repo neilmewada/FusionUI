@@ -36,7 +36,7 @@ namespace Fusion
 
         void SetSize(FVec2 size) override;
 
-        void Show();
+        void Show() override;
 
         //! @brief OS window units per UI unit. Positions and sizes given to the OS need this, and it is not
         //! always the DPI scale: macOS uses points.

@@ -65,6 +65,8 @@ namespace Fusion
         virtual void SetPositionInParent([[maybe_unused]] FVec2 position) {}
         virtual void SetSize([[maybe_unused]] FVec2 size) {}
 
+        virtual void Show() {}
+
         // - Input Settings -
 
         //! @brief If false, the mouse goes to whatever is behind this surface. Child surfaces are not affected.
@@ -83,7 +85,7 @@ namespace Fusion
 
         // - Coordinate Transforms -
 
-        //! @brief Converts a window-relative point in logical window pixels to
+        //! @brief Converts a window-relative point in logical window units to
         //! surface space. Native surfaces cover their whole window, so they return
         //! it unchanged; nested surfaces offset by their own origin.
         virtual FVec2 WindowToSurfacePoint(FVec2 position) = 0;
