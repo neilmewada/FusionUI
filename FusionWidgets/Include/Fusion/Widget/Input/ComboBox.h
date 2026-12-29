@@ -5,7 +5,8 @@
 
 namespace Fusion
 {
-    
+    FUSION_SIGNAL_TYPE(FComboBoxSignal, int index);
+
     class FUSIONWIDGETS_API FComboBox : public FDecoratedWidget
     {
         FUSION_WIDGET(FComboBox, FDecoratedWidget)
@@ -28,6 +29,10 @@ namespace Fusion
 
         void OnFocusChanged(FFocusEvent& event) override;
 
+        void OnDisabled() override;
+
+        void SetParentSurfaceRecursive(Ref<FSurface> surface) override;
+
     public: // - Public API -
 
 
@@ -45,7 +50,11 @@ namespace Fusion
 
         FUSION_PROPERTY(TArray<FString>, Options);
 
+        //! @brief -1 if nothing is selected. Setting it from code does not send OnSelectionChanged.
         FUSION_PROPERTY(int, SelectedItemIndex);
+
+        //! @brief The user picked a different option.
+        FUSION_SIGNAL(FComboBoxSignal, OnSelectionChanged);
 
         FUSION_STYLE_PROPERTIES(
 			(FColor,  TextColor,  Paint),

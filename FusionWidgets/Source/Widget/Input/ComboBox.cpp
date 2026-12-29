@@ -7,15 +7,11 @@ namespace Fusion
 	{
 		SetWidgetFlag(EWidgetFlags::Focusable, true);
 
-		m_TextHAlign = EHAlign::Center;
-
 		m_SelectedItemIndex = -1;
+
 		m_TextColor = FColors::DarkGray;
-		m_Options = {
-			"Item 0",
-			"Item 1",
-			"Item 2"
-		};
+		m_Font = FFont::Regular(FFont::kDefaultFamilyName, FFont::kDefaultPointSize);
+		m_TextHAlign = EHAlign::Left;
 	}
 
 	void FComboBox::Paint(FPainter& painter)
@@ -115,6 +111,8 @@ namespace Fusion
 		if (event.Key == EKeyCode::Space || event.Key == EKeyCode::Return || event.Key == EKeyCode::KeypadEnter)
 		{
 			SetStyleStateFlag(EStyleState::Pressed | EStyleState::Hovered, false);
+			// Not in OnKeyDown, which repeats while the key is held.
+			OpenPopup();
 			return FEventReply::Handled();
 		}
 
@@ -127,6 +125,22 @@ namespace Fusion
 		SetStyleStateFlag(EStyleState::FocusVisible, event.GotFocus() && event.bFromKeyboard);
 	}
 
+	void FComboBox::OnDisabled()
+	{
+		Super::OnDisabled();
+
+		ClosePopup();
+	}
+
+	void FComboBox::SetParentSurfaceRecursive(Ref<FSurface> surface)
+	{
+		// Also runs when a parent of this widget is removed, unlike OnDetachedFromParent().
+		if (surface != GetParentSurface())
+			ClosePopup();
+
+		Super::SetParentSurfaceRecursive(surface);
+	}
+
 	void FComboBox::OpenPopup()
 	{
 		auto app = GetApplication();
@@ -135,6 +149,12 @@ namespace Fusion
 
 		ClosePopup();
 
+		if (m_Options.IsEmpty())
+			return;
+
+		// Longer lists scroll, instead of covering the whole window or screen.
+		constexpr f32 kMaxListHeight = 300.0f;
+
 		Ref<FPopup> popup;
 
 		FAssignNew(FPopup, popup)
@@ -142,6 +162,7 @@ namespace Fusion
 			FNew(FListBox)
 			.Options(Options())
 			.SelectedIndex(SelectedItemIndex())
+			.MaxHeight(kMaxListHeight)
 			.OnItemClicked(FUSION_HANDLER(this, ClosePopup))
 			.OnSelectionChanged(FUSION_HANDLER(this, OnListBoxSelectionChanged))
 		);
@@ -166,5 +187,6 @@ namespace Fusion
 	void FComboBox::OnListBoxSelectionChanged(int index)
 	{
 		SelectedItemIndex(index);
+		m_OnSelectionChanged.Broadcast(index);
 	}
 } // namespace Fusion
