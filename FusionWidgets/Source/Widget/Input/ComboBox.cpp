@@ -18,17 +18,32 @@ namespace Fusion
 	{
 		Super::Paint(painter);
 
+		constexpr f32 kArrowSize = 12.0f;
+		constexpr f32 kArrowGap = 4.0f;
+
+		const FVec2 layoutSize = GetLayoutSize();
+		const FMargin padding = Padding();
+
+		const FRect arrowRect = FRect::FromSize(
+			FVec2(layoutSize.width - padding.right - kArrowSize, (layoutSize.height - kArrowSize) * 0.5f),
+			FVec2(kArrowSize, kArrowSize));
+
+		thread_local const FName caretDown = "embed:/Icons/CaretDown.png";
+
+		painter.SetBrush(FBrush::Image(caretDown, TextColor()).BrushSize(arrowRect.GetSize()));
+		painter.FillRect(arrowRect);
+
 		if (m_SelectedItemIndex >= 0 && m_SelectedItemIndex < (int)m_Options.Size())
 		{
-			FVec2 layoutSize = GetLayoutSize();
-			FMargin padding = Padding();
-			FRect textRect = FRect(padding.left, padding.top, layoutSize.width - padding.right, layoutSize.height - padding.bottom);
-			textRect.right -= 5.0f;
+			const FRect textRect = FRect(padding.left, padding.top, arrowRect.left - kArrowGap, layoutSize.height - padding.bottom);
 
 			painter.SetFont(Font());
 			painter.SetPen(FPen(TextColor()));
 
+			// Full height, so that only text too long for the box is cut off.
+			painter.PushClip(FRect(textRect.left, 0, textRect.right, layoutSize.height), FRectangle());
 			painter.DrawText(textRect, m_Options[m_SelectedItemIndex], ETextWrap::None, TextHAlign(), EVAlign::Center);
+			painter.PopClip();
 		}
 	}
 

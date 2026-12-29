@@ -279,7 +279,7 @@ public:
 					.Options({ "Small", "Medium", "Large" })
 					.SelectedItemIndex(1)
 					.Width(140)
-					.Height(22)
+					.Height(20)
 				),
 
 				FNew(FWidget)
