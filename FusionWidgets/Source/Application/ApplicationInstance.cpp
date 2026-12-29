@@ -376,6 +376,11 @@ namespace Fusion
 		m_RenderBackend->SubmitSnapshot(renderTarget, snapshot);
 	}
 
+	Ref<FSurface> FApplicationInstance::OpenPopup(Ref<FSurface> parent, Ref<FWidget> content, const FPopupOptions& options)
+	{
+		return m_PopupManager->OpenPopup(parent, content, options);
+	}
+
 	void FApplicationInstance::SetRootTheme(Ref<FTheme> theme)
 	{
 		if (m_RootTheme == theme)

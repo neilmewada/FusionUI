@@ -5,6 +5,8 @@ namespace Fusion
 
 	FComboBox::FComboBox()
 	{
+		SetWidgetFlag(EWidgetFlags::Focusable, true);
+
 		m_SelectedItemIndex = -1;
 		m_TextColor = FColors::DarkGray;
 		m_Options = {
@@ -124,12 +126,42 @@ namespace Fusion
 
 	void FComboBox::OpenPopup()
 	{
-		
+		auto app = GetApplication();
+		if (!app)
+			return;
+
+		ClosePopup();
+
+		Ref<FPopup> popup;
+
+		FAssignNew(FPopup, popup)
+		.Child(
+			FNew(FListBox)
+			.Options(Options())
+			.SelectedIndex(SelectedItemIndex())
+			.OnItemClicked(FUSION_HANDLER(this, ClosePopup))
+			.OnSelectionChanged(FUSION_HANDLER(this, OnListBoxSelectionChanged))
+		);
+
+		m_Popup = popup;
+
+		app->OpenPopup(GetParentSurface(), popup, FPopupOptions{
+			.Anchor = GetGlobalTransform().TransformAABB(FRect(FVec2(), GetLayoutSize())),
+			.Size = FVec2(GetLayoutSize().width, 0),
+		});
 	}
 
 	void FComboBox::ClosePopup()
 	{
-		
+		if (Ref<FPopup> curPopup = m_Popup.Lock())
+		{
+			curPopup->Close();
+		}
+		m_Popup = nullptr;
 	}
 
+	void FComboBox::OnListBoxSelectionChanged(int index)
+	{
+		SelectedItemIndex(index);
+	}
 } // namespace Fusion

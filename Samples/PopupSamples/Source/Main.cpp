@@ -265,11 +265,21 @@ public:
 				.Text("At a point: right-click the empty area below")
 				.Style("Label/Text"),
 
-				FNew(FListBox)
-				.Options({ "Small", "Medium", "Large" })
-				.SelectedIndex(1)
-				.MaxHeight(200)
-				.HAlign(EHAlign::Left),
+				FNew(FHorizontalStack)
+				.HAlign(EHAlign::Left)
+				(
+					FNew(FListBox)
+					.Options({ "Small", "Medium", "Large" })
+					.SelectedIndex(1)
+					.MaxHeight(200)
+					.HAlign(EHAlign::Left),
+
+					FNew(FComboBox)
+					.Options({ "Small", "Medium", "Large" })
+					.SelectedItemIndex(1)
+					.Width(160)
+					.Height(32)
+				),
 
 				FNew(FWidget)
 				.FillRatio(1.0f),
@@ -468,6 +478,31 @@ int main(int argc, char* argv[])
 		FUSION_STYLE(FLabel, "FListBox/ScrollBox/Item/Label", Color)
 		{
 			Color = FColors::White;
+		}
+
+		FUSION_STYLE(FComboBox, "FComboBox", Background, Border, Shape, Outline, OutlineOffset, TextColor, Font)
+		{
+			Background = FColor(0.10f, 0.10f, 0.12f);
+			Border = FColor(0.30f, 0.30f, 0.34f);
+			Shape = FRoundedRectangle(5.0f);
+			TextColor = FColors::White;
+			Font = FFont::Regular(FFont::kDefaultFamilyName, 14);
+
+			FUSION_ON(Hovered)
+			{
+				Border = FColor(0.42f, 0.42f, 0.48f);
+			}
+			FUSION_ON(FocusVisible)
+			{
+				Outline = FocusOutline;
+				OutlineOffset = 2.5f;
+			}
+			FUSION_ON(Disabled)
+			{
+				Background = FColor(0.13f, 0.13f, 0.15f);
+				Border = FColor(0.22f, 0.22f, 0.26f);
+				TextColor = FColor(0.45f, 0.45f, 0.50f);
+			}
 		}
 	});
 

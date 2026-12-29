@@ -37,6 +37,10 @@ namespace Fusion
         void OpenPopup();
         void ClosePopup();
 
+        void OnListBoxSelectionChanged(int index);
+
+        WeakRef<FPopup> m_Popup;
+
     public: // - Fusion Properties -
 
         FUSION_PROPERTY(TArray<FString>, Options);
