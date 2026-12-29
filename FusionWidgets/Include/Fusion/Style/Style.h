@@ -89,6 +89,13 @@ namespace Fusion
         FStyle& Font(const FName& propertyName, const FFont& value, EStyleState state = EStyleState::Default);
         FStyle& Transform(const FName& propertyName, const FAffineTransform& value, EStyleState state = EStyleState::Default);
 
+        template<typename T> requires std::is_enum_v<T>
+        FStyle& Enum(const FName& propertyName, T value, EStyleState state = EStyleState::Default)
+        {
+            m_EnumValues[propertyName].Add(static_cast<i64>(value), state);
+            return *this;
+        }
+
         FStyle& Transition(const FName& propertyName, const FTransition& value);
 
         template<typename T>
@@ -103,6 +110,7 @@ namespace Fusion
             else if constexpr (std::is_same_v<T, FVec4>)   return Vec4(propertyName, value, state);
             else if constexpr (std::is_same_v<T, FFont>)   return Font(propertyName, value, state);
             else if constexpr (std::is_same_v<T, FAffineTransform>)   return Transform(propertyName, value, state);
+            else if constexpr (std::is_enum_v<T>)          return Enum(propertyName, value, state);
             else static_assert(sizeof(T) == 0, "FStyle::Set — unsupported property type");
         }
 
@@ -117,6 +125,16 @@ namespace Fusion
         bool TryGet(const FName& propertyName, FVec4& outVec4, EStyleState state);
         bool TryGet(const FName& propertyName, FFont& outFont, EStyleState state);
         bool TryGet(const FName& propertyName, FAffineTransform& outTransform, EStyleState state);
+
+        template<typename T> requires std::is_enum_v<T>
+        bool TryGet(const FName& propertyName, T& outEnum, EStyleState state)
+        {
+            auto it = m_EnumValues.Find(propertyName);
+            if (it == m_EnumValues.End())
+                return false;
+            outEnum = static_cast<T>(it->second.Resolve(state));
+            return true;
+        }
 
         bool TryGetTransition(const FName& propertyName, FTransition& outTransition);
 
@@ -133,6 +151,7 @@ namespace Fusion
         THashMap<FName, FStyleValue<FVec4>>  m_Vec4Values;
         THashMap<FName, FStyleValue<FFont>>  m_FontValues;
         THashMap<FName, FStyleValue<FAffineTransform>>  m_TransformValues;
+        THashMap<FName, FStyleValue<i64>>    m_EnumValues; // One map for every enum type
         THashMap<FName, FTransition>         m_PropertyTransitions;
 
         friend class FTheme;

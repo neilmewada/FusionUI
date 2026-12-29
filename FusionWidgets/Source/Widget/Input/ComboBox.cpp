@@ -7,6 +7,8 @@ namespace Fusion
 	{
 		SetWidgetFlag(EWidgetFlags::Focusable, true);
 
+		m_TextHAlign = EHAlign::Center;
+
 		m_SelectedItemIndex = -1;
 		m_TextColor = FColors::DarkGray;
 		m_Options = {
@@ -23,13 +25,14 @@ namespace Fusion
 		if (m_SelectedItemIndex >= 0 && m_SelectedItemIndex < (int)m_Options.Size())
 		{
 			FVec2 layoutSize = GetLayoutSize();
-			FRect textRect = FRect(0, 0, layoutSize.width, layoutSize.height);
+			FMargin padding = Padding();
+			FRect textRect = FRect(padding.left, padding.top, layoutSize.width - padding.right, layoutSize.height - padding.bottom);
 			textRect.right -= 5.0f;
 
 			painter.SetFont(Font());
 			painter.SetPen(FPen(TextColor()));
 
-			painter.DrawText(textRect, m_Options[m_SelectedItemIndex], ETextWrap::None, EHAlign::Center, EVAlign::Center);
+			painter.DrawText(textRect, m_Options[m_SelectedItemIndex], ETextWrap::None, TextHAlign(), EVAlign::Center);
 		}
 	}
 

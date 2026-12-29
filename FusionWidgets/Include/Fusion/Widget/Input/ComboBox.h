@@ -48,8 +48,9 @@ namespace Fusion
         FUSION_PROPERTY(int, SelectedItemIndex);
 
         FUSION_STYLE_PROPERTIES(
-			(FColor, TextColor, Paint),
-			(FFont,  Font,      Paint)
+			(FColor,  TextColor,  Paint),
+			(FFont,   Font,       Paint),
+            (EHAlign, TextHAlign, Paint)
         );
 
     };

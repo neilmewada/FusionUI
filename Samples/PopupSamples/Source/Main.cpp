@@ -266,6 +266,7 @@ public:
 				.Style("Label/Text"),
 
 				FNew(FHorizontalStack)
+				.Spacing(5)
 				.HAlign(EHAlign::Left)
 				(
 					FNew(FListBox)
@@ -277,8 +278,8 @@ public:
 					FNew(FComboBox)
 					.Options({ "Small", "Medium", "Large" })
 					.SelectedItemIndex(1)
-					.Width(160)
-					.Height(32)
+					.Width(140)
+					.Height(22)
 				),
 
 				FNew(FWidget)
@@ -480,13 +481,17 @@ int main(int argc, char* argv[])
 			Color = FColors::White;
 		}
 
-		FUSION_STYLE(FComboBox, "FComboBox", Background, Border, Shape, Outline, OutlineOffset, TextColor, Font)
+		FUSION_STYLE(FComboBox, "FComboBox", Background, Padding, Border, 
+			Shape, Outline, OutlineOffset, 
+			TextColor, Font, TextHAlign)
 		{
 			Background = FColor(0.10f, 0.10f, 0.12f);
 			Border = FColor(0.30f, 0.30f, 0.34f);
 			Shape = FRoundedRectangle(5.0f);
 			TextColor = FColors::White;
 			Font = FFont::Regular(FFont::kDefaultFamilyName, 14);
+			Padding = FMargin(5);
+			TextHAlign = EHAlign::Left;
 
 			FUSION_ON(Hovered)
 			{

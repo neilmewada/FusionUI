@@ -77,6 +77,7 @@ namespace Fusion
 		for (auto& [name, val] : other.m_Vec4Values)   m_Vec4Values[name]  = val;
 		for (auto& [name, val] : other.m_FontValues)   m_FontValues[name]  = val;
 		for (auto& [name, val] : other.m_TransformValues)   m_TransformValues[name] = val;
+		for (auto& [name, val] : other.m_EnumValues)   m_EnumValues[name]  = val;
 		for (auto& [name, val] : other.m_PropertyTransitions)   m_PropertyTransitions[name]  = val;
 		return *this;
 	}
