@@ -57,8 +57,16 @@ namespace Fusion
             m_ContentSize = FVec2(0, 0);
         }
 
-        // FScrollBox itself fills whatever space it is given.
-        return m_DesiredSize = ApplyLayoutConstraints(availableSize);
+        // Only as large as the content, so that a popup can fit a short list.
+        const FVec2 desiredSize = FVec2(
+            m_ContentSize.x + m_Padding.left + m_Padding.right + m_ContentPadding.left + m_ContentPadding.right + vertStripW,
+            m_ContentSize.y + m_Padding.top + m_Padding.bottom + m_ContentPadding.top + m_ContentPadding.bottom + horzStripH
+        );
+
+        return m_DesiredSize = ApplyLayoutConstraints(FVec2(
+            FMath::Min(desiredSize.x, availableSize.x),
+            FMath::Min(desiredSize.y, availableSize.y)
+        ));
     }
 
     void FScrollBox::ArrangeContent(FVec2 finalSize)
@@ -88,6 +96,9 @@ namespace Fusion
         // Scrollbars are based on the content area size (not affected by ContentPadding).
         FVec2 viewportSize = contentAreaSize;
 
+        // A box sized to its content can come out slightly too small, because of float rounding.
+        constexpr f32 kOverflowTolerance = 0.01f;
+
         // ShouldShow* compares content against the effective viewport (viewport minus ContentPadding).
         // This ensures the scrollbar appears whenever content overflows the padded interior,
         // not just the raw content area. viewportSize is captured by ref so pass-2 re-checks
@@ -98,7 +109,7 @@ namespace Fusion
             if (m_VerticalScrollVisibility == EScrollbarVisibility::AlwaysVisible) return true;
             if (m_VerticalScrollVisibility == EScrollbarVisibility::AlwaysHidden)  return false;
             const f32 effH = FMath::Max(0.0f, viewportSize.y - m_ContentPadding.top - m_ContentPadding.bottom);
-            return m_ContentSize.y > effH;
+            return m_ContentSize.y > effH + kOverflowTolerance;
         };
 
         auto ShouldShowHorz = [&]() -> bool
@@ -107,7 +118,7 @@ namespace Fusion
             if (m_HorizontalScrollVisibility == EScrollbarVisibility::AlwaysVisible) return true;
             if (m_HorizontalScrollVisibility == EScrollbarVisibility::AlwaysHidden)  return false;
             const f32 effW = FMath::Max(0.0f, viewportSize.x - m_ContentPadding.left - m_ContentPadding.right);
-            return m_ContentSize.x > effW;
+            return m_ContentSize.x > effW + kOverflowTolerance;
         };
 
         // Pass 1
