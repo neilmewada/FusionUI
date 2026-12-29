@@ -265,6 +265,12 @@ public:
 				.Text("At a point: right-click the empty area below")
 				.Style("Label/Text"),
 
+				FNew(FListBox)
+				.Options({ "Small", "Medium", "Large" })
+				.SelectedIndex(1)
+				.MaxHeight(200)
+				.HAlign(EHAlign::Left),
+
 				FNew(FWidget)
 				.FillRatio(1.0f),
 
@@ -427,6 +433,41 @@ int main(int argc, char* argv[])
 			ContentPadding = FMargin(1, 1, 1, 1) * 10;
 			ScrollbarThickness = 15.0f;
 			ScrollbarPadding = 3.0f;
+		}
+
+		FUSION_STYLE(FListBox, "FListBox", Background, Border, Shape, Padding)
+		{
+			Background = FColor(0.18f, 0.18f, 0.21f);
+			Border = FColor(0.38f, 0.38f, 0.43f);
+			Shape = FRoundedRectangle(5.0f);
+			Padding = FMargin(4, 4, 4, 4);
+		}
+
+		FUSION_STYLE(FScrollBox, "FListBox/ScrollBox", ThumbBackground, ThumbShape)
+		{
+			ThumbBackground = FColor(0.38f, 0.38f, 0.43f);
+			ThumbShape = FRoundedRectangle(4.0f);
+		}
+
+		FUSION_STYLE(FListBoxItem, "FListBox/ScrollBox/Item", Background, Shape, Padding)
+		{
+			Background = FColor();
+			Shape = FRoundedRectangle(4.0f);
+			Padding = FMargin(8, 5, 8, 5);
+
+			FUSION_ON(Hovered)
+			{
+				Background = FColor(0.28f, 0.28f, 0.33f);
+			}
+			FUSION_ON(Selected)
+			{
+				Background = FColor(0.23f, 0.51f, 0.96f);
+			}
+		}
+
+		FUSION_STYLE(FLabel, "FListBox/ScrollBox/Item/Label", Color)
+		{
+			Color = FColors::White;
 		}
 	});
 

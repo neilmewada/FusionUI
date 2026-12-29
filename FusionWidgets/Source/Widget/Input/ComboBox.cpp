@@ -124,32 +124,12 @@ namespace Fusion
 
 	void FComboBox::OpenPopup()
 	{
-		auto application = GetApplication();
-		FUSION_ASSERT_THROW(application.IsValid(), FException, "Application Instance not found!");
-
-		FPopupOptions options;
-		options.Anchor = GetGlobalTransform().TransformAABB(FRect(FVec2(), GetLayoutSize()));
-		options.Size = FVec2(options.Anchor.GetSize().width, 0);
-		options.AcceptsKeyboard = false;
-
-		Ref<FComboBoxPopup> popupContent;
-
-		FAssignNew(FComboBoxPopup, popupContent)
-		.Owner(this);
-
-		application->GetPopupManager()->OpenPopup(GetParentSurface(), popupContent, options);
 		
-		m_SelectionPopup = popupContent;
 	}
 
 	void FComboBox::ClosePopup()
 	{
-		if (Ref<FComboBoxPopup> popup = m_SelectionPopup.Lock())
-		{
-			popup->Close();
-		}
-
-		m_SelectionPopup = nullptr;
+		
 	}
 
 } // namespace Fusion

@@ -5,7 +5,6 @@
 
 namespace Fusion
 {
-    class FComboBoxPopup;
     
     class FUSIONWIDGETS_API FComboBox : public FDecoratedWidget
     {
@@ -37,8 +36,6 @@ namespace Fusion
 
         void OpenPopup();
         void ClosePopup();
-
-        WeakRef<FComboBoxPopup> m_SelectionPopup;
 
     public: // - Fusion Properties -
 
