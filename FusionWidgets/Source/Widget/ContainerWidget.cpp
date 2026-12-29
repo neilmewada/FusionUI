@@ -1,5 +1,8 @@
 #include "Fusion/Widgets.h"
 
+// Copyright (c) 2026 Neil Mewada
+// SPDX-License-Identifier: MIT
+
 namespace Fusion
 {
 	FContainerWidget::FContainerWidget()
@@ -34,6 +37,14 @@ namespace Fusion
 		if (index < 0) return;
 		m_Children.RemoveAt(index);
 		UnlinkChild(child);
+	}
+
+	void FContainerWidget::RemoveAllChildren()
+	{
+		while (GetChildCount() > 0)
+		{
+			RemoveChildWidget(GetChildAt(0));
+		}
 	}
 
 	void FContainerWidget::DetachChild(Ref<FWidget> child)

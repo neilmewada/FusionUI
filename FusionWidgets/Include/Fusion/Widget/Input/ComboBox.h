@@ -1,7 +1,11 @@
 #pragma once
 
+// Copyright (c) 2026 Neil Mewada
+// SPDX-License-Identifier: MIT
+
 namespace Fusion
 {
+    class FComboBoxPopup;
     
     class FUSIONWIDGETS_API FComboBox : public FDecoratedWidget
     {
@@ -30,6 +34,11 @@ namespace Fusion
 
 
     private: // - Internal -
+
+        void OpenPopup();
+        void ClosePopup();
+
+        WeakRef<FComboBoxPopup> m_SelectionPopup;
 
     public: // - Fusion Properties -
 

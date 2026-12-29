@@ -28,6 +28,8 @@ namespace Fusion
 
         void RemoveChildWidget(Ref<FWidget> childWidget);
 
+        void RemoveAllChildren();
+
         void DetachChild(Ref<FWidget> child) override;
 
         void SetChildIndex(Ref<FWidget> childWidget, int index);

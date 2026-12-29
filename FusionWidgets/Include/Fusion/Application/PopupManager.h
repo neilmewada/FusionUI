@@ -20,9 +20,9 @@ namespace Fusion
         FRect Anchor;
         //! @brief Leave an axis at 0 to fit the content.
         FVec2 Size;
-        EPopupPolicy Policy = EPopupPolicy::Auto;
         bool BlocksBackground = true;
         bool AcceptsKeyboard = false;
+        EPopupPolicy Policy = EPopupPolicy::Auto;
     };
 
     class FUSIONWIDGETS_API FPopupManager : public FObject

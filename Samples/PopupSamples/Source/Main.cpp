@@ -404,6 +404,30 @@ int main(int argc, char* argv[])
 				Border = FColor(0.47f, 0.73f, 1.0f, 0.85f);
 			}
 		}
+
+		FUSION_STYLE(FScrollBox, "ScrollBox/Base",
+			Background, Border, Shape,
+			TrackBackground, TrackShape,
+			ThumbBackground, ThumbHoverBackground, ThumbPressedBackground, ThumbDisabledBackground, ThumbShape,
+			ScrollbarThickness, ScrollbarPadding, ContentPadding)
+		{
+			Background = FColor(0.10f, 0.10f, 0.12f);
+			Border = FColor(0.22f, 0.22f, 0.26f);
+			Shape = FRoundedRectangle(5.0f);
+
+			TrackBackground = FColor(0.08f, 0.08f, 0.10f);
+			TrackShape = FRoundedRectangle(4.0f);
+
+			ThumbBackground = FColor(0.28f, 0.28f, 0.33f);
+			ThumbHoverBackground = FColor(0.42f, 0.42f, 0.48f);
+			ThumbPressedBackground = FColor(0.58f, 0.58f, 0.65f);
+			ThumbDisabledBackground = FColor(0.18f, 0.18f, 0.20f);
+			ThumbShape = FRoundedRectangle(4.0f);
+
+			ContentPadding = FMargin(1, 1, 1, 1) * 10;
+			ScrollbarThickness = 15.0f;
+			ScrollbarPadding = 3.0f;
+		}
 	});
 
 	app.CreateMainWindow<PopupSampleWindow>();
