@@ -8,11 +8,11 @@ namespace Fusion
 	    
     }
 
-    Ref<FSurface> FPopupManager::OpenPopup(Ref<FSurface> parent, Ref<FWidget> content, const FPopupOptions& options)
+    Ref<FSurface> FPopupManager::OpenPopup(Ref<FSurface> parent, Ref<FPopup> popup, const FRect& surfaceAnchor)
     {
-        if (!parent || !content || parent->IsClosing())
+        if (!parent || !popup || parent->IsClosing())
         {
-            FUSION_LOG_ERROR("Popup", "OpenPopup() needs content and an open parent surface.");
+            FUSION_LOG_ERROR("Popup", "OpenPopup() needs a popup and an open parent surface.");
             return nullptr;
         }
 
@@ -26,12 +26,12 @@ namespace Fusion
         Ref<FSurface> activePopup = m_BlockingPopup.Lock();
         const bool isNested = FSurface::IsSameOrInside(parent, activePopup);
 
-        const bool isNative = ShouldOpenNative(parentNativeSurface, isNested, options.Policy);
+        const bool isNative = ShouldOpenNative(parentNativeSurface, isNested, popup->Policy());
 
         // Placement works in UI units, relative to the parent's window.
         const FVec2 parentOrigin = -parent->WindowToSurfacePoint(FVec2());
-        const FRect anchor = options.Anchor.Translate(parentOrigin);
-        const FRect bounds = GetPopupBounds(parentNativeSurface, anchor, isNative);
+        const FRect windowAnchor = surfaceAnchor.Translate(parentOrigin);
+        const FRect bounds = GetPopupBounds(parentNativeSurface, windowAnchor, isNative);
 
         Ref<FSurface> popupSurface = nullptr;
 
@@ -40,7 +40,7 @@ namespace Fusion
             FPlatformWindowInfo info;
             info.Resizable = false;
             info.WindowFlags = EPlatformWindowFlags::PopupMenu;
-            if (!options.AcceptsKeyboard)
+            if (!popup->AcceptsKeyboard())
                 info.WindowFlags |= EPlatformWindowFlags::NotFocusable;
 
             // Measuring needs a window, so it stays hidden until it has its real size and position.
@@ -56,23 +56,23 @@ namespace Fusion
             return nullptr;
 
         // Before measuring, because widgets get their font and style through the surface.
-        popupSurface->SetOwningWidget(content);
+        popupSurface->SetOwningWidget(popup);
 
-        const FVec2 size = MeasurePopup(popupSurface, options.Size, bounds.GetSize());
+        const FVec2 size = MeasurePopup(popupSurface, FVec2(), bounds.GetSize());
         if (size.x <= 0 || size.y <= 0)
         {
-            FUSION_LOG_ERROR("Popup", "OpenPopup() needs a size, because the content measured as empty.");
+            FUSION_LOG_ERROR("Popup", "The popup was not opened, because it measured as empty. Give it content or a size.");
             popupSurface->Close();
             return nullptr;
         }
 
         popupSurface->SetSize(size);
-        popupSurface->SetPositionInParent(PlacePopup(anchor, size, bounds) - parentOrigin);
+        popupSurface->SetPositionInParent(PlacePopup(windowAnchor, size, bounds) - parentOrigin);
 
         // A click in the popup must not take the focus from the widget that opened it.
-        popupSurface->SetAcceptsKeyboard(options.AcceptsKeyboard);
+        popupSurface->SetAcceptsKeyboard(popup->AcceptsKeyboard());
 
-        if (options.BlocksBackground && !isNested)
+        if (popup->BlocksBackground() && !isNested)
         {
             if (activePopup)
                 activePopup->Close();

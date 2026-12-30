@@ -214,6 +214,7 @@ namespace Fusion
 		Ref<FPopup> popup;
 
 		FAssignNew(FPopup, popup)
+		.Width(GetLayoutSize().width)
 		.Child(
 			FNew(FListBox)
 			.Options(Options())
@@ -225,10 +226,7 @@ namespace Fusion
 
 		m_Popup = popup;
 
-		app->OpenPopup(GetParentSurface(), popup, FPopupOptions{
-			.Anchor = GetGlobalTransform().TransformAABB(FRect(FVec2(), GetLayoutSize())),
-			.Size = FVec2(GetLayoutSize().width, 0),
-		});
+		popup->Open(this);
 	}
 
 	void FComboBox::ClosePopup()

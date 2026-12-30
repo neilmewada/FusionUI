@@ -15,26 +15,22 @@ public:
 	int clicks = 0;
 
 	// Whoever opens a non-blocking popup closes it, so they have to be remembered.
-	WeakRef<FSurface> nonBlockingOverlay;
-	WeakRef<FSurface> nonBlockingNative;
+	WeakRef<FPopup> nonBlockingOverlay;
+	WeakRef<FPopup> nonBlockingNative;
 
 	void SetStatus(const FString& text)
 	{
 		status->Text(text);
 	}
 
-	static FRect GetAnchor(FButton* button)
-	{
-		return button->GetGlobalTransform().TransformAABB(FRect(FVec2(), button->GetLayoutSize()));
-	}
-
 	// Its first button opens the same popup again from inside this one, to show nesting.
 	void OpenPanel(FButton* button, EPopupPolicy policy)
 	{
-		Ref<FDecoratedBox> content;
+		Ref<FPopup> popup;
 
-		FAssignNew(FDecoratedBox, content)
+		FAssignNew(FPopup, popup)
 		.Style("PopupPanel")
+		.Policy(policy)
 		.Child(
 			FNew(FVerticalStack)
 			.ContentHAlign(EHAlign::Fill)
@@ -61,19 +57,18 @@ public:
 			)
 		);
 
-		FPopupOptions options;
-		options.Anchor = GetAnchor(button);
-		options.Policy = policy;
-
-		GetApplication()->GetPopupManager()->OpenPopup(button->GetParentSurface(), content, options);
+		popup->Open(button);
 	}
 
 	void OpenTypingPopup(FButton* button, EPopupPolicy policy)
 	{
-		Ref<FDecoratedBox> content;
+		Ref<FPopup> popup;
 
-		FAssignNew(FDecoratedBox, content)
+		FAssignNew(FPopup, popup)
 		.Style("PopupPanel")
+		.Policy(policy)
+		.AcceptsKeyboard(true)
+		.Width(240) // A text input takes all the width it can get.
 		.Child(
 			FNew(FTextInput)
 			.Style("TextInput/Base")
@@ -88,28 +83,23 @@ public:
 			})
 		);
 
-		FPopupOptions options;
-		options.Anchor = GetAnchor(button);
-		options.Policy = policy;
-		// A text input takes all the width it can get, so only the height is measured.
-		options.Size = FVec2(240, 0);
-		options.AcceptsKeyboard = true;
-
-		GetApplication()->GetPopupManager()->OpenPopup(button->GetParentSurface(), content, options);
+		popup->Open(button);
 	}
 
-	void ToggleNonBlockingPopup(FButton* button, EPopupPolicy policy, WeakRef<FSurface>& openPopup)
+	void ToggleNonBlockingPopup(FButton* button, EPopupPolicy policy, WeakRef<FPopup>& openPopup)
 	{
-		if (Ref<FSurface> popup = openPopup.Lock(); popup && !popup->IsClosing())
+		if (Ref<FPopup> oldPopup = openPopup.Lock())
 		{
-			popup->Close();
+			oldPopup->Close();
 			return;
 		}
 
-		Ref<FDecoratedBox> content;
+		Ref<FPopup> popup;
 
-		FAssignNew(FDecoratedBox, content)
+		FAssignNew(FPopup, popup)
 		.Style("PopupPanel")
+		.Policy(policy)
+		.BlocksBackground(false)
 		.Child(
 			FNew(FVerticalStack)
 			.ContentHAlign(EHAlign::Fill)
@@ -131,12 +121,8 @@ public:
 			)
 		);
 
-		FPopupOptions options;
-		options.Anchor = GetAnchor(button);
-		options.Policy = policy;
-		options.BlocksBackground = false;
-
-		openPopup = GetApplication()->GetPopupManager()->OpenPopup(button->GetParentSurface(), content, options);
+		if (popup->Open(button))
+			openPopup = popup;
 	}
 
 	FEventReply OnMouseButtonUp(FMouseEvent& event) override
@@ -144,9 +130,9 @@ public:
 		if (!event.IsRightButton())
 			return Super::OnMouseButtonUp(event);
 
-		Ref<FDecoratedBox> content;
+		Ref<FPopup> popup;
 
-		FAssignNew(FDecoratedBox, content)
+		FAssignNew(FPopup, popup)
 		.Style("PopupPanel")
 		.Child(
 			FNew(FLabel)
@@ -154,11 +140,7 @@ public:
 			.Style("Label/Text")
 		);
 
-		FPopupOptions options;
-		// No size, so the popup opens at a point instead of next to a widget.
-		options.Anchor = FRect::FromSize(event.MousePosition, FVec2());
-
-		GetApplication()->GetPopupManager()->OpenPopup(GetParentSurface(), content, options);
+		popup->OpenAt(GetParentSurface(), event.MousePosition);
 
 		return FEventReply::Handled();
 	}

@@ -16,6 +16,7 @@ namespace Fusion
 	class FTheme;
 	class FTimer;
 	struct FPopupOptions;
+	class FPopup;
 
 	FUSION_SIGNAL_TYPE(FVoidSignal);
 
@@ -104,8 +105,6 @@ namespace Fusion
 		// - Popup -
 
 		Ref<FPopupManager> GetPopupManager() const { return m_PopupManager; }
-
-		Ref<FSurface> OpenPopup(Ref<FSurface> parent, Ref<FWidget> content, const FPopupOptions& options);
 
 		// - Theme -
 

@@ -5,6 +5,7 @@ namespace Fusion
     class FApplicationInstance;
     class FSurface;
     class FNativeSurface;
+    class FPopup;
 
     enum class EPopupPolicy
     {
@@ -13,17 +14,6 @@ namespace Fusion
         PreferNative
     };
     FUSION_ENUM_CLASS(EPopupPolicy);
-
-    struct FPopupOptions
-    {
-        //! @brief What the popup opens next to, relative to the parent surface. Use a zero-size rectangle to open at a point.
-        FRect Anchor;
-        //! @brief Leave an axis at 0 to fit the content.
-        FVec2 Size;
-        bool BlocksBackground = true;
-        bool AcceptsKeyboard = false;
-        EPopupPolicy Policy = EPopupPolicy::Auto;
-    };
 
     class FUSIONWIDGETS_API FPopupManager : public FObject
     {
@@ -40,7 +30,7 @@ namespace Fusion
 
         //! @brief Opens a popup owned by 'parent'. A blocking popup closes the blocking one that is already open. Returns null on failure.
         //! Opening from inside a popup keeps that popup open, and closes together with it.
-        Ref<FSurface> OpenPopup(Ref<FSurface> parent, Ref<FWidget> content, const FPopupOptions& options);
+        Ref<FSurface> OpenPopup(Ref<FSurface> parent, Ref<FPopup> popup, const FRect& surfaceAnchor);
 
         bool HasBlockingPopup() const;
 
