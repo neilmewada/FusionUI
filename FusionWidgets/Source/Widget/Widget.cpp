@@ -98,6 +98,11 @@ namespace Fusion
 		}
 
 		m_WidgetFlags &= ~EWidgetFlags::PendingConstruction;
+
+		if (!IsFaulted())
+		{
+			OnWidgetConstructed();
+		}
 	}
 
 	void FWidget::OnAttachedToParent([[maybe_unused]] Ref<FWidget> parent)

@@ -82,6 +82,8 @@ namespace Fusion
 
         virtual void Construct() {}
 
+        virtual void OnWidgetConstructed() {}
+
     public:
 
         // - Getters -
@@ -315,6 +317,15 @@ namespace Fusion
         FUSION_PROPERTY_GET(bool, Visible)
         {
             return !IsHidden();
+        }
+
+        FUSION_PROPERTY_SET(bool, Visible)
+        {
+            if (self.IsHidden() == !value)
+                return self;
+            static_cast<FWidget&>(self).SetWidgetFlag(EWidgetFlags::Hidden, !value);
+            self.MarkPaintDirty();
+            return self;
         }
 
         FUSION_PROPERTY_GET(bool, Enabled)

@@ -75,7 +75,7 @@ namespace Fusion
 
 	FEventReply FButton::OnKeyDown(FKeyEvent& event)
 	{
-		if (!Enabled())
+		if (!Enabled() || !TestStyleState(EStyleState::Focused))
 			return FEventReply::Unhandled();
 
 		if (event.Key == EKeyCode::Space || event.Key == EKeyCode::Return || event.Key == EKeyCode::KeypadEnter)
@@ -95,7 +95,7 @@ namespace Fusion
 
 	FEventReply FButton::OnKeyUp(FKeyEvent& event)
 	{
-		if (!Enabled())
+		if (!Enabled() || !TestStyleState(EStyleState::Focused))
 			return FEventReply::Unhandled();
 
 		if (event.Key == EKeyCode::Space || event.Key == EKeyCode::Return || event.Key == EKeyCode::KeypadEnter)

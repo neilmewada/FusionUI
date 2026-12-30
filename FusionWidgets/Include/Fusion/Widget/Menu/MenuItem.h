@@ -7,9 +7,9 @@ namespace Fusion
 {
     class FMenu;
     
-    class FUSIONWIDGETS_API FMenuItem : public FDecoratedBox
+    class FUSIONWIDGETS_API FMenuItem : public FButton
     {
-        FUSION_WIDGET(FMenuItem, FDecoratedBox)
+        FUSION_WIDGET(FMenuItem, FButton)
     protected:
 
         FMenuItem();

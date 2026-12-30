@@ -5,6 +5,8 @@
 
 #include <functional>
 
+#define FUSION_DELEGATE_TYPE(SignalType, ReturnType, ...) using SignalType = ::Fusion::FDelegate<ReturnType(__VA_ARGS__)>;
+
 //! @brief Binds a method to a signal or a delegate. The object is held weakly.
 #define FUSION_HANDLER(Object, Method) \
     ::Fusion::Internal::MakeMethodHandler(Object, &::Fusion::TPtrType<decltype(Object)>::Type::Method)
