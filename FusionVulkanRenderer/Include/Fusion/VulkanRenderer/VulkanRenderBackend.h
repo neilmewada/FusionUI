@@ -141,7 +141,7 @@ namespace Fusion::Vulkan
         static constexpr VkDeviceSize kStagingBufferInitialSize = 1_MB;
         static constexpr VkDeviceSize kStagingBufferGrowSize = 4_MB;
 
-        static constexpr SizeT kUploadArenaGrowSize = 16_MB;
+        static constexpr SizeT kUploadArenaGrowSize = 1_MB;
 
         static constexpr int kGlobalSetIndex = 0;
         static constexpr int kViewDataSetIndex = 1;
