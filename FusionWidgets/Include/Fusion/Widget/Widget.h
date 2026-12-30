@@ -78,7 +78,7 @@ namespace Fusion
 
     protected:
 
-        void OnConstruct() override final;
+        void OnAfterConstruct() override final;
 
         virtual void Construct() {}
 

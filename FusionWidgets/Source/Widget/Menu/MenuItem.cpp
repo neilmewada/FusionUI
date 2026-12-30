@@ -10,6 +10,13 @@ namespace Fusion
 		
 	}
 
+	void FMenuItem::Construct()
+	{
+		Super::Construct();
+
+
+	}
+
 	void FMenuItem::OnAttachedToParent(Ref<FWidget> parent)
 	{
 		Super::OnAttachedToParent(parent);

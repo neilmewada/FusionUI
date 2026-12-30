@@ -14,6 +14,8 @@ namespace Fusion
 
         FMenuItem();
 
+        void Construct() override;
+
         void OnAttachedToParent(Ref<FWidget> parent) override;
 
     public: // - Public API -

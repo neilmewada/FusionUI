@@ -81,9 +81,9 @@ namespace Fusion
 		}
 	}
 
-	void FWidget::OnConstruct()
+	void FWidget::OnAfterConstruct()
 	{
-		Super::OnConstruct();
+		Super::OnAfterConstruct();
 
 		m_WidgetFlags |= EWidgetFlags::PendingConstruction;
 

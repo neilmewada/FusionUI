@@ -74,7 +74,7 @@ namespace Fusion
                     subobject->m_Outer = object;
             }
 
-            raw->OnConstruct();
+            raw->OnAfterConstruct();
 
             // Push directly into subobjects — do NOT call AttachSubobject which
             // would create a WeakRef(this) while this->m_Control is still null.
@@ -157,7 +157,8 @@ namespace Fusion
 
         virtual ~FObject();
 
-        virtual void OnConstruct() {}
+        //! @brief Unlike in the constructor, references to 'this' are safe here. The outer is not set yet, use OnAttachToOuter() for that.
+        virtual void OnAfterConstruct() {}
 
 		virtual void OnSubobjectAttached([[maybe_unused]] Ref<FObject> subobject) {}
 
@@ -203,7 +204,7 @@ namespace Fusion
                 subobject->m_Outer = object;
         }
 
-        raw->OnConstruct();
+        raw->OnAfterConstruct();
 
         if (outer)
         {
