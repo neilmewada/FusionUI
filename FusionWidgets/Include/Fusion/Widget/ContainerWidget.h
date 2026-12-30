@@ -45,6 +45,41 @@ namespace Fusion
             return m_Children[index];
         }
 
+        template<typename... TArgs>
+        struct TValidate_Children : TFFalseType
+        {};
+
+        template<typename T>
+        struct TValidate_Children<T> : TFBoolConst<TFIsDerivedClass<FWidget, T>::Value or TFIsDerivedClass<FWidgetBuilder, T>::Value>
+        {};
+
+        template<typename TFirst, typename... TRest>
+        struct TValidate_Children<TFirst, TRest...> : TFBoolConst<TValidate_Children<TFirst>::Value and TValidate_Children<TRest...>::Value>
+        {};
+
+        template<typename TSelf, typename... TArgs> requires TValidate_Children<TArgs...>::Value and (sizeof...(TArgs) > 0)
+            TSelf& operator()(this TSelf& self, const TArgs&... childWidget)
+        {
+            using TupleType = std::tuple<const TArgs&...>;
+            TupleType args = { childWidget... };
+
+            constexpr_for<0, sizeof...(TArgs), 1>([&](auto i)
+                {
+                    using ArgTypeBase = std::tuple_element_t<i(), TupleType>;
+                    using ArgType = std::remove_cvref_t<ArgTypeBase>;
+                    if constexpr (TFIsDerivedClass<FWidget, ArgType>::Value)
+                    {
+                        self.AddChildWidget(const_cast<ArgType*>(&std::get<i()>(args)));
+                    }
+                    else if constexpr (TFIsDerivedClass<FWidgetBuilder, ArgType>::Value)
+                    {
+                        const_cast<ArgType*>(&std::get<i()>(args))->Build(&self);
+                    }
+                });
+
+            return self;
+        }
+
     private: // - Internal -
 
         void SetWidgetFlagInternal(EWidgetFlags flag, bool set);
