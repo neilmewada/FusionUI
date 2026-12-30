@@ -138,6 +138,7 @@ namespace Fusion
 
         TArray<IPtr<FAtlasImageLayer>> m_AtlasImageLayers;
         int m_CurLayerIndex = -1;
+        bool m_LoggedAtlasFull = false;
 
         THashMap<FFontGlyphKey, FGlyph> m_Glyphs;
 

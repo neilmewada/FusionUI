@@ -259,7 +259,14 @@ namespace Fusion
                 if (m_CurLayerIndex + 1 >= (int)kMaxLayers)
                 {
                     // FIXME: Need a better way to clear unused font glyphs. (for future)
-                    FUSION_LOG_WARNING("FontAtlas", "Failed to add a new glyph. Reached max capacity of font atlas layers: {}", kMaxLayers);
+                    if (!m_LoggedAtlasFull)
+                    {
+                        FUSION_LOG_WARNING("FontAtlas", "Failed to add a new glyph. Reached max capacity of font atlas layers: {}", kMaxLayers);
+                        m_LoggedAtlasFull = true;
+                    }
+
+                    // Remember the failure, or this glyph is rendered again on every lookup.
+                    m_Glyphs.Add({ .Family = key.Family, .Weight = key.Weight, .Style = key.Style, .CodePoint = codePoint }, FGlyph());
                     return;
                 }
 
