@@ -11,20 +11,24 @@ namespace Fusion
 
     void FTimer::Start()
     {
-    	m_Running = true;
-        m_Accumulated = 0.0f;
-
-        if (m_Registered)
-            return;
-
-        if (Ref<FWidget> widget = m_OwnerWidget.Lock())
+        if (!m_Registered)
         {
-	        if (Ref<FApplicationInstance> application = widget->GetApplication())
-	        {
-                application->RegisterTimer(this);
-                m_Registered = true;
-	        }
+            Ref<FApplicationInstance> application = nullptr;
+            if (Ref<FWidget> widget = m_OwnerWidget.Lock())
+                application = widget->GetApplication();
+
+            if (!application)
+            {
+                FUSION_LOG_WARNING("Timer", "Start() ignored: the owner widget isn't in a window yet. Don't start timers from Construct().");
+                return;
+            }
+
+            application->RegisterTimer(this);
+            m_Registered = true;
         }
+
+        m_Running = true;
+        m_Accumulated = 0.0f;
     }
 
     void FTimer::Stop()
