@@ -135,11 +135,11 @@ namespace Fusion::Vulkan
         static constexpr VkDeviceSize kVertexBufferOffsetAlignment = 4;
         static constexpr VkDeviceSize kIndexBufferOffsetAlignment = 4;
 
-        static constexpr VkDeviceSize kBufferInitialSize = 16_MB;
-        static constexpr VkDeviceSize kBufferGrowSize = 16_MB;
+        static constexpr VkDeviceSize kBufferInitialSize = 1_MB;
+        static constexpr VkDeviceSize kBufferGrowSize = 4_MB;
 
-        static constexpr VkDeviceSize kStagingBufferInitialSize = 16_MB;
-        static constexpr VkDeviceSize kStagingBufferGrowSize = 16_MB;
+        static constexpr VkDeviceSize kStagingBufferInitialSize = 1_MB;
+        static constexpr VkDeviceSize kStagingBufferGrowSize = 4_MB;
 
         static constexpr SizeT kUploadArenaGrowSize = 16_MB;
 
