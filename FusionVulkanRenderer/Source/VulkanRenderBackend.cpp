@@ -1523,6 +1523,7 @@ namespace Fusion::Vulkan
 		vmaAllocatorCI.device = m_Device;
 		vmaAllocatorCI.physicalDevice = m_PhysicalDevice;
 		vmaAllocatorCI.vulkanApiVersion = appInfo.apiVersion;
+		vmaAllocatorCI.preferredLargeHeapBlockSize = 64_MB; // The 256 MB default reserves far more than a small UI needs.
 
 		result = vmaCreateAllocator(&vmaAllocatorCI, &m_Allocator);
 		VULKAN_CHECK(result, "Failed to create VmaAllocator");
