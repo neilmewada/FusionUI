@@ -21,7 +21,10 @@ namespace Fusion
         //! @brief Opens at a point in the parent surface's space, such as FMouseEvent::MousePosition.
         bool OpenAt(Ref<FSurface> parent, FVec2 surfacePosition);
 
+        //! @brief Does nothing if this isn't open as a popup, for example when placed directly in a window.
         void Close();
+
+        bool IsOpen() const;
 
     private: // - Internal -
 

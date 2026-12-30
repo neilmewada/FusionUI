@@ -15,7 +15,6 @@ namespace Fusion
 	class FPopupManager;
 	class FTheme;
 	class FTimer;
-	struct FPopupOptions;
 	class FPopup;
 
 	FUSION_SIGNAL_TYPE(FVoidSignal);

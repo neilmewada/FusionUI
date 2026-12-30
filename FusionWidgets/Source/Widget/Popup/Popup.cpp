@@ -29,10 +29,18 @@ namespace Fusion
 
 	void FPopup::Close()
 	{
-		if (Ref<FSurface> surface = GetParentSurface())
-		{
-			surface->Close();
-		}
+		if (IsOpen())
+			GetParentSurface()->Close();
+	}
+
+	bool FPopup::IsOpen() const
+	{
+		Ref<FSurface> surface = GetParentSurface();
+		if (!surface || surface->IsClosing())
+			return false;
+
+		// Only a popup's surface has a parent. Being its content rules out an FPopup nested in another popup.
+		return surface->GetParentSurface() && surface->GetRootWidget().Get() == GetParentWidget().Get();
 	}
 
 	bool FPopup::OpenInternal(Ref<FSurface> parent, FRect surfaceAnchor)
