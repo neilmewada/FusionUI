@@ -475,7 +475,7 @@ int main(int argc, char* argv[])
 
 		FUSION_STYLE(FComboBox, "FComboBox", Background, Padding, Border, 
 			Shape, Outline, OutlineOffset, 
-			TextColor, Font, TextHAlign)
+			TextColor, Font, TextHAlign, TextTransform)
 		{
 			Background = FColor(0.10f, 0.10f, 0.12f);
 			Border = FColor(0.30f, 0.30f, 0.34f);
@@ -484,6 +484,7 @@ int main(int argc, char* argv[])
 			Font = FFont::Regular(FFont::kDefaultFamilyName, 14);
 			Padding = FMargin(5);
 			TextHAlign = EHAlign::Left;
+			TextTransform = FAffineTransform::Identity();
 
 			FUSION_ON(Hovered)
 			{
@@ -493,6 +494,10 @@ int main(int argc, char* argv[])
 			{
 				Outline = FocusOutline;
 				OutlineOffset = 2.5f;
+			}
+			FUSION_ON(Pressed)
+			{
+				TextTransform = FAffineTransform::Translation(FVec2(0, 2.5f));
 			}
 			FUSION_ON(Disabled)
 			{

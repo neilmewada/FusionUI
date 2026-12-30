@@ -59,9 +59,10 @@ namespace Fusion
         FUSION_SIGNAL(FComboBoxSignal, OnSelectionChanged);
 
         FUSION_STYLE_PROPERTIES(
-			(FColor,  TextColor,  Paint),
-			(FFont,   Font,       LayoutAndPaint),
-            (EHAlign, TextHAlign, Paint)
+			(FColor,           TextColor,     Paint),
+			(FFont,            Font,          LayoutAndPaint),
+            (EHAlign,          TextHAlign,    Paint),
+			(FAffineTransform, TextTransform, Paint)
         );
 
     };

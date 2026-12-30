@@ -77,7 +77,13 @@ namespace Fusion
 
 			// Full height, so that only text too long for the box is cut off.
 			painter.PushClip(FRect(textRect.left, 0, textRect.right, layoutSize.height), FRectangle());
-			painter.DrawText(textRect, m_Options[m_SelectedItemIndex], ETextWrap::None, TextHAlign(), EVAlign::Center);
+			{
+				painter.PushTransform(TextTransform());
+				{
+					painter.DrawText(textRect, m_Options[m_SelectedItemIndex], ETextWrap::None, TextHAlign(), EVAlign::Center);
+				}
+				painter.PopTransform();
+			}
 			painter.PopClip();
 		}
 	}
