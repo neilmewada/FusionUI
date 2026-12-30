@@ -93,6 +93,9 @@
 #include "Widget/Layout/SplitBox.h"
 #include "Widget/Layout/ExpanderBox.h"
 
+#include "Widget/Menu/MenuItem.h"
+#include "Widget/Menu/Menu.h"
+
 // Model
 #include "Model/ItemModel.h"
 #include "Model/ItemSelectionModel.h"
