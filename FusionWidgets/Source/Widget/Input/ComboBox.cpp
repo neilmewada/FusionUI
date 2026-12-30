@@ -2,6 +2,8 @@
 
 namespace Fusion
 {
+	static constexpr f32 kArrowSize = 12.0f;
+	static constexpr f32 kArrowGap = 4.0f;
 
 	FComboBox::FComboBox()
 	{
@@ -14,12 +16,45 @@ namespace Fusion
 		m_TextHAlign = EHAlign::Left;
 	}
 
+	FVec2 FComboBox::MeasureContent([[maybe_unused]] FVec2 availableSize)
+	{
+		f32 textWidth = 0.0f;
+		f32 textHeight = 0.0f;
+
+		Ref<FApplicationInstance> app = GetApplication();
+
+		if (app && Font().Valid())
+		{
+			FFontAtlas* atlas = app->GetFontAtlas().Get();
+			const f32 scale = Font().GetPointSize() / (f32)FFontAtlas::kSdfRenderSize;
+
+			textHeight = atlas->GetScaledMetrics(Font()).LineHeight;
+
+			// The widest option, not the selected one, so that picking an option doesn't resize the box.
+			for (const FString& option : m_Options)
+			{
+				f32 optionWidth = 0.0f;
+				for (char32_t cp : option.Codepoints())
+				{
+					FGlyph glyph = atlas->FindOrAddGlyph(Font(), cp);
+					if (glyph.IsValid())
+						optionWidth += (f32)glyph.Advance * scale;
+				}
+				textWidth = FMath::Max(textWidth, optionWidth);
+			}
+		}
+
+		const FMargin padding = Padding();
+
+		return m_DesiredSize = ApplyLayoutConstraints(FVec2(
+			textWidth + kArrowGap + kArrowSize + padding.left + padding.right,
+			FMath::Max(textHeight, kArrowSize) + padding.top + padding.bottom
+		));
+	}
+
 	void FComboBox::Paint(FPainter& painter)
 	{
 		Super::Paint(painter);
-
-		constexpr f32 kArrowSize = 12.0f;
-		constexpr f32 kArrowGap = 4.0f;
 
 		const FVec2 layoutSize = GetLayoutSize();
 		const FMargin padding = Padding();

@@ -14,6 +14,8 @@ namespace Fusion
 
         FComboBox();
 
+        FVec2 MeasureContent(FVec2 availableSize) override;
+
         void Paint(FPainter& painter) override;
 
         // - Input -
@@ -48,7 +50,7 @@ namespace Fusion
 
     public: // - Fusion Properties -
 
-        FUSION_PROPERTY(TArray<FString>, Options);
+        FUSION_LAYOUT_PROPERTY(TArray<FString>, Options);
 
         //! @brief -1 if nothing is selected. Setting it from code does not send OnSelectionChanged.
         FUSION_PROPERTY(int, SelectedItemIndex);
@@ -58,7 +60,7 @@ namespace Fusion
 
         FUSION_STYLE_PROPERTIES(
 			(FColor,  TextColor,  Paint),
-			(FFont,   Font,       Paint),
+			(FFont,   Font,       LayoutAndPaint),
             (EHAlign, TextHAlign, Paint)
         );
 

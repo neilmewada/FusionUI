@@ -269,17 +269,9 @@ public:
 				.Spacing(5)
 				.HAlign(EHAlign::Left)
 				(
-					FNew(FListBox)
-					.Options({ "Small", "Medium", "Large" })
-					.SelectedIndex(1)
-					.MaxHeight(200)
-					.HAlign(EHAlign::Left),
-
 					FNew(FComboBox)
 					.Options({ "Small", "Medium", "Large" })
-					.SelectedItemIndex(1)
-					.Width(140)
-					.Height(20)
+					.SelectedItemIndex(0)
 				),
 
 				FNew(FWidget)
