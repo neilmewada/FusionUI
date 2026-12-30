@@ -212,6 +212,10 @@ namespace Fusion
 			// Also ends the hover on the widget that opened the popup.
 			mouseSurface = nullptr;
 		}
+		else if (anyButtonPressed)
+		{
+			m_PopupManager->CloseChildPopups(mouseSurface);
+		}
 
 		// Positions are window-relative, so a delta across two windows is meaningless.
 		Ref<FSurface> prevMouseSurface = m_MouseSurface.Lock();

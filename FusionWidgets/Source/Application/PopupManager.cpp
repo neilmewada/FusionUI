@@ -118,6 +118,26 @@ namespace Fusion
         popup->Close();
     }
 
+    bool FPopupManager::CloseChildPopups(Ref<FSurface> surface)
+    {
+        if (!HasBlockingPopup() || !FSurface::IsSameOrInside(surface, m_BlockingPopup.Lock()))
+            return false;
+
+        bool closedAny = false;
+
+        for (u32 i = 0; i < surface->GetChildSurfaceCount(); i++)
+        {
+            Ref<FSurface> child = surface->GetChildSurface(i);
+            if (child->IsClosing())
+                continue;
+
+            child->Close();
+            closedAny = true;
+        }
+
+        return closedAny;
+    }
+
     bool FPopupManager::ShouldOpenNative(Ref<FSurface> parentWindow, bool isNested, EPopupPolicy policy) const
     {
         // Same type as the popup it opens from: an overlay would be cut off at the edge of a native popup's window.

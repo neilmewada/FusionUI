@@ -51,6 +51,10 @@ namespace Fusion
 
         void CloseLastPopup();
 
+        //! @brief Closes the popups opened from inside 'surface', but not 'surface' itself. Does nothing outside the blocking popup.
+        //! Returns true if any was open.
+        bool CloseChildPopups(Ref<FSurface> surface);
+
     private:
 
         bool ShouldOpenNative(Ref<FSurface> parentWindow, bool isNested, EPopupPolicy policy) const;
