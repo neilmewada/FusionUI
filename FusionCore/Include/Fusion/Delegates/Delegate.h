@@ -5,8 +5,36 @@
 
 #include <functional>
 
+//! @brief Binds a method to a signal or a delegate. The object is held weakly.
+#define FUSION_HANDLER(Object, Method) \
+    ::Fusion::Internal::MakeMethodHandler(Object, &::Fusion::TPtrType<decltype(Object)>::Type::Method)
+
 namespace Fusion
 {
+    namespace Internal
+    {
+        template<typename TObject, typename TMethod>
+        struct FMethodHandler
+        {
+            Ref<TObject> Target = nullptr;
+            TMethod FuncPtr = nullptr;
+        };
+
+        // Casts the method to TObject's own class, so inherited methods get the same type as its own.
+        template<typename TObject, typename TMethod>
+        auto MakeMethodHandler(Ref<TObject> object, TMethod method)
+        {
+            using TCastedMethod = typename TMemberFunctionCast<TObject, TMethod>::TCastedFuncSignature;
+
+            return FMethodHandler<TObject, TCastedMethod>{ object, method };
+        }
+
+        template<typename TObject, typename TMethod>
+        auto MakeMethodHandler(TObject* object, TMethod method)
+        {
+            return MakeMethodHandler(Ref<TObject>(object), method);
+        }
+    }
 
     template<typename TSignature>
     class FDelegate;
@@ -21,10 +49,18 @@ namespace Fusion
 
         FDelegate(std::nullptr_t) {}
 
+        // Without the check this would also copy non-const delegates, and the copy would lose its target.
         template<typename TCallable>
+            requires (!std::is_same_v<std::remove_cvref_t<TCallable>, FDelegate>)
         FDelegate(TCallable&& callable)
             : m_Function(std::forward<TCallable>(callable))
         {
+        }
+
+        template<typename TObject, typename TMethod>
+        FDelegate(Internal::FMethodHandler<TObject, TMethod> handler)
+        {
+            Bind(handler.Target, handler.FuncPtr);
         }
 
         FDelegate(const FDelegate&)            = default;
@@ -33,11 +69,20 @@ namespace Fusion
         FDelegate& operator=(FDelegate&&)      = default;
 
         template<typename TCallable>
+            requires (!std::is_same_v<std::remove_cvref_t<TCallable>, FDelegate>)
         FDelegate& operator=(TCallable&& callable)
         {
             m_Function = std::forward<TCallable>(callable);
             m_Target = nullptr;
             m_bHasTarget = false;
+            return *this;
+        }
+
+        template<typename TObject, typename TMethod>
+        FDelegate& operator=(Internal::FMethodHandler<TObject, TMethod> handler)
+        {
+            Unbind(); // Bind() does nothing if the object is null.
+            Bind(handler.Target, handler.FuncPtr);
             return *this;
         }
 

@@ -8,36 +8,8 @@
 
 #define FUSION_SIGNAL_TYPE(SignalType, ...) using SignalType = ::Fusion::FSignal<void(__VA_ARGS__)>;
 
-#define FUSION_HANDLER(Object, Method) \
-    ::Fusion::Internal::MakeSignalHandler(Object, &::Fusion::TPtrType<decltype(Object)>::Type::Method)
-
 namespace Fusion
 {
-    namespace Internal
-    {
-        template<typename TObject, typename TMethod>
-        struct FSignalHandler
-        {
-            Ref<TObject> Target = nullptr;
-            TMethod FuncPtr = nullptr;
-        };
-
-        // Casts the method to TObject's own class, so inherited methods get the same type as its own.
-        template<typename TObject, typename TMethod>
-        auto MakeSignalHandler(Ref<TObject> object, TMethod method)
-        {
-            using TCastedMethod = typename TMemberFunctionCast<TObject, TMethod>::TCastedFuncSignature;
-
-            return FSignalHandler<TObject, TCastedMethod>{ object, method };
-        }
-
-        template<typename TObject, typename TMethod>
-        auto MakeSignalHandler(TObject* object, TMethod method)
-        {
-            return MakeSignalHandler(Ref<TObject>(object), method);
-        }
-    }
-
     struct FSignalHandle
     {
         u32 ID = u32(-1);
@@ -126,7 +98,7 @@ namespace Fusion
         }
 
         template<typename TObject, typename TMethod>
-        FSignalHandle Add(Internal::FSignalHandler<TObject, TMethod> handler)
+        FSignalHandle Add(Internal::FMethodHandler<TObject, TMethod> handler)
         {
             FSignalHandle handle{ m_NextID++ };
             auto& binding = m_Bindings.Emplace(handle.ID, FDelegate<TReturn(TArgs...)>{});
