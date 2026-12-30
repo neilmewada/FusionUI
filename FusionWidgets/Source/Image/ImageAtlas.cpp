@@ -81,7 +81,13 @@ namespace Fusion
         FVec2i textureSize = FVec2i(imageSource.Width + kIconPadding, imageSource.Height + kIconPadding);
         u32 textureArea = textureSize.width * textureSize.height;
 
-        IPtr<FAtlasLayer> foundAtlas = nullptr;
+        if (textureSize.width > (i32)kAtlasSize || textureSize.height > (i32)kAtlasSize)
+        {
+            FUSION_LOG_WARNING("ImageAtlas", "Cannot add an image that is bigger than the atlas! Requested image size: {} x {}", textureSize.width, textureSize.height);
+            return {};
+        }
+
+        IPtr<FAtlasLayer> foundLayer = nullptr;
         IPtr<FBinaryNode> insertNode = nullptr;
 
         for (int i = 0; i < m_Layers.Size(); ++i)
@@ -99,20 +105,38 @@ namespace Fusion
 
             if (insertNode != nullptr)
             {
-                foundAtlas = atlas;
+                foundLayer = atlas;
                 break;
             }
         }
 
-	    // TODO: Add a new atlas layer if insertNode is nullptr here.
-        FUSION_ASSERT(insertNode, "TODO: Add a new atlas layer");
+        IFRenderBackend* backend = application->GetRenderBackend();
+
+        if (insertNode == nullptr)
+        {
+            if (m_Layers.Size() >= kMaxLayers)
+            {
+                FUSION_LOG_WARNING("ImageAtlas", "Image Atlas reached it's max capacity of 8 layers and is out of empty space!");
+                return {};
+            }
+
+            foundLayer = new FAtlasLayer;
+            foundLayer->LayerIndex = (int)m_Layers.Size();
+            m_Layers.Add(foundLayer);
+
+            backend->GrowLayeredAtlas(m_AtlasHandle, (u32)m_Layers.Size());
+
+            IPtr<FAtlasLayer> atlas = m_Layers.Last();
+
+            insertNode = atlas->Root->Insert(textureSize);
+        }
 
         textureSize -= FVec2i(kIconPadding, kIconPadding);
 
         insertNode->ImageName = name;
         
-        foundAtlas->Root->UsedArea += textureArea;
-        foundAtlas->NodesByImageName[name] = insertNode;
+        foundLayer->Root->UsedArea += textureArea;
+        foundLayer->NodesByImageName[name] = insertNode;
 
         int posX = FMath::RoundToInt(insertNode->Rect.left) + kIconPadding / 2;
         int posY = FMath::RoundToInt(insertNode->Rect.top) + kIconPadding / 2;
@@ -120,11 +144,9 @@ namespace Fusion
         FVec2 uvMin = FVec2(((f32)posX + 0.5f) / (f32)kAtlasSize, ((f32)posY + 0.5f) / (f32)kAtlasSize);
         FVec2 uvMax = FVec2((f32)(posX + textureSize.width - 0.5f) / (f32)kAtlasSize, (f32)(posY + textureSize.height - 0.5f) / (f32)kAtlasSize);
 
-        IFRenderBackend* backend = application->GetRenderBackend();
+        backend->UploadAtlasRegionAsync(m_AtlasHandle, foundLayer->LayerIndex, FVec2i(posX, posY), textureSize, imageSource.Data(), imageSource.Pitch());
 
-        backend->UploadAtlasRegionAsync(m_AtlasHandle, foundAtlas->LayerIndex, FVec2i(posX, posY), textureSize, imageSource.Data(), imageSource.Pitch());
-
-        FAtlasItem item = { .layerIndex = foundAtlas->LayerIndex, .uvMin = uvMin, .uvMax = uvMax };
+        FAtlasItem item = { .layerIndex = foundLayer->LayerIndex, .uvMin = uvMin, .uvMax = uvMax };
         item.width = textureSize.width;
         item.height = textureSize.height;
 
