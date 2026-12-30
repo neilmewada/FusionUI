@@ -28,7 +28,7 @@ namespace Fusion::Tests
 
 		FAtlasHandle CreateLayeredAtlas(bool, u32, u32) override { return FAtlasHandle(m_NextAtlas++); }
 		void UploadAtlasRegionAsync(FAtlasHandle, u32, FVec2i, FVec2i, const u8*, int) override {}
-		void GrowLayeredAtlas(FAtlasHandle atlas, u32 numLayers) override {}
+		void GrowLayeredAtlas(FAtlasHandle, u32) override {}
 		void SetFontAtlas(FInstanceHandle, FAtlasHandle) override {}
 		void SetImageAtlas(FInstanceHandle, FAtlasHandle) override {}
 		void DestroyAtlas(FAtlasHandle) override {}

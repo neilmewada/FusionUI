@@ -944,6 +944,7 @@ namespace Fusion::Vulkan
 					region.dstSubresource.baseArrayLayer = 0;
 					region.dstSubresource.layerCount = atlas->m_LayerCount;
 					region.dstSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+					region.extent = { atlas->m_Size, atlas->m_Size, 1 };
 
 					TransitionAtlasImageLayout(cmdBuffer, atlas, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
 					TransitionAtlasImageLayout(cmdBuffer, copy, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
