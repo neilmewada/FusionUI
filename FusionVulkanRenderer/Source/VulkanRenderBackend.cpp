@@ -404,6 +404,19 @@ namespace Fusion::Vulkan
 		});
 	}
 
+	void FVulkanRenderBackend::GrowLayeredAtlas(FAtlasHandle handle, u32 numLayers)
+	{
+		auto it = m_AtlasesByHandle.Find(handle);
+		if (it == m_AtlasesByHandle.End())
+			return;
+
+		IPtr<FTextureAtlas> atlas = it->second;
+		if (!atlas)
+			return;
+
+		atlas->m_RequestedLayerCount = numLayers;
+	}
+
 	void FVulkanRenderBackend::SetFontAtlas(FInstanceHandle instance, FAtlasHandle atlas)
 	{
 		if (!IsInitialized(instance))
@@ -844,65 +857,6 @@ namespace Fusion::Vulkan
 			}
 		}
 
-		// - Global Set -
-
-		for (auto [instanceHandle, instance] : m_Instances)
-		{
-			instance->GlobalSet = VK_NULL_HANDLE;
-
-			FAtlasHandle fontAtlasHandle = instance->FontAtlas;
-			if (fontAtlasHandle.IsNull())
-				continue;
-			
-			FAtlasHandle imageAtlasHandle = instance->ImageAtlas;
-			if (imageAtlasHandle.IsNull())
-				continue;
-
-			auto it = m_AtlasesByHandle.Find(fontAtlasHandle);
-			if (it == m_AtlasesByHandle.End())
-				continue;
-
-			auto it2 = m_AtlasesByHandle.Find(imageAtlasHandle);
-			if (it2 == m_AtlasesByHandle.End())
-				continue;
-
-			IPtr<FTextureAtlas> fontAtlas = it->second;
-			IPtr<FTextureAtlas> imageAtlas = it2->second;
-
-			instance->GlobalSet = m_PoolsPerFrame[m_FrameSlot]->Allocate(m_MainPipeline->m_SetLayouts[kGlobalSetIndex]);
-
-			TStaticArray<VkDescriptorImageInfo, 2> imageInfos{};
-			TStaticArray<VkWriteDescriptorSet, 2> writeSets{};
-
-			VkDescriptorImageInfo& imageAtlasInfo = imageInfos[0];
-			imageAtlasInfo.imageView = imageAtlas->m_ImageView;
-			imageAtlasInfo.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-
-			VkWriteDescriptorSet& imageAtlasBinding = writeSets[0];
-			imageAtlasBinding.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-			imageAtlasBinding.descriptorCount = 1;
-			imageAtlasBinding.descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;
-			imageAtlasBinding.dstArrayElement = 0;
-			imageAtlasBinding.dstBinding = 1;
-			imageAtlasBinding.dstSet = instance->GlobalSet;
-			imageAtlasBinding.pImageInfo = &imageAtlasInfo;
-
-			VkDescriptorImageInfo& fontAtlasInfo = imageInfos[1];
-			fontAtlasInfo.imageView = fontAtlas->m_ImageView;
-			fontAtlasInfo.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-
-			VkWriteDescriptorSet& fontAtlasBinding = writeSets[1];
-			fontAtlasBinding.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-			fontAtlasBinding.descriptorCount = 1;
-			fontAtlasBinding.descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;
-			fontAtlasBinding.dstArrayElement = 0;
-			fontAtlasBinding.dstBinding = 2;
-			fontAtlasBinding.dstSet = instance->GlobalSet;
-			fontAtlasBinding.pImageInfo = &fontAtlasInfo;
-			
-			vkUpdateDescriptorSets(m_Device, (u32)writeSets.Size(), writeSets.Data(), 0, nullptr);
-		}
-
 		// - Acquire SwapChain -
 
 		bool recreateSwapChains = false;
@@ -963,6 +917,119 @@ namespace Fusion::Vulkan
 
 		vkBeginCommandBuffer(cmdBuffer, &beginInfo);
 		{
+			// - Atlas Resizes -
+
+			for (auto [atlasHandle, atlas] : m_AtlasesByHandle)
+			{
+				if (atlas->m_RequestedLayerCount <= atlas->m_LayerCount)
+					continue;
+
+				IPtr<FTextureAtlas> copy = new FTextureAtlas(this, atlas->m_Size, atlas->m_RequestedLayerCount, atlas->m_Format);
+
+				VkImageSubresourceRange clearRange{};
+				clearRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+				clearRange.baseMipLevel = 0;
+				clearRange.levelCount = 1;
+
+				if (atlas->m_HasBeenCleared)
+				{
+					VkImageCopy region{};
+					region.srcOffset = {};
+					region.srcSubresource.mipLevel = 0;
+					region.srcSubresource.baseArrayLayer = 0;
+					region.srcSubresource.layerCount = atlas->m_LayerCount;
+					region.srcSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+					region.dstOffset = {};
+					region.dstSubresource.mipLevel = 0;
+					region.dstSubresource.baseArrayLayer = 0;
+					region.dstSubresource.layerCount = atlas->m_LayerCount;
+					region.dstSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+
+					TransitionAtlasImageLayout(cmdBuffer, atlas, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
+					TransitionAtlasImageLayout(cmdBuffer, copy, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
+
+					vkCmdCopyImage(cmdBuffer, atlas->m_Image, atlas->m_CurLayout, copy->m_Image, copy->m_CurLayout, 1, &region);
+
+					clearRange.baseArrayLayer = atlas->m_LayerCount;
+					clearRange.layerCount = copy->m_LayerCount - atlas->m_LayerCount;
+				}
+				else // old atlas was never initialized (i.e. cleared), so copying is not necessary.
+				{
+					clearRange.baseArrayLayer = 0;
+					clearRange.layerCount = copy->m_LayerCount;
+
+					TransitionAtlasImageLayout(cmdBuffer, copy, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
+				}
+
+				VkClearColorValue clearColor = { { 0.0f, 0.0f, 0.0f, 0.0f } };
+				vkCmdClearColorImage(cmdBuffer, copy->m_Image, copy->m_CurLayout, &clearColor, 1, &clearRange);
+
+				TransitionAtlasImageLayout(cmdBuffer, copy, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+
+				copy->m_HasBeenCleared = true; // 'atlas' will get all variables from 'copy' after MoveTemp
+
+				*atlas = MoveTemp(*copy);
+			}
+
+			// - Global Set Updates -
+
+			for (auto [instanceHandle, instance] : m_Instances)
+			{
+				instance->GlobalSet = VK_NULL_HANDLE;
+
+				FAtlasHandle fontAtlasHandle = instance->FontAtlas;
+				if (fontAtlasHandle.IsNull())
+					continue;
+
+				FAtlasHandle imageAtlasHandle = instance->ImageAtlas;
+				if (imageAtlasHandle.IsNull())
+					continue;
+
+				auto it = m_AtlasesByHandle.Find(fontAtlasHandle);
+				if (it == m_AtlasesByHandle.End())
+					continue;
+
+				auto it2 = m_AtlasesByHandle.Find(imageAtlasHandle);
+				if (it2 == m_AtlasesByHandle.End())
+					continue;
+
+				IPtr<FTextureAtlas> fontAtlas = it->second;
+				IPtr<FTextureAtlas> imageAtlas = it2->second;
+
+				instance->GlobalSet = m_PoolsPerFrame[m_FrameSlot]->Allocate(m_MainPipeline->m_SetLayouts[kGlobalSetIndex]);
+
+				TStaticArray<VkDescriptorImageInfo, 2> imageInfos{};
+				TStaticArray<VkWriteDescriptorSet, 2> writeSets{};
+
+				VkDescriptorImageInfo& imageAtlasInfo = imageInfos[0];
+				imageAtlasInfo.imageView = imageAtlas->m_ImageView;
+				imageAtlasInfo.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+
+				VkWriteDescriptorSet& imageAtlasBinding = writeSets[0];
+				imageAtlasBinding.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+				imageAtlasBinding.descriptorCount = 1;
+				imageAtlasBinding.descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;
+				imageAtlasBinding.dstArrayElement = 0;
+				imageAtlasBinding.dstBinding = 1;
+				imageAtlasBinding.dstSet = instance->GlobalSet;
+				imageAtlasBinding.pImageInfo = &imageAtlasInfo;
+
+				VkDescriptorImageInfo& fontAtlasInfo = imageInfos[1];
+				fontAtlasInfo.imageView = fontAtlas->m_ImageView;
+				fontAtlasInfo.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+
+				VkWriteDescriptorSet& fontAtlasBinding = writeSets[1];
+				fontAtlasBinding.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+				fontAtlasBinding.descriptorCount = 1;
+				fontAtlasBinding.descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;
+				fontAtlasBinding.dstArrayElement = 0;
+				fontAtlasBinding.dstBinding = 2;
+				fontAtlasBinding.dstSet = instance->GlobalSet;
+				fontAtlasBinding.pImageInfo = &fontAtlasInfo;
+
+				vkUpdateDescriptorSets(m_Device, (u32)writeSets.Size(), writeSets.Data(), 0, nullptr);
+			}
+
 			// - Uploads -
 
 			if (atlasUploadRequired)
@@ -993,15 +1060,8 @@ namespace Fusion::Vulkan
                         
                         vkCmdClearColorImage(cmdBuffer, atlas->m_Image, atlas->m_CurLayout, &clearColor, 1, &range);
 
-						// The layout stays the same, so TransitionImageLayout won't make the copy below wait for the clear.
-						VkMemoryBarrier clearBarrier{};
-						clearBarrier.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
-						clearBarrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-						clearBarrier.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-						vkCmdPipelineBarrier(cmdBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0,
-							1, &clearBarrier,
-							0, nullptr,
-							0, nullptr);
+						// Wait on the clear cmd above.
+						TransferWriteBarrier(cmdBuffer);
                     }
 
 					m_BufferImageCopies.Clear();
@@ -1157,6 +1217,7 @@ namespace Fusion::Vulkan
 		m_FrameSlot = (m_FrameSlot + 1) % kImageCount;
 
 		m_PendingAtlasUploads.Clear();
+		m_UploadArena.Clear();
 
 		if (presentSwapChains.IsEmpty())
 			return false;
@@ -2239,6 +2300,28 @@ namespace Fusion::Vulkan
 			0, nullptr, 
 			0, nullptr, 
 			1, &imageBarrier);
+	}
+
+	void FVulkanRenderBackend::TransitionAtlasImageLayout(VkCommandBuffer cmdBuffer, FTextureAtlas* atlas, VkImageLayout toLayout)
+	{
+		if (!atlas)
+			return;
+
+		TransitionImageLayout(cmdBuffer, atlas->m_Image, atlas->m_CurLayout, toLayout, atlas->m_SubresourceRange);
+		atlas->m_CurLayout = toLayout;
+	}
+
+	// Makes later transfer writes wait for earlier ones, when the layout doesn't change.
+	void FVulkanRenderBackend::TransferWriteBarrier(VkCommandBuffer cmdBuffer)
+	{
+		VkMemoryBarrier barrier{};
+		barrier.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
+		barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+		barrier.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+		vkCmdPipelineBarrier(cmdBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0,
+			1, &barrier,
+			0, nullptr,
+			0, nullptr);
 	}
 
 	void FVulkanRenderBackend::UpdateAllSwapChains()

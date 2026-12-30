@@ -52,11 +52,23 @@ namespace Fusion::Vulkan
     {
     public:
 
-        // TODO: Add support for adding new array layers on the fly
-
         FTextureAtlas(FVulkanRenderBackend* backend, u32 size, u32 layerCount, VkFormat format);
 
-        ~FTextureAtlas();
+        ~FTextureAtlas() override;
+
+        FTextureAtlas(const FTextureAtlas&) = delete;
+        FTextureAtlas& operator=(const FTextureAtlas&) = delete;
+
+        FTextureAtlas(FTextureAtlas&& from) { MoveFrom(from); }
+
+        FTextureAtlas& operator=(FTextureAtlas&& from)
+        {
+	        if (this != &from)
+	        {
+                MoveFrom(from);
+	        }
+            return *this;
+        }
 
         void DeferredDestroy();
 
@@ -78,8 +90,15 @@ namespace Fusion::Vulkan
         u32 m_LayerCount = 0;
         VkFormat m_Format = VK_FORMAT_UNDEFINED;
         VkImageLayout m_CurLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+        
+        //! If this is larger than m_LayerCount, it means we need to grow this atlas.
+        u32 m_RequestedLayerCount = 0;
 
         VkImageSubresourceRange m_SubresourceRange{};
+
+    private:
+
+        void MoveFrom(FTextureAtlas& from);
     };
     
 } // namespace Fusion::Vulkan

@@ -88,9 +88,11 @@ namespace Fusion::Vulkan
 
 	FTextureAtlas::~FTextureAtlas()
 	{
-		vmaDestroyImage(m_Backend->GetVmaAllocator(), m_Image, m_Allocation);
+		if (m_Image != VK_NULL_HANDLE)
+			vmaDestroyImage(m_Backend->GetVmaAllocator(), m_Image, m_Allocation);
 		
-		vkDestroyImageView(m_Device, m_ImageView, VULKAN_CPU_ALLOCATOR);
+		if (m_ImageView != VK_NULL_HANDLE)
+			vkDestroyImageView(m_Device, m_ImageView, VULKAN_CPU_ALLOCATOR);
 	}
 
 	void FTextureAtlas::DeferredDestroy()
@@ -114,4 +116,33 @@ namespace Fusion::Vulkan
 		m_Allocation = VK_NULL_HANDLE;
 	}
 
+	void FTextureAtlas::MoveFrom(FTextureAtlas& from)
+	{
+		// Earlier frames may still be drawing with the image this replaces.
+		if (m_Image != VK_NULL_HANDLE)
+			DeferredDestroy();
+
+		// Not cleared in `from`: its destructor still uses both, even with nothing left to destroy.
+		m_Backend = from.m_Backend;
+		m_Device = from.m_Device;
+
+		m_HasBeenCleared = from.m_HasBeenCleared; from.m_HasBeenCleared = false;
+
+		m_ImageCI = from.m_ImageCI;
+		m_ImageViewCI = from.m_ImageViewCI; from.m_ImageViewCI.image = VK_NULL_HANDLE;
+		m_AllocCI = from.m_AllocCI;
+
+		m_AllocationInfo = from.m_AllocationInfo; from.m_AllocationInfo = {};
+		m_Allocation = from.m_Allocation; from.m_Allocation = VK_NULL_HANDLE;
+		m_Image = from.m_Image; from.m_Image = VK_NULL_HANDLE;
+		m_ImageView = from.m_ImageView; from.m_ImageView = VK_NULL_HANDLE;
+
+		m_Size = from.m_Size; from.m_Size = 0;
+		m_LayerCount = from.m_LayerCount; from.m_LayerCount = 0;
+		m_Format = from.m_Format;
+		m_CurLayout = from.m_CurLayout; from.m_CurLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+		m_RequestedLayerCount = from.m_RequestedLayerCount; from.m_RequestedLayerCount = 0;
+
+		m_SubresourceRange = from.m_SubresourceRange; from.m_SubresourceRange = {};
+	}
 } // namespace Fusion::Vulkan

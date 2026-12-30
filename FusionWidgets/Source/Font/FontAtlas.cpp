@@ -124,7 +124,15 @@ namespace Fusion
                 .Weight = font.GetWeight(),
                 .Style = font.GetStyle()
             }, &codePoint, 1);
-            return {};
+
+            it = m_Glyphs.Find({
+	            .Family = font.GetFamily(),
+	            .Weight = font.GetWeight(),
+	            .Style = font.GetStyle(),
+	            .CodePoint = codePoint
+            });
+
+            return it != m_Glyphs.End() ? it->second : FGlyph();
         }
 
         return it->second;
@@ -243,32 +251,45 @@ namespace Fusion
 
             u8* pixels = bitmap.buffer;
 
-            IPtr<FAtlasImageLayer> layer = m_AtlasImageLayers[m_CurLayerIndex];
             FVec2i glyphRectSize = FVec2i(glyph.Width + kSdfPadding, glyph.Height + kSdfPadding);
             int outX = 0, outY = 0;
 
-            if (layer->TryInsertGlyph(glyphRectSize, outX, outY))
+            if (!m_AtlasImageLayers[m_CurLayerIndex]->TryInsertGlyph(glyphRectSize, outX, outY))
             {
-                outX += kSdfPadding / 2;
-                outY += kSdfPadding / 2;
-
-                glyph.AtlasLayerIndex = m_CurLayerIndex;
-                glyph.X = outX;
-                glyph.Y = outY;
-
-                m_Glyphs.Add({ .Family = key.Family, .Weight = key.Weight, .Style = key.Style, .CodePoint = codePoint }, glyph);
-
-                if (pixels != nullptr)
+                if (m_CurLayerIndex + 1 >= (int)kMaxLayers)
                 {
-                    renderBackend->UploadAtlasRegionAsync(m_AtlasHandle, m_CurLayerIndex,
-                        FVec2i(outX, outY),
-                        FVec2i(bitmap.width, bitmap.rows),
-                        pixels, bitmap.pitch);
+                    // FIXME: Need a better way to clear unused font glyphs. (for future)
+                    FUSION_LOG_WARNING("FontAtlas", "Failed to add a new glyph. Reached max capacity of font atlas layers: {}", kMaxLayers);
+                    return;
+                }
+
+                m_AtlasImageLayers.Add(new FAtlasImageLayer);
+                m_CurLayerIndex++;
+
+                renderBackend->GrowLayeredAtlas(m_AtlasHandle, (u32)m_AtlasImageLayers.Size());
+
+                if (!m_AtlasImageLayers[m_CurLayerIndex]->TryInsertGlyph(glyphRectSize, outX, outY))
+                {
+                    FUSION_LOG_WARNING("FontAtlas", "Could not add a glyph to an empty atlas. The glyph is probably way too big for the atlas.");
+                    return;
                 }
             }
-            else
+
+            outX += kSdfPadding / 2;
+            outY += kSdfPadding / 2;
+
+            glyph.AtlasLayerIndex = m_CurLayerIndex;
+            glyph.X = outX;
+            glyph.Y = outY;
+
+            m_Glyphs.Add({ .Family = key.Family, .Weight = key.Weight, .Style = key.Style, .CodePoint = codePoint }, glyph);
+
+            if (pixels != nullptr)
             {
-	            // TODO: Allocate new layer and increment m_CurLayerIndex
+                renderBackend->UploadAtlasRegionAsync(m_AtlasHandle, m_CurLayerIndex,
+                    FVec2i(outX, outY),
+                    FVec2i(bitmap.width, bitmap.rows),
+                    pixels, bitmap.pitch);
             }
         }
     }

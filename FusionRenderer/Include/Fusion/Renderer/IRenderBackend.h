@@ -66,6 +66,10 @@ namespace Fusion
     		FVec2i pos, FVec2i size,
     		const u8* pixels, int pitch) = 0;
 
+		
+		//! @brief Increases the number of array layers in atlas to match numLayers.
+		virtual void GrowLayeredAtlas(FAtlasHandle atlas, u32 numLayers) = 0;
+
 		virtual void SetFontAtlas(FInstanceHandle instance, FAtlasHandle atlas) = 0;
 		virtual void SetImageAtlas(FInstanceHandle instance, FAtlasHandle atlas) = 0;
 

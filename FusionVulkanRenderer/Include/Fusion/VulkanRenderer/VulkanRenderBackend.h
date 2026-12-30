@@ -225,6 +225,8 @@ namespace Fusion::Vulkan
             FVec2i pos, FVec2i size,
             const u8* pixels, int pitch) override;
 
+        void GrowLayeredAtlas(FAtlasHandle atlas, u32 numLayers) override;
+
         void SetFontAtlas(FInstanceHandle instance, FAtlasHandle atlas) override;
 
         void SetImageAtlas(FInstanceHandle instance, FAtlasHandle atlas) override;
@@ -248,6 +250,10 @@ namespace Fusion::Vulkan
 		void ShutdownVulkan();
 
         void TransitionImageLayout(VkCommandBuffer cmdBuffer, VkImage image, VkImageLayout curLayout, VkImageLayout toLayout, VkImageSubresourceRange subresourceRange);
+
+        void TransitionAtlasImageLayout(VkCommandBuffer cmdBuffer, FTextureAtlas* atlas, VkImageLayout toLayout);
+
+        void TransferWriteBarrier(VkCommandBuffer cmdBuffer);
 
         // - Window & SwapChain -
 
