@@ -5,7 +5,9 @@
 
 namespace Fusion
 {
-	static void RefreshChecksInside(Ref<FWidget> widget)
+	//! @brief Finds the items inside other widgets too.
+	template<typename TCallback>
+	static void ForEachItem(Ref<FWidget> widget, const TCallback& callback)
 	{
 		for (int i = 0; i < widget->GetChildCount(); i++)
 		{
@@ -14,9 +16,9 @@ namespace Fusion
 				continue;
 
 			if (Ref<FMenuItem> item = child->Cast<FMenuItem>())
-				item->RefreshCheck();
+				callback(*item);
 			else
-				RefreshChecksInside(child);
+				ForEachItem(child, callback);
 		}
 	}
 
@@ -43,9 +45,31 @@ namespace Fusion
 		);
 	}
 
+	void FMenu::SetParentSurfaceRecursive(Ref<FSurface> surface)
+	{
+		Super::SetParentSurfaceRecursive(surface);
+
+		if (surface)
+			AlignItems();
+	}
+
 	void FMenu::RefreshChecks()
 	{
-		RefreshChecksInside(m_ContentBox);
+		ForEachItem(m_ContentBox, [](FMenuItem& item) { item.RefreshCheck(); });
+	}
+
+	void FMenu::AlignItems()
+	{
+		bool hasCheck = false;
+		bool hasIcon = false;
+
+		ForEachItem(m_ContentBox, [&](FMenuItem& item)
+		{
+			hasCheck |= item.CheckType() != EMenuItemCheck::None;
+			hasIcon |= item.Icon().IsValid();
+		});
+
+		ForEachItem(m_ContentBox, [&](FMenuItem& item) { item.ReserveSpace(hasCheck, hasIcon); });
 	}
 
 } // namespace Fusion

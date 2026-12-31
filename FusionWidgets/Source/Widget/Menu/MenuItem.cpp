@@ -127,9 +127,42 @@ namespace Fusion
 			);
 		}
 
-		m_CheckContainer->Excluded(m_CheckType == EMenuItemCheck::None);
-
+		UpdateSpace();
 		RefreshCheck();
+		AlignMenu();
+	}
+
+	void FMenuItem::ChangeIcon(FName icon)
+	{
+		m_Icon->Image(icon);
+
+		UpdateSpace();
+		AlignMenu();
+	}
+
+	void FMenuItem::ReserveSpace(bool forCheck, bool forIcon)
+	{
+		m_ReserveCheckSpace = forCheck;
+		m_ReserveIconSpace = forIcon;
+
+		UpdateSpace();
+	}
+
+	void FMenuItem::UpdateSpace()
+	{
+		// A hidden check box is always as wide as the theme's real ones.
+		if (m_ReserveCheckSpace && !m_CheckContainer->GetChild())
+			m_CheckContainer->Child(FNew(FCheckBox).Visible(false));
+
+		m_CheckContainer->Excluded(m_CheckType == EMenuItemCheck::None && !m_ReserveCheckSpace);
+		m_Icon->Excluded(!Icon().IsValid() && !m_ReserveIconSpace);
+	}
+
+	void FMenuItem::AlignMenu()
+	{
+		// Before the menu opens there is nothing to do, because it lines up its items when it does.
+		if (Ref<FMenu> menu = m_ParentMenu.Lock())
+			menu->AlignItems();
 	}
 
 } // namespace Fusion

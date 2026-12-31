@@ -32,9 +32,18 @@ namespace Fusion
         //! @brief Asks IsChecked again. FMenu::RefreshChecks() does this for every item.
         void RefreshCheck();
 
+        //! @brief Keeps the space of a check or an icon even if this item has none. FMenu::AlignItems() sets this.
+        void ReserveSpace(bool forCheck, bool forIcon);
+
     private: // - Internal -
 
         void ChangeCheckType(EMenuItemCheck checkType);
+        void ChangeIcon(FName icon);
+
+        void UpdateSpace();
+
+        //! @brief The first check or icon in an open menu moves the texts of all its items.
+        void AlignMenu();
 
         //! @brief Only the check box or radio button was clicked, not the rest of the item.
         void OnCheckClicked();
@@ -50,6 +59,9 @@ namespace Fusion
 
         EMenuItemCheck m_CheckType = EMenuItemCheck::None;
 
+        bool m_ReserveCheckSpace = false;
+        bool m_ReserveIconSpace = false;
+
     public: // - Fusion Properties -
 
         FUSION_PROPERTY_FORWARD(FString, Text, m_Label, Text);
@@ -61,7 +73,7 @@ namespace Fusion
 
         FUSION_PROPERTY_SET(FName, Icon)
         {
-            self.m_Icon->Image(value).Excluded(!value.IsValid());
+            self.ChangeIcon(value);
             return self;
         }
 

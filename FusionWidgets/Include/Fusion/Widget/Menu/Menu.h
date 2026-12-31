@@ -15,10 +15,15 @@ namespace Fusion
 
         void Construct() override;
 
+        void SetParentSurfaceRecursive(Ref<FSurface> surface) override;
+
     public: // - Public API -
 
         //! @brief Asks every item again if it is checked.
         void RefreshChecks();
+
+        //! @brief Lines up the items' texts: if one item has a check or an icon, every item gets the space for it.
+        void AlignItems();
 
     private: // - Internal -
 
