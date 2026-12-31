@@ -8,9 +8,9 @@ namespace Fusion
 	FSplitBox::FSplitBox()
 	{
 		m_Spacing = 5.0f;
-		m_SplitterSizeRatio = 1.5f;
-		m_SplitterHoverColor = FColors::White.WithAlpha(0.5f);
-	    m_SplitterColor = FColor(0, 0, 0, 0);
+		m_SplitterSizeRatio.SetDefault(1.5f);
+		m_SplitterHoverColor.SetDefault(FColors::White.WithAlpha(0.5f));
+	    m_SplitterColor.SetDefault(FColor(0, 0, 0, 0));
 	    m_CanResizeSplitter = true;
 	}
 

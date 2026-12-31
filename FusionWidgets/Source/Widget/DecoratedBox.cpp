@@ -7,8 +7,8 @@ namespace Fusion
 {
 	FDecoratedBox::FDecoratedBox()
 	{
-		m_Shape         = FRectangle();
-		m_OutlineOffset = 2.0f;
+		m_Shape.SetDefault(FRectangle());
+		m_OutlineOffset.SetDefault(2.0f);
 	}
 
 	FVec2 FDecoratedBox::MeasureContent(FVec2 availableSize)

@@ -89,17 +89,75 @@ namespace Fusion::Tests
 		value.Add(2, Disabled);
 		value.Add(3, Hovered);
 		value.Add(4, Pressed | Hovered);
-		EXPECT_EQ(value.Resolve(Disabled | Hovered), 2);
-		EXPECT_EQ(value.Resolve(Disabled | Hovered | Pressed), 2);
+		EXPECT_EQ(*value.Resolve(Disabled | Hovered), 2);
+		EXPECT_EQ(*value.Resolve(Disabled | Hovered | Pressed), 2);
 
 		// Among overrides for Disabled, the more specific one still wins.
 		value.Add(5, Disabled | Checked);
-		EXPECT_EQ(value.Resolve(Disabled | Checked | Hovered), 5);
+		EXPECT_EQ(*value.Resolve(Disabled | Checked | Hovered), 5);
 
 		// Nothing changes for an enabled widget.
-		EXPECT_EQ(value.Resolve(Hovered), 3);
-		EXPECT_EQ(value.Resolve(Hovered | Pressed), 4);
-		EXPECT_EQ(value.Resolve(Checked), 1);
+		EXPECT_EQ(*value.Resolve(Hovered), 3);
+		EXPECT_EQ(*value.Resolve(Hovered | Pressed), 4);
+		EXPECT_EQ(*value.Resolve(Checked), 1);
+	}
+
+	TEST(StyleValueTest, NoValueForAStateIsNull)
+	{
+		using enum EStyleState;
+
+		FStyleValue<f32> value;
+		EXPECT_EQ(value.Resolve(Default), nullptr);
+		EXPECT_EQ(value.Resolve(Hovered), nullptr);
+
+		value.Add(3, Hovered);
+		EXPECT_EQ(value.Resolve(Default), nullptr);
+		EXPECT_EQ(value.Resolve(Pressed), nullptr);
+		ASSERT_NE(value.Resolve(Hovered | Pressed), nullptr);
+		EXPECT_EQ(*value.Resolve(Hovered | Pressed), 3);
+	}
+
+	TEST(StyleValueTest, ZeroIsStillAValue)
+	{
+		using enum EStyleState;
+
+		FStyleValue<f32> value;
+		value.Add(0, Default);
+		ASSERT_NE(value.Resolve(Default), nullptr);
+		EXPECT_EQ(*value.Resolve(Default), 0);
+		ASSERT_NE(value.Resolve(Hovered), nullptr);
+		EXPECT_EQ(*value.Resolve(Hovered), 0);
+	}
+
+	TEST_F(FWidgetTest, HoverOnlyStyleUsesTheDefaultOtherwise)
+	{
+		FTestApp app;
+		Ref<FTheme> theme = NewObject<FTheme>(nullptr);
+		theme->MergeStyleSheet(FUSION_STYLE_SHEET
+		{
+			FUSION_STYLE(FButton, "HoverOnly", OutlineOffset)
+			{
+				FUSION_ON(Hovered) { OutlineOffset = 9.0f; }
+			}
+		});
+		app.App->SetRootTheme(theme);
+
+		Ref<FButton> button = NewObject<FButton>(nullptr);
+		const f32 defaultOffset = button->OutlineOffset();
+		ASSERT_NE(defaultOffset, 0);
+		button->Style("HoverOnly");
+		app.Platform.MousePosition = FVec2(-10, -10);
+		app.Open(button);
+		app.Tick(2);
+		EXPECT_EQ(button->OutlineOffset(), defaultOffset);
+
+		app.Platform.MousePosition = FVec2(400, 300);
+		app.Tick(2);
+		EXPECT_EQ(button->OutlineOffset(), 9);
+
+		app.Platform.MousePosition = FVec2(-10, -10);
+		app.Tick(2);
+		EXPECT_EQ(button->OutlineOffset(), defaultOffset);
 	}
 
 	TEST_F(FWidgetTest, ButtonDisabledUnderTheMouseLooksDisabled)
@@ -262,6 +320,125 @@ namespace Fusion::Tests
 		Button->Style("Plain");
 		Wait(500);
 		EXPECT_FLOAT_EQ(Redness(), 0.5f);
+	}
+
+	TEST_F(TransitionTest, FinishedAnimationSurvivesHovering)
+	{
+		Open(FUSION_STYLE_SHEET { ANIMATED_BUTTON(FTransition::MakeTween(0.05f)) });
+
+		FAnimate_Tween(Button, Background).To(FBrush(FColor(0.5f, 0, 0))).Duration(0.05f).Play();
+		Wait(150);
+		ASSERT_FLOAT_EQ(Redness(), 0.5f);
+
+		Hover(true);
+		Wait(150);
+		EXPECT_FLOAT_EQ(Redness(), 0.5f);
+
+		Hover(false);
+		Wait(150);
+		EXPECT_FLOAT_EQ(Redness(), 0.5f);
+	}
+
+	TEST_F(FWidgetTest, StyleThatDoesNotSetAPropertyBringsBackItsDefault)
+	{
+		FTestApp app;
+		Ref<FTheme> theme = NewObject<FTheme>(nullptr);
+		theme->MergeStyleSheet(FUSION_STYLE_SHEET
+		{
+			FUSION_STYLE(FButton, "Offset", OutlineOffset)
+			{
+				OutlineOffset = 9.0f;
+			}
+			FUSION_STYLE(FButton, "NoOffset", Background)
+			{
+				Background = FColors::Red;
+			}
+		});
+		app.App->SetRootTheme(theme);
+
+		Ref<FButton> button = NewObject<FButton>(nullptr);
+		const f32 defaultOffset = button->OutlineOffset();
+		button->Style("Offset");
+		app.Open(button);
+		app.Tick(2);
+		ASSERT_EQ(button->OutlineOffset(), 9);
+
+		button->Style("NoOffset");
+		app.Tick(2);
+		EXPECT_EQ(button->OutlineOffset(), defaultOffset);
+	}
+
+	//! @brief Checks the layout instead of the getter, because the two could once disagree.
+	class ScrollbarLayoutTest : public FWidgetTest
+	{
+	protected:
+
+		FTestApp App;
+		Ref<FScrollBox> ScrollBox;
+		Ref<FButton> Content;
+
+		void Open()
+		{
+			Ref<FTheme> theme = NewObject<FTheme>(nullptr);
+			theme->MergeStyleSheet(FUSION_STYLE_SHEET
+			{
+				FUSION_STYLE(FScrollBox, "Thin", ScrollbarThickness)
+				{
+					ScrollbarThickness = 10.0f;
+				}
+				FUSION_STYLE(FScrollBox, "Thick", ScrollbarThickness)
+				{
+					ScrollbarThickness = 40.0f;
+					Transition(ScrollbarThickness, FTransition::MakeTween(0.1f));
+				}
+			});
+			App.App->SetRootTheme(theme);
+
+			Content = NewObject<FButton>(nullptr);
+			Content->HAlign(EHAlign::Fill);
+			Content->MinHeight(2000);
+
+			ScrollBox = NewObject<FScrollBox>(nullptr);
+			ScrollBox->Style("Thin");
+			ScrollBox->Child(*Content);
+			App.Open(ScrollBox);
+			App.Tick(2);
+			ASSERT_FLOAT_EQ(ThicknessInLayout(), 10);
+		}
+
+		void Wait(int ms)
+		{
+			const auto end = std::chrono::steady_clock::now() + std::chrono::milliseconds(ms);
+			while (std::chrono::steady_clock::now() < end)
+			{
+				App.Tick();
+				std::this_thread::sleep_for(std::chrono::milliseconds(5));
+			}
+			App.Tick();
+		}
+
+		f32 ThicknessInLayout() const { return ScrollBox->GetLayoutSize().x - Content->GetLayoutSize().x; }
+	};
+
+	TEST_F(ScrollbarLayoutTest, AnimatingAValueSetFromCodeReachesTheLayout)
+	{
+		Open();
+		ScrollBox->ScrollbarThickness(20);
+		FAnimate_Tween(ScrollBox, ScrollbarThickness).To(30.0f).Duration(0.05f).Play();
+		Wait(150);
+		EXPECT_FLOAT_EQ(ThicknessInLayout(), 30);
+	}
+
+	TEST_F(ScrollbarLayoutTest, TransitionDoesNotOverwriteAValueSetFromCode)
+	{
+		Open();
+		ScrollBox->Style("Thick");
+		App.Tick();
+		ASSERT_TRUE(App.App->FindAnimation(ScrollBox, "ScrollbarThickness").IsValid());
+
+		ScrollBox->ScrollbarThickness(20);
+		Wait(200);
+		EXPECT_FLOAT_EQ(ThicknessInLayout(), 20);
 	}
 
 	TEST(StylePropertyTest, DefaultIsUsedWithoutAStyle)

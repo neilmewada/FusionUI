@@ -264,18 +264,19 @@ namespace Fusion
             NotifyPropertyModified(name, dirtyFlags);
         }
 
-        //! @brief Sets a style property from code, so that styles no longer change it.
-        template<typename T>
-        void SetInlinePropertyValue(std::optional<T>& inlineStorage, T& storage, const T& value, const FName& name, EPropertyDirtyFlags dirtyFlags)
+        //! @brief INTERNAL USE ONLY. Notifies only if the value that shows has changed.
+        template<typename T, typename TCallback>
+        void ChangeStyleProperty(TStyleProperty<T>& property, const FName& name, EPropertyDirtyFlags dirtyFlags, TCallback&& change)
         {
+            const T before = property.Get(); // A copy, because the change can free the inline value.
+            change();
+
             if constexpr (TFEquitable<T>::Value)
             {
-                if (inlineStorage.has_value() && TFEquitable<T>::AreEqual(*inlineStorage, value))
+                if (TFEquitable<T>::AreEqual(before, property.Get()))
                     return;
             }
 
-            inlineStorage = value;
-            storage = value;
             NotifyPropertyModified(name, dirtyFlags);
         }
 

@@ -11,7 +11,7 @@
 #define FUSION_WIDGET(WidgetClass, SuperClass)\
 	FUSION_CLASS(WidgetClass, SuperClass)
 
-// The setters are thin on purpose: the logic is in FWidget::SetPropertyValue() and SetInlinePropertyValue().
+// The setters are thin on purpose: the logic is in FWidget::SetPropertyValue() and ChangeStyleProperty().
 // DirtyFlags is the name of an EPropertyDirtyFlags value.
 #define __FUSION_PROPERTY(PropertyType, PropertyName, DirtyFlags)\
     protected:\
@@ -25,8 +25,8 @@
 			self.SetPropertyValue(self.m_##PropertyName, value, nameValue, Fusion::EPropertyDirtyFlags::DirtyFlags);\
 			return self;\
 		}\
-		void __StyleBypassSetter_##PropertyName(PropertyType const& value) { PropertyName(value); }\
-		void __AnimBypassSetter_##PropertyName(PropertyType const& value) { PropertyName(value); }
+		void __SetStyled_##PropertyName(PropertyType const& value) { PropertyName(value); }\
+		void __SetAnimated_##PropertyName(PropertyType const& value) { PropertyName(value); }
 
 #define __FUSION_PROPERTY_FORWARD(PropertyType, PropertyName, m_ForwardingVariable, ForwardingPropertyName)\
 	PropertyType PropertyName() const { FUSION_ASSERT(m_ForwardingVariable != nullptr, "Forward property " #PropertyName " called on a nullptr forward object."); return m_ForwardingVariable->ForwardingPropertyName(); }\
@@ -36,41 +36,40 @@
 		self.m_ForwardingVariable->ForwardingPropertyName(value);\
 		return self;\
 	}\
-	void __StyleBypassSetter_##PropertyName(PropertyType const& value) {\
+	void __SetStyled_##PropertyName(PropertyType const& value) {\
 		static_assert(std::is_same_v<std::remove_cvref_t<decltype(std::declval<TPtrType<decltype(m_ForwardingVariable)>::Type>().ForwardingPropertyName())>, PropertyType>, "Property Type mismatch with the wrapped property.");\
 		FUSION_ASSERT(m_ForwardingVariable != nullptr, "Forward property " #PropertyName " called on a nullptr forward object.");\
-		m_ForwardingVariable->__StyleBypassSetter_##ForwardingPropertyName(value);\
+		m_ForwardingVariable->__SetStyled_##ForwardingPropertyName(value);\
 	}\
-	void __AnimBypassSetter_##PropertyName(PropertyType const& value) {\
+	void __SetAnimated_##PropertyName(PropertyType const& value) {\
 		FUSION_ASSERT(m_ForwardingVariable != nullptr, "Forward property " #PropertyName " called on a nullptr forward object.");\
-		m_ForwardingVariable->__AnimBypassSetter_##ForwardingPropertyName(value);\
+		m_ForwardingVariable->__SetAnimated_##ForwardingPropertyName(value);\
 	}\
 
 #define FUSION_PROPERTY_FORWARD(PropertyType, PropertyName, m_ForwardingVariable, ForwardingPropertyName) __FUSION_PROPERTY_FORWARD(PropertyType, PropertyName, m_ForwardingVariable, ForwardingPropertyName)
 
 #define __FUSION_STYLE_PROPERTY(PropertyType, PropertyName, DirtyFlags)\
     protected:\
-		std::optional<PropertyType> m_Inline##PropertyName;\
-		PropertyType m_##PropertyName = {};\
+		::Fusion::TStyleProperty<PropertyType> m_##PropertyName = {};\
     public:\
 		using __StylableProperty_##PropertyName = PropertyType;\
-		PropertyType PropertyName() const { return m_Inline##PropertyName.has_value() ? m_Inline##PropertyName.value() : m_##PropertyName; }\
+		PropertyType PropertyName() const { return m_##PropertyName.Get(); }\
 		template<typename TSelf>\
 		TSelf& PropertyName(this TSelf& self, PropertyType const& value) {\
 			ZoneScoped;\
-			thread_local const Fusion::FName nameValue = #PropertyName;\
-			self.SetInlinePropertyValue(self.m_Inline##PropertyName, self.m_##PropertyName, value, nameValue, Fusion::EPropertyDirtyFlags::DirtyFlags);\
+			thread_local const ::Fusion::FName nameValue = #PropertyName;\
+			self.ChangeStyleProperty(self.m_##PropertyName, nameValue, ::Fusion::EPropertyDirtyFlags::DirtyFlags, [&]{ self.m_##PropertyName.SetInline(value); });\
 			return self;\
 		}\
-		void __StyleBypassSetter_##PropertyName(PropertyType const& value) {\
+		void __SetStyled_##PropertyName(PropertyType const& value) {\
 			ZoneScoped;\
 			thread_local const Fusion::FName nameValue = #PropertyName;\
-			this->SetPropertyValue(m_##PropertyName, value, nameValue, Fusion::EPropertyDirtyFlags::DirtyFlags);\
+			this->ChangeStyleProperty(this->m_##PropertyName, nameValue, ::Fusion::EPropertyDirtyFlags::DirtyFlags, [&]{ this->m_##PropertyName.SetStyled(value); });\
 		}\
-		void __AnimBypassSetter_##PropertyName(PropertyType const& value) {\
+		void __SetAnimated_##PropertyName(PropertyType const& value) {\
 			ZoneScoped;\
 			thread_local const Fusion::FName nameValue = #PropertyName;\
-			this->SetPropertyValue(m_Inline##PropertyName.has_value() ? *m_Inline##PropertyName : m_##PropertyName, value, nameValue, Fusion::EPropertyDirtyFlags::DirtyFlags);\
+			this->ChangeStyleProperty(this->m_##PropertyName, nameValue, ::Fusion::EPropertyDirtyFlags::DirtyFlags, [&]{ this->m_##PropertyName.SetInline(value); });\
 		}
 
 
@@ -104,35 +103,42 @@
 			return self;\
 		}
 
-// Compares with where the property is heading, not where it is now. Otherwise a state that flips back before
-// the value moved would leave the old animation running.
+// Each style property goes through these steps, in this order:
+// 1. Find the target: the style's value for the current state, or else the constructor's default.
+// 2. If code has set the property, store the target underneath. Nobody can see it, so there is no transition,
+//    and a running animation belongs to the code.
+// 3. Stop if the property is already heading there. Comparing with where it is now would leave the old transition
+//    running when a state flips back before the value has moved.
+// 4. Start the transition, if there is one. Otherwise stop the old one first, so that it can't overwrite the target.
 #define __FUSION_APPLY_STYLE(PropertyName)\
-	if (!m_Inline##PropertyName.has_value())\
 	{\
-		using FPropertyType = decltype(m_##PropertyName);\
-		FPropertyType value;\
-		if (style.TryGet(#PropertyName, value, GetStyleState()))\
+		using FPropertyType = __StylableProperty_##PropertyName;\
+		FPropertyType target;\
+		if (!style.TryGet(#PropertyName, target, GetStyleState()))\
+			target = m_##PropertyName.GetDefault();\
+		if (m_##PropertyName.HasInline())\
 		{\
-			const FPropertyType* heading = &m_##PropertyName;\
+			__SetStyled_##PropertyName(target);\
+		}\
+		else\
+		{\
+			const FPropertyType* transitionTarget = nullptr;\
 			if constexpr (FAnimatable<FPropertyType>::Supported)\
-			{\
-				if (const FPropertyType* target = FAnimate::FindTarget<FPropertyType>(this, #PropertyName))\
-					heading = target;\
-			}\
-			bool areEqual = false;\
+				transitionTarget = FAnimate::FindTarget<FPropertyType>(this, #PropertyName);\
+			bool alreadyHeadingThere = false;\
 			if constexpr (TFEquitable<FPropertyType>::Value)\
-			{\
-				areEqual = TFEquitable<FPropertyType>::AreEqual(*heading, value);\
-			}\
-			if constexpr (FAnimatable<FPropertyType>::Supported)\
+				alreadyHeadingThere = TFEquitable<FPropertyType>::AreEqual(transitionTarget ? *transitionTarget : m_##PropertyName.GetStyled(), target);\
+			if (!alreadyHeadingThere)\
 			{\
 				FTransition transition;\
-				if (!areEqual && style.TryGetTransition(#PropertyName, transition) && transition.Type != ETransitionType::None)\
+				if constexpr (FAnimatable<FPropertyType>::Supported)\
 				{\
+					if (!style.TryGetTransition(#PropertyName, transition))\
+						transition.Type = ETransitionType::None;\
 					if (transition.Type == ETransitionType::Tween)\
 					{\
-						__FAnimate(Tween, this, PropertyName, __StyleBypassSetter_)\
-						.To(value)\
+						__FAnimate(Tween, this, PropertyName, __SetStyled_)\
+						.To(target)\
 						.Duration(transition.Tween.Duration)\
 						.Easing(transition.Tween.Easing)\
 						.Delay(transition.Tween.Delay)\
@@ -140,24 +146,20 @@
 					}\
 					else if (transition.Type == ETransitionType::Spring)\
 					{\
-						__FAnimate(Spring, this, PropertyName, __StyleBypassSetter_)\
-						.Target(value)\
+						__FAnimate(Spring, this, PropertyName, __SetStyled_)\
+						.Target(target)\
 						.Damping(transition.Spring.Damping)\
 						.Stiffness(transition.Spring.Stiffness)\
 						.Delay(transition.Spring.Delay)\
 						.Play();\
 					}\
 				}\
-				else if (!areEqual)\
+				if (transition.Type == ETransitionType::None)\
 				{\
-					if (heading != &m_##PropertyName)\
+					if (transitionTarget)\
 						GetApplication()->TerminateAnimation(this, #PropertyName);\
-					__StyleBypassSetter_##PropertyName(value);\
+					__SetStyled_##PropertyName(target);\
 				}\
-			}\
-			else if (!areEqual)\
-			{\
-				__StyleBypassSetter_##PropertyName(value);\
 			}\
 		}\
 	}
@@ -258,5 +260,5 @@
         [](const auto& animWidget) { return animWidget.PropertyName(); },\
         [](auto& animWidget, const auto& animValue) { animWidget.SetterPrefix##PropertyName(animValue); })
 
-#define FAnimate_Tween(widgetPtr, PropertyName) __FAnimate(Tween, widgetPtr, PropertyName, __AnimBypassSetter_)
-#define FAnimate_Spring(widgetPtr, PropertyName) __FAnimate(Spring, widgetPtr, PropertyName, __AnimBypassSetter_)
+#define FAnimate_Tween(widgetPtr, PropertyName) __FAnimate(Tween, widgetPtr, PropertyName, __SetAnimated_)
+#define FAnimate_Spring(widgetPtr, PropertyName) __FAnimate(Spring, widgetPtr, PropertyName, __SetAnimated_)

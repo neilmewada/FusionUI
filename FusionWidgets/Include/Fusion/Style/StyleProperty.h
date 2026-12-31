@@ -18,6 +18,13 @@ namespace Fusion
             return m_Inline.HasValue() ? *m_Inline : m_Styled;
         }
 
+        const T& GetDefault() const { return m_Default; }
+
+        //! @brief The style's value, even if an inline value covers it.
+        const T& GetStyled() const { return m_Styled; }
+
+        bool HasInline() const { return m_Inline.HasValue(); }
+
         void ResetToDefault()
         {
             m_Styled = m_Default;

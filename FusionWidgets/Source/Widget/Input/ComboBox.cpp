@@ -11,9 +11,9 @@ namespace Fusion
 
 		m_SelectedItemIndex = -1;
 
-		m_TextColor = FColors::DarkGray;
-		m_Font = FFont::Regular(FFont::kDefaultFamilyName, FFont::kDefaultPointSize);
-		m_TextHAlign = EHAlign::Left;
+		m_TextColor.SetDefault(FColors::DarkGray);
+		m_Font.SetDefault(FFont::Regular(FFont::kDefaultFamilyName, FFont::kDefaultPointSize));
+		m_TextHAlign.SetDefault(EHAlign::Left);
 	}
 
 	FVec2 FComboBox::MeasureContent([[maybe_unused]] FVec2 availableSize)

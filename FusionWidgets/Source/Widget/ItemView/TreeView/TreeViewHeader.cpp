@@ -7,7 +7,7 @@ namespace Fusion
 {
     FTreeViewHeader::FTreeViewHeader()
     {
-        m_CellPadding = FMargin(2, 1, 2, 1) * 5.0f;
+        m_CellPadding.SetDefault(FMargin(2, 1, 2, 1) * 5.0f);
     }
 
     void FTreeViewHeader::Construct()

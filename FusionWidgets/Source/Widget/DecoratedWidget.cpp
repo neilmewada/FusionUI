@@ -7,8 +7,8 @@ namespace Fusion
 {
 	FDecoratedWidget::FDecoratedWidget()
 	{
-		m_Shape = FRectangle();
-		m_OutlineOffset = 2.0f;
+		m_Shape.SetDefault(FRectangle());
+		m_OutlineOffset.SetDefault(2.0f);
 	}
 
 	void FDecoratedWidget::Paint(FPainter& painter)

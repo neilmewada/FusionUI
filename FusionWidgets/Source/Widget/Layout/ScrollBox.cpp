@@ -10,8 +10,8 @@ namespace Fusion
         m_CanScrollVertical          = true;
         m_CanScrollHorizontal        = false;
         m_ScrollOffset               = FVec2(0, 0);
-        m_ScrollbarThickness         = 8.0f;
-        m_ScrollbarPadding           = 2.0f;
+        m_ScrollbarThickness.SetDefault(8.0f);
+        m_ScrollbarPadding.SetDefault(2.0f);
         m_ScrollSpeed                = 40.0f;
         m_VerticalScrollVisibility   = EScrollbarVisibility::Auto;
         m_HorizontalScrollVisibility = EScrollbarVisibility::Auto;
@@ -34,8 +34,8 @@ namespace Fusion
         const FMargin contentPadding = ContentPadding();
 
         // Reserve space for scrollbars on axes that may show them.
-        f32 vertStripW = (m_CanScrollVertical   && m_VerticalScrollVisibility   != EScrollbarVisibility::AlwaysHidden) ? m_ScrollbarThickness : 0.0f;
-        f32 horzStripH = (m_CanScrollHorizontal && m_HorizontalScrollVisibility != EScrollbarVisibility::AlwaysHidden) ? m_ScrollbarThickness : 0.0f;
+        f32 vertStripW = (m_CanScrollVertical   && m_VerticalScrollVisibility   != EScrollbarVisibility::AlwaysHidden) ? ScrollbarThickness() : 0.0f;
+        f32 horzStripH = (m_CanScrollHorizontal && m_HorizontalScrollVisibility != EScrollbarVisibility::AlwaysHidden) ? ScrollbarThickness() : 0.0f;
 
         if (GetChild() && !GetChild()->IsExcluded())
         {
@@ -131,19 +131,19 @@ namespace Fusion
         m_bShowVertScrollbar = ShouldShowVert();
         m_bShowHorzScrollbar = ShouldShowHorz();
 
-        if (m_bShowVertScrollbar) viewportSize.x -= m_ScrollbarThickness;
-        if (m_bShowHorzScrollbar) viewportSize.y -= m_ScrollbarThickness;
+        if (m_bShowVertScrollbar) viewportSize.x -= ScrollbarThickness();
+        if (m_bShowHorzScrollbar) viewportSize.y -= ScrollbarThickness();
 
         // Pass 2: shrinking the viewport on one axis may cause overflow on the other
         if (!m_bShowVertScrollbar && ShouldShowVert())
         {
             m_bShowVertScrollbar = true;
-            viewportSize.x -= m_ScrollbarThickness;
+            viewportSize.x -= ScrollbarThickness();
         }
         if (!m_bShowHorzScrollbar && ShouldShowHorz())
         {
             m_bShowHorzScrollbar = true;
-            viewportSize.y -= m_ScrollbarThickness;
+            viewportSize.y -= ScrollbarThickness();
         }
 
         m_ViewportSize = FVec2(FMath::Max(0.0f, viewportSize.x), FMath::Max(0.0f, viewportSize.y));
@@ -197,8 +197,8 @@ namespace Fusion
         }
 
         // Compute scrollbar rects (relative to content area origin)
-        const f32 pad       = m_ScrollbarPadding;
-        const f32 thickness = m_ScrollbarThickness;
+        const f32 pad       = ScrollbarPadding();
+        const f32 thickness = ScrollbarThickness();
 
         if (m_bShowVertScrollbar)
         {

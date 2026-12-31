@@ -10,14 +10,14 @@ namespace Fusion
 	FRadioButton::FRadioButton()
 	{
 		// As large as a check box.
-		m_Padding = FMargin(7.0f);
+		m_Padding.SetDefault(FMargin(7.0f));
 
 		m_MinWidth = m_MaxWidth = kDotSize;
 		m_MinHeight = m_MaxHeight = kDotSize;
 		m_VAlign = EVAlign::Center;
 
-		m_Shape = FCircle();
-		m_DotColor = FColors::White;
+		m_Shape.SetDefault(FCircle());
+		m_DotColor.SetDefault(FColors::White);
 	}
 
 	void FRadioButton::OnPropertyModified(const FName& propertyName)

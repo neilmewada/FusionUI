@@ -7,7 +7,7 @@ namespace Fusion
 {
     FWindow::FWindow()
     {
-        m_TitleBarHeight = 32.0f;
+        m_TitleBarHeight.SetDefault(32.0f);
     }
 
     void FWindow::Construct()

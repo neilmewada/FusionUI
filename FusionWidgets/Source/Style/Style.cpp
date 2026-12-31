@@ -84,83 +84,47 @@ namespace Fusion
 
 	bool FStyle::TryGet(const FName& propertyName, FBrush& outBrush, EStyleState state)
 	{
-		auto it = m_BrushValues.Find(propertyName);
-		if (it == m_BrushValues.End())
-			return false;
-		outBrush = it->second.Resolve(state);
-		return true;
+		return TryGetFrom(m_BrushValues, propertyName, outBrush, state);
 	}
 
 	bool FStyle::TryGet(const FName& propertyName, FPen& outPen, EStyleState state)
 	{
-		auto it = m_PenValues.Find(propertyName);
-		if (it == m_PenValues.End())
-			return false;
-		outPen = it->second.Resolve(state);
-		return true;
+		return TryGetFrom(m_PenValues, propertyName, outPen, state);
 	}
 
 	bool FStyle::TryGet(const FName& propertyName, FColor& outColor, EStyleState state)
 	{
-		auto it = m_ColorValues.Find(propertyName);
-		if (it == m_ColorValues.End())
-			return false;
-		outColor = it->second.Resolve(state);
-		return true;
+		return TryGetFrom(m_ColorValues, propertyName, outColor, state);
 	}
 
 	bool FStyle::TryGet(const FName& propertyName, FShape& outShape, EStyleState state)
 	{
-		auto it = m_ShapeValues.Find(propertyName);
-		if (it == m_ShapeValues.End())
-			return false;
-		outShape = it->second.Resolve(state);
-		return true;
+		return TryGetFrom(m_ShapeValues, propertyName, outShape, state);
 	}
 
 	bool FStyle::TryGet(const FName& propertyName, f32& outFloat, EStyleState state)
 	{
-		auto it = m_FloatValues.Find(propertyName);
-		if (it == m_FloatValues.End())
-			return false;
-		outFloat = it->second.Resolve(state);
-		return true;
+		return TryGetFrom(m_FloatValues, propertyName, outFloat, state);
 	}
 
 	bool FStyle::TryGet(const FName& propertyName, FVec2& outVec2, EStyleState state)
 	{
-		auto it = m_Vec2Values.Find(propertyName);
-		if (it == m_Vec2Values.End())
-			return false;
-		outVec2 = it->second.Resolve(state);
-		return true;
+		return TryGetFrom(m_Vec2Values, propertyName, outVec2, state);
 	}
 
 	bool FStyle::TryGet(const FName& propertyName, FVec4& outVec4, EStyleState state)
 	{
-		auto it = m_Vec4Values.Find(propertyName);
-		if (it == m_Vec4Values.End())
-			return false;
-		outVec4 = it->second.Resolve(state);
-		return true;
+		return TryGetFrom(m_Vec4Values, propertyName, outVec4, state);
 	}
 
 	bool FStyle::TryGet(const FName& propertyName, FFont& outFont, EStyleState state)
 	{
-		auto it = m_FontValues.Find(propertyName);
-		if (it == m_FontValues.End())
-			return false;
-		outFont = it->second.Resolve(state);
-		return true;
+		return TryGetFrom(m_FontValues, propertyName, outFont, state);
 	}
 
 	bool FStyle::TryGet(const FName& propertyName, FAffineTransform& outTransform, EStyleState state)
 	{
-		auto it = m_TransformValues.Find(propertyName);
-		if (it == m_TransformValues.End())
-			return false;
-		outTransform = it->second.Resolve(state);
-		return true;
+		return TryGetFrom(m_TransformValues, propertyName, outTransform, state);
 	}
 
 	bool FStyle::TryGetTransition(const FName& propertyName, FTransition& outTransition)

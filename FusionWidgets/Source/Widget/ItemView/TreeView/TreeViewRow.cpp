@@ -7,9 +7,9 @@ namespace Fusion
 {
     FTreeViewRow::FTreeViewRow()
     {
-        m_ChevronColor = FColors::White;
-        m_ChevronHoverColor = FColors::White;
-        m_ChevronPressedColor = FColors::White;
+        m_ChevronColor.SetDefault(FColors::White);
+        m_ChevronHoverColor.SetDefault(FColors::White);
+        m_ChevronPressedColor.SetDefault(FColors::White);
     }
 
     void FTreeViewRow::Construct()

@@ -7,8 +7,8 @@ namespace Fusion
 {
 	FLabel::FLabel()
 	{
-		m_Color = FColors::White;
-		m_Font = FFont::Regular(FFont::kDefaultFamilyName, FFont::kDefaultPointSize);
+		m_Color.SetDefault(FColors::White);
+		m_Font.SetDefault(FFont::Regular(FFont::kDefaultFamilyName, FFont::kDefaultPointSize));
 	}
 
 	FVec2 FLabel::MeasureContent([[maybe_unused]] FVec2 availableSize)

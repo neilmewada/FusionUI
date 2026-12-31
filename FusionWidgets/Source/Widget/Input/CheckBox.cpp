@@ -9,13 +9,13 @@ namespace Fusion
 
 	FCheckBox::FCheckBox()
 	{
-		m_Padding = FMargin(4.0f);
+		m_Padding.SetDefault(FMargin(4.0f));
 
 		m_MinWidth = m_MaxWidth = kTickSize;
 		m_MinHeight = m_MaxHeight = kTickSize;
 		m_VAlign = EVAlign::Center;
 
-		m_CheckMarkColor = FColors::White;
+		m_CheckMarkColor.SetDefault(FColors::White);
 	}
 
 	void FCheckBox::OnPropertyModified(const FName& propertyName)

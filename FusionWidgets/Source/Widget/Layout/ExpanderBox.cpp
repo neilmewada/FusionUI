@@ -4,7 +4,7 @@ namespace Fusion
 {
 	FExpanderBox::FExpanderBox()
 	{
-		m_ExpandedAmount = 0.0f;
+		m_ExpandedAmount.SetDefault(0.0f);
 	}
 
 	void FExpanderBox::Construct()

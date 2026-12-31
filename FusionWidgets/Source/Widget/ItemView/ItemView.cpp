@@ -16,12 +16,12 @@ namespace Fusion
         m_SelectionModel = CreateSubobject<FItemSelectionModel>();
         m_SelectionMode  = SingleSelection;
 
-        m_RowChevronSize = 10.0f;
-        m_RowChevronGap  = 6.0f;
-        m_RowIconGap     = 6.0f;
-        m_RowIconWidth   = 16.0f;
-        m_RowLeftPadding = 4.0f;
-        m_RowIndentWidth = 8.0f;
+        m_RowChevronSize.SetDefault(10.0f);
+        m_RowChevronGap.SetDefault(6.0f);
+        m_RowIconGap.SetDefault(6.0f);
+        m_RowIconWidth.SetDefault(16.0f);
+        m_RowLeftPadding.SetDefault(4.0f);
+        m_RowIndentWidth.SetDefault(8.0f);
     }
 
     void FItemView::Construct()

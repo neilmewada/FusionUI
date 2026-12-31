@@ -13,7 +13,7 @@ namespace Fusion
     {
     private:
 	    
-        T m_Default = T();
+        std::optional<T> m_Default;
         TArray<TPair<EStyleState, T>> m_Overrides;
 
     public:
@@ -39,14 +39,16 @@ namespace Fusion
             }
         }
 
-        const T& Resolve(EStyleState activeStates) const
+        //! @brief Returns null if there is no value for these states.
+        const T* Resolve(EStyleState activeStates) const
         {
             ZoneScoped;
 
-            if (activeStates == EStyleState::Default)
-                return m_Default;
+            const T* best = m_Default.has_value() ? &*m_Default : nullptr;
 
-            const T* best = &m_Default;
+            if (activeStates == EStyleState::Default)
+                return best;
+
             int bestBits = 0; // m_Default is the floor; overrides need ≥1 bit to beat it
 
             for (const auto& [mask, value] : m_Overrides)
@@ -70,7 +72,7 @@ namespace Fusion
                 }
             }
 
-            return *best;
+            return best;
         }
     };
 
@@ -129,16 +131,32 @@ namespace Fusion
         template<typename T> requires std::is_enum_v<T>
         bool TryGet(const FName& propertyName, T& outEnum, EStyleState state)
         {
-            auto it = m_EnumValues.Find(propertyName);
-            if (it == m_EnumValues.End())
+            i64 value = 0;
+            if (!TryGetFrom(m_EnumValues, propertyName, value, state))
                 return false;
-            outEnum = static_cast<T>(it->second.Resolve(state));
+            outEnum = static_cast<T>(value);
             return true;
         }
 
         bool TryGetTransition(const FName& propertyName, FTransition& outTransition);
 
     private:
+
+        //! @brief Returns false if the style has no value for this state, so that the property goes back to its default.
+        template<typename T>
+        static bool TryGetFrom(const THashMap<FName, FStyleValue<T>>& values, const FName& propertyName, T& outValue, EStyleState state)
+        {
+            auto it = values.Find(propertyName);
+            if (it == values.End())
+                return false;
+
+            const T* value = it->second.Resolve(state);
+            if (!value)
+                return false;
+
+            outValue = *value;
+            return true;
+        }
 
         WeakRef<FTheme> m_Theme;
 
