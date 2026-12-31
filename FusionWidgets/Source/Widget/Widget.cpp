@@ -425,7 +425,7 @@ namespace Fusion
 		if (isCompositing != wasCompositing || isPaint != wasPaint)
 		{
 			if (Ref<FSurface> surface = m_ParentSurface.Lock())
-				surface->MarkLayerTreeDirty();
+				surface->MarkLayerTreeSyncNeeded();
 		}
 
 		if (isPaint != wasPaint)
@@ -491,7 +491,7 @@ namespace Fusion
 
 		if (Ref<FSurface> surface = GetParentSurface())
 		{
-			surface->MarkLayerTreeDirty();
+			surface->MarkLayerTreeSyncNeeded();
 
 			// Descendants were linked before there was a theme to resolve against.
 			child->RefreshStyleRecursively();
@@ -513,7 +513,7 @@ namespace Fusion
 		DetachSubobject(child);
 
 		if (Ref<FSurface> surface = GetParentSurface())
-			surface->MarkLayerTreeDirty();
+			surface->MarkLayerTreeSyncNeeded();
 
 		MarkLayoutDirty();
 		MarkPaintDirty();

@@ -155,7 +155,7 @@ namespace Fusion
 
         // - Compositing -
 
-        void MarkLayerTreeDirty();
+        void MarkLayerTreeSyncNeeded();
 
         //! @param inheritedClips Clips around this layer in its parents, innermost first and in this layer's space.
         static void CompositeLayer(IPtr<FRenderSnapshot> snapshot, Ref<FLayer> layer, int layerIndex, FMat4 surfaceTransform,

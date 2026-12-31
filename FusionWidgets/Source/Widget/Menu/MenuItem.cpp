@@ -17,10 +17,12 @@ namespace Fusion
 		StyleScopeBoundary(true);
 
 		Child(
-			FAssignNew(FHorizontalStack, m_Container)
+			FNew(FHorizontalStack)
 			.HAlign(EHAlign::Fill)
 			.ContentVAlign(EVAlign::Center)
 			(
+				FAssignNew(FCompoundWidget, m_CheckContainer),
+
 				FAssignNew(FImageBox, m_Icon)
 				.SubStyle("Icon"),
 
@@ -49,7 +51,11 @@ namespace Fusion
 		if (m_CheckType == checkType)
 			return;
 
-
+		if (m_CheckBox.IsValid())
+		{
+			m_CheckBox->DetachFromParent();
+			m_CheckBox = nullptr;
+		}
 	}
 
 } // namespace Fusion

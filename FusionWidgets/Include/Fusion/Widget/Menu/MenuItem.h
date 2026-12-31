@@ -33,11 +33,11 @@ namespace Fusion
         void ChangeCheckType(EMenuItemCheck checkType);
 
         WeakRef<FMenu> m_ParentMenu;
-        Ref<FHorizontalStack> m_Container;
 
         Ref<FImageBox> m_Icon;
         Ref<FLabel> m_Label;
 
+        Ref<FCompoundWidget> m_CheckContainer;
         Ref<FCheckBox> m_CheckBox;
         Ref<FRadioButton> m_RadioButton;
 

@@ -1138,7 +1138,7 @@ namespace Fusion
 		m_RootWidget->MarkPaintDirty();
 	}
 
-	void FSurface::MarkLayerTreeDirty()
+	void FSurface::MarkLayerTreeSyncNeeded()
 	{
 		if (m_LayerTree)
 			m_LayerTree->MarkSyncNeeded();
