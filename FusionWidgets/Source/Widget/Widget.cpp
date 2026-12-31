@@ -258,15 +258,19 @@ namespace Fusion
 
 	FVec2 FWidget::GetMinimumContentSize()
 	{
-		return FVec2(m_MinWidth + m_Padding.left + m_Padding.right, m_MinHeight + m_Padding.top + m_Padding.bottom);
+		const FMargin padding = Padding();
+
+		return FVec2(m_MinWidth + padding.left + padding.right, m_MinHeight + padding.top + padding.bottom);
 	}
 
 	FVec2 FWidget::ApplyLayoutConstraints(FVec2 desiredSize)
 	{
 		ZoneScoped;
 
-		f32 constrainedWidth = FMath::Clamp(desiredSize.x, m_MinWidth + m_Padding.left + m_Padding.right, m_MaxWidth + m_Padding.left + m_Padding.right);
-		f32 constrainedHeight = FMath::Clamp(desiredSize.y, m_MinHeight + m_Padding.top + m_Padding.bottom, m_MaxHeight + m_Padding.top + m_Padding.bottom);
+		const FMargin padding = Padding();
+
+		f32 constrainedWidth = FMath::Clamp(desiredSize.x, m_MinWidth + padding.left + padding.right, m_MaxWidth + padding.left + padding.right);
+		f32 constrainedHeight = FMath::Clamp(desiredSize.y, m_MinHeight + padding.top + padding.bottom, m_MaxHeight + padding.top + padding.bottom);
 
 		return FVec2(constrainedWidth, constrainedHeight);
 	}
