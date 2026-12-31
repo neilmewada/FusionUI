@@ -18,6 +18,10 @@ public:
 	WeakRef<FPopup> nonBlockingOverlay;
 	WeakRef<FPopup> nonBlockingNative;
 
+	// What the right-click menu shows and changes.
+	bool showGrid = true;
+	int alignment = 0;
+
 	void SetStatus(const FString& text)
 	{
 		status->Text(text);
@@ -130,17 +134,52 @@ public:
 		if (!event.IsRightButton())
 			return Super::OnMouseButtonUp(event);
 
-		Ref<FPopup> popup;
+		FNew(FMenu)
+		(
+			FNew(FMenuItem)
+			.Text("New File")
+			.Icon("embed:/Icons/File.png")
+			.OnClick([this] (FButton*) { SetStatus("New File"); }),
 
-		FAssignNew(FPopup, popup)
-		.Style("PopupPanel")
-		.Child(
-			FNew(FLabel)
-			.Text("Opened at the mouse")
-			.Style("Label/Text")
-		);
+			FNew(FMenuItem)
+			.Text("New Folder")
+			.Icon("embed:/Icons/Folder.png")
+			.OnClick([this] (FButton*) { SetStatus("New Folder"); }),
 
-		popup->OpenAt(GetParentSurface(), event.MousePosition);
+			FNew(FMenuItem)
+			.Text("Paste")
+			.Enabled(false),
+
+			// Clicking only the check keeps the menu open. Clicking the rest of the item closes it.
+			FNew(FMenuItem)
+			.Text("Show Grid")
+			.CheckType(EMenuItemCheck::CheckBox)
+			.IsChecked([this] { return showGrid; })
+			.OnClick([this] (FButton*)
+			{
+				showGrid = !showGrid;
+				SetStatus(showGrid ? "Grid shown" : "Grid hidden");
+			}),
+
+			FNew(FMenuItem)
+			.Text("Align Left")
+			.CheckType(EMenuItemCheck::Radio)
+			.IsChecked([this] { return alignment == 0; })
+			.OnClick([this] (FButton*) { alignment = 0; SetStatus("Align Left"); }),
+
+			FNew(FMenuItem)
+			.Text("Align Center")
+			.CheckType(EMenuItemCheck::Radio)
+			.IsChecked([this] { return alignment == 1; })
+			.OnClick([this] (FButton*) { alignment = 1; SetStatus("Align Center"); }),
+
+			FNew(FMenuItem)
+			.Text("Align Right")
+			.CheckType(EMenuItemCheck::Radio)
+			.IsChecked([this] { return alignment == 2; })
+			.OnClick([this] (FButton*) { alignment = 2; SetStatus("Align Right"); })
+		)
+		.OpenAt(GetParentSurface(), event.MousePosition);
 
 		return FEventReply::Handled();
 	}
@@ -503,6 +542,44 @@ int main(int argc, char* argv[])
 		FUSION_STYLE(FLabel, "FListBox/ScrollBox/Item/Label", Color)
 		{
 			Color = FColors::White;
+		}
+
+		FUSION_STYLE(FMenu, "FMenu", Background, Border, Shape, Padding)
+		{
+			Background = FColor(0.18f, 0.18f, 0.21f);
+			Border     = FColor(0.38f, 0.38f, 0.43f);
+			Shape      = FRoundedRectangle(5.0f);
+			Padding    = FMargin(4, 4, 4, 4);
+		}
+
+		FUSION_STYLE(FMenuItem, "FMenuItem", Background, Shape, Padding)
+		{
+			Background = FColor();
+			Shape      = FRoundedRectangle(4.0f);
+			Padding    = FMargin(8, 5, 24, 5);
+
+			FUSION_ON(Hovered)
+			{
+				Background = FColor(0.23f, 0.51f, 0.96f);
+			}
+			FUSION_ON(Pressed, Hovered)
+			{
+				Background = FColor(0.16f, 0.40f, 0.82f);
+			}
+			FUSION_ON(Disabled)
+			{
+				Background = FColor();
+			}
+		}
+
+		FUSION_STYLE(FLabel, "FMenuItem/Label", Color)
+		{
+			Color = FColors::White;
+
+			FUSION_ON(Disabled)
+			{
+				Color = FColor(0.45f, 0.45f, 0.50f);
+			}
 		}
 
 		FUSION_STYLE(FComboBox, "FComboBox", Background, Padding, Border, 

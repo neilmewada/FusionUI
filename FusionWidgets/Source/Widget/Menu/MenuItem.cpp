@@ -30,6 +30,8 @@ namespace Fusion
 
 				FAssignNew(FImageBox, m_Icon)
 				.SubStyle("Icon")
+				.Width(16)
+				.Height(16)
 				.SelfHitTestEnabled(false)
 				.Excluded(true),
 
