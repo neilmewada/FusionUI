@@ -15,6 +15,14 @@ namespace Fusion
     };
     FUSION_ENUM_CLASS(EPopupPolicy);
 
+    //! @brief The side of the anchor a popup opens on. It uses the opposite side if it does not fit and there is more room.
+    enum class EPopupPlacement
+    {
+        Below,
+        Right
+    };
+    FUSION_ENUM_CLASS(EPopupPlacement);
+
     class FUSIONWIDGETS_API FPopupManager : public FObject
     {
         FUSION_CLASS(FPopupManager, FObject)
@@ -56,9 +64,9 @@ namespace Fusion
         //! @brief Returns the requested size, with each axis that is 0 replaced by the size of the content, up to 'maxSize'.
         static FVec2 MeasurePopup(Ref<FSurface> popup, FVec2 requestedSize, FVec2 maxSize);
 
-        //! @brief Returns the popup's top-left corner: below the anchor, or above it if it does not fit and there is more room.
+        //! @brief Returns the popup's top-left corner.
         //! All rectangles must be in the same space. Only 'bounds' differs between overlay and native popups.
-        static FVec2 PlacePopup(const FRect& anchor, FVec2 popupSize, const FRect& bounds);
+        static FVec2 PlacePopup(const FRect& anchor, FVec2 popupSize, const FRect& bounds, EPopupPlacement placement);
 
         EPopupPolicy m_DefaultPolicy = EPopupPolicy::Auto;
 

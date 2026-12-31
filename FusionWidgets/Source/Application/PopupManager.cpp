@@ -67,7 +67,7 @@ namespace Fusion
         }
 
         popupSurface->SetSize(size);
-        popupSurface->SetPositionInParent(PlacePopup(windowAnchor, size, bounds) - parentOrigin);
+        popupSurface->SetPositionInParent(PlacePopup(windowAnchor, size, bounds, popup->Placement()) - parentOrigin);
 
         // A click in the popup must not take the focus from the widget that opened it.
         popupSurface->SetAcceptsKeyboard(popup->AcceptsKeyboard());
@@ -194,15 +194,35 @@ namespace Fusion
         );
     }
 
-    FVec2 FPopupManager::PlacePopup(const FRect& anchor, FVec2 popupSize, const FRect& bounds)
+    FVec2 FPopupManager::PlacePopup(const FRect& anchor, FVec2 popupSize, const FRect& bounds, EPopupPlacement placement)
     {
-        const f32 roomBelow = bounds.bottom - anchor.bottom;
-        const f32 roomAbove = anchor.top - bounds.top;
+        FVec2 position;
 
-        FVec2 position = FVec2(anchor.left, anchor.bottom);
+        switch (placement)
+        {
+        case EPopupPlacement::Below:
+        {
+            const f32 roomBelow = bounds.bottom - anchor.bottom;
+            const f32 roomAbove = anchor.top - bounds.top;
 
-        if (popupSize.y > roomBelow && roomAbove > roomBelow)
-            position.y = anchor.top - popupSize.y;
+            position = FVec2(anchor.left, anchor.bottom);
+
+            if (popupSize.y > roomBelow && roomAbove > roomBelow)
+                position.y = anchor.top - popupSize.y;
+            break;
+        }
+        case EPopupPlacement::Right:
+        {
+            const f32 roomRight = bounds.right - anchor.right;
+            const f32 roomLeft = anchor.left - bounds.left;
+
+            position = FVec2(anchor.right, anchor.top);
+
+            if (popupSize.x > roomRight && roomLeft > roomRight)
+                position.x = anchor.left - popupSize.x;
+            break;
+        }
+        }
 
         // Max is last, so a popup larger than the bounds keeps its top-left corner visible.
         position.x = FMath::Max(FMath::Min(position.x, bounds.right - popupSize.x), bounds.left);

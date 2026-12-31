@@ -35,6 +35,7 @@ namespace Fusion
         FUSION_STATE_PROPERTY(bool, BlocksBackground);   // default true
         FUSION_STATE_PROPERTY(bool, AcceptsKeyboard);    // default false
         FUSION_STATE_PROPERTY(EPopupPolicy, Policy);     // default Auto
+        FUSION_STATE_PROPERTY(EPopupPlacement, Placement); // default Below
     };
     
 } // namespace Fusion

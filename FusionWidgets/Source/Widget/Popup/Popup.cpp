@@ -10,6 +10,7 @@ namespace Fusion
 		m_BlocksBackground = true;
 		m_AcceptsKeyboard = false;
 		m_Policy = EPopupPolicy::Auto;
+		m_Placement = EPopupPlacement::Below;
 	}
 
 	bool FPopup::Open(Ref<FWidget> anchor)
