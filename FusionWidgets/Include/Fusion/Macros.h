@@ -28,7 +28,7 @@
 		void __SetStyled_##PropertyName(PropertyType const& value) { PropertyName(value); }\
 		void __SetAnimated_##PropertyName(PropertyType const& value) { PropertyName(value); }
 
-#define __FUSION_PROPERTY_FORWARD(PropertyType, PropertyName, m_ForwardingVariable, ForwardingPropertyName)\
+#define FUSION_PROPERTY_FORWARD(PropertyType, PropertyName, m_ForwardingVariable, ForwardingPropertyName)\
 	PropertyType PropertyName() const { FUSION_ASSERT(m_ForwardingVariable != nullptr, "Forward property " #PropertyName " called on a nullptr forward object."); return m_ForwardingVariable->ForwardingPropertyName(); }\
 	template<typename TSelf>\
 	TSelf& PropertyName(this TSelf& self, PropertyType const& value) {\
@@ -44,9 +44,7 @@
 	void __SetAnimated_##PropertyName(PropertyType const& value) {\
 		FUSION_ASSERT(m_ForwardingVariable != nullptr, "Forward property " #PropertyName " called on a nullptr forward object.");\
 		m_ForwardingVariable->__SetAnimated_##ForwardingPropertyName(value);\
-	}\
-
-#define FUSION_PROPERTY_FORWARD(PropertyType, PropertyName, m_ForwardingVariable, ForwardingPropertyName) __FUSION_PROPERTY_FORWARD(PropertyType, PropertyName, m_ForwardingVariable, ForwardingPropertyName)
+	}
 
 #define __FUSION_STYLE_PROPERTY(PropertyType, PropertyName, DirtyFlags)\
     protected:\
@@ -66,12 +64,7 @@
 			thread_local const Fusion::FName nameValue = #PropertyName;\
 			this->ChangeStyleProperty(this->m_##PropertyName, nameValue, ::Fusion::EPropertyDirtyFlags::DirtyFlags, [&]{ this->m_##PropertyName.SetStyled(value); });\
 		}\
-		void __SetAnimated_##PropertyName(PropertyType const& value) {\
-			ZoneScoped;\
-			thread_local const Fusion::FName nameValue = #PropertyName;\
-			this->ChangeStyleProperty(this->m_##PropertyName, nameValue, ::Fusion::EPropertyDirtyFlags::DirtyFlags, [&]{ this->m_##PropertyName.SetInline(value); });\
-		}
-
+		void __SetAnimated_##PropertyName(PropertyType const& value) { PropertyName(value); }
 
 #define FUSION_PROPERTY(PropertyType, PropertyName) __FUSION_PROPERTY(PropertyType, PropertyName, Paint)
 #define FUSION_LAYOUT_PROPERTY(PropertyType, PropertyName) __FUSION_PROPERTY(PropertyType, PropertyName, Layout)
@@ -103,93 +96,23 @@
 			return self;\
 		}
 
-// Each style property goes through these steps, in this order:
-// 1. Find the target: the style's value for the current state, or else the constructor's default.
-// 2. If code has set the property, store the target underneath. Nobody can see it, so there is no transition,
-//    and a running animation belongs to the code.
-// 3. Stop if the property is already heading there. Comparing with where it is now would leave the old transition
-//    running when a state flips back before the value has moved.
-// 4. Start the transition, if there is one. Otherwise stop the old one first, so that it can't overwrite the target.
+// Only passes on the property's name, storage, getter and setter. The logic is in FWidget::ApplyStyleProperty().
 #define __FUSION_APPLY_STYLE(PropertyName)\
 	{\
-		using FPropertyType = __StylableProperty_##PropertyName;\
-		FPropertyType target;\
-		if (!style.TryGet(#PropertyName, target, GetStyleState()))\
-			target = m_##PropertyName.GetDefault();\
-		if (m_##PropertyName.HasInline())\
-		{\
-			__SetStyled_##PropertyName(target);\
-		}\
-		else\
-		{\
-			const FPropertyType* transitionTarget = nullptr;\
-			if constexpr (FAnimatable<FPropertyType>::Supported)\
-				transitionTarget = FAnimate::FindTarget<FPropertyType>(this, #PropertyName);\
-			bool alreadyHeadingThere = false;\
-			if constexpr (TFEquitable<FPropertyType>::Value)\
-				alreadyHeadingThere = TFEquitable<FPropertyType>::AreEqual(transitionTarget ? *transitionTarget : m_##PropertyName.GetStyled(), target);\
-			if (!alreadyHeadingThere)\
-			{\
-				FTransition transition;\
-				if constexpr (FAnimatable<FPropertyType>::Supported)\
-				{\
-					if (!style.TryGetTransition(#PropertyName, transition))\
-						transition.Type = ETransitionType::None;\
-					if (transition.Type == ETransitionType::Tween)\
-					{\
-						__FAnimate(Tween, this, PropertyName, __SetStyled_)\
-						.To(target)\
-						.Duration(transition.Tween.Duration)\
-						.Easing(transition.Tween.Easing)\
-						.Delay(transition.Tween.Delay)\
-						.Play();\
-					}\
-					else if (transition.Type == ETransitionType::Spring)\
-					{\
-						__FAnimate(Spring, this, PropertyName, __SetStyled_)\
-						.Target(target)\
-						.Damping(transition.Spring.Damping)\
-						.Stiffness(transition.Spring.Stiffness)\
-						.Delay(transition.Spring.Delay)\
-						.Play();\
-					}\
-				}\
-				if (transition.Type == ETransitionType::None)\
-				{\
-					if (transitionTarget)\
-						GetApplication()->TerminateAnimation(this, #PropertyName);\
-					__SetStyled_##PropertyName(target);\
-				}\
-			}\
-		}\
+		thread_local const ::Fusion::FName nameValue = #PropertyName;\
+		this->ApplyStyleProperty(style, nameValue, m_##PropertyName,\
+			[](const auto& styledWidget) { return styledWidget.PropertyName(); },\
+			[](auto& styledWidget, const auto& styledValue) { styledWidget.__SetStyled_##PropertyName(styledValue); });\
 	}
 
-#define FUSION_APPLY_STYLES(...) FUSION_FOR_EACH(FUSION_APPLY_STYLE, __VA_ARGS__)
-
 // Per-tuple helpers used by FUSION_STYLE_PROPERTIES.
-// Each tuple is a parenthesised (Type, Name, DirtyKind) token group
-// where DirtyKind is Paint or Layout.
-
-// Dirty-kind dispatch — maps the trailing tag to the right property macro.
-#define __FUSION_SP_PROP_Paint(Type, Name, ...)   __FUSION_STYLE_PROPERTY(Type, Name, Paint)
-#define __FUSION_SP_PROP_Layout(Type, Name, ...)  __FUSION_STYLE_PROPERTY(Type, Name, Layout)
-#define __FUSION_SP_PROP_LayoutAndPaint(Type, Name, ...)  __FUSION_STYLE_PROPERTY(Type, Name, LayoutAndPaint)
-#define __FUSION_SP_PROP_PaintAndLayout(Type, Name, ...)  __FUSION_STYLE_PROPERTY(Type, Name, LayoutAndPaint)
-//#define __FUSION_SP_PROP_Forward(Type, Name, m_ForwardVariable, ForwardVariableName)   FUSION_PROPERTY_FORWARD(Type, Name, m_ForwardVariable, ForwardVariableName)
-
-// DECL: unpack via juxtaposition, then dispatch on the trailing DirtyKind tag.
+// Each tuple is a parenthesised (Type, Name, DirtyFlags) token group. Putting it right after a macro's name
+// calls that macro with the tuple's contents as the arguments.
 #define __FUSION_SP_DECL(Tuple)							__FUSION_SP_DECL_I Tuple
-#define __FUSION_SP_DECL_I(Type, Name, DirtyKind, ...)  FUSION_CONCATENATE(__FUSION_SP_PROP_, DirtyKind)(Type, Name, __VA_ARGS__)
+#define __FUSION_SP_DECL_I(Type, Name, DirtyFlags)		__FUSION_STYLE_PROPERTY(Type, Name, DirtyFlags)
 
-// APPLY: extract Name (2nd element) with an extra indirection so it is fully
-//        expanded before reaching the # / ## operators inside __FUSION_APPLY_STYLE.
-#define __FUSION_SP_APPLY(Tuple)							__FUSION_SP_APPLY_I Tuple
-#define __FUSION_SP_APPLY_I(Type, Name, DirtyKind, ...)		FUSION_CONCATENATE(__FUSION_SP_APPLY_PROP_, DirtyKind)(Type, Name, __VA_ARGS__)
-
-#define __FUSION_SP_APPLY_PROP_Layout(Type, Name, ...)					__FUSION_APPLY_STYLE(Name)
-#define __FUSION_SP_APPLY_PROP_Paint(Type, Name, ...)					__FUSION_APPLY_STYLE(Name)
-#define __FUSION_SP_APPLY_PROP_LayoutAndPaint(Type, Name, ...)			__FUSION_APPLY_STYLE(Name)
-#define __FUSION_SP_APPLY_PROP_PaintAndLayout(Type, Name, ...)			__FUSION_APPLY_STYLE(Name)
+#define __FUSION_SP_APPLY(Tuple)						__FUSION_SP_APPLY_I Tuple
+#define __FUSION_SP_APPLY_I(Type, Name, DirtyFlags)		__FUSION_APPLY_STYLE(Name)
 
 // For internal use only! Do not use this!
 #define __FUSION_STYLE_PROPERTIES_FWIDGET(...) \
@@ -200,9 +123,9 @@
         FUSION_MACRO_EXPAND(FUSION_FOR_EACH(__FUSION_SP_APPLY, __VA_ARGS__)) \
     }
 
-// Declares every (Type, Name, DirtyKind) style property AND generates the ApplyStyle override.
+// Declares every (Type, Name, DirtyFlags) style property AND generates the ApplyStyle override.
 // Replaces individual FUSION_STYLE_PROPERTY calls + the hand-written ApplyStyle body.
-// DirtyKind can be one of these: Layout, Paint, LayoutAndPaint or PaintAndLayout
+// DirtyFlags is the name of an EPropertyDirtyFlags value.
 #define FUSION_STYLE_PROPERTIES(...) \
     FUSION_MACRO_EXPAND(FUSION_FOR_EACH(__FUSION_SP_DECL, __VA_ARGS__)) \
     void ApplyStyle(FStyle& style) override \
@@ -255,10 +178,10 @@
 		}
 
 // Only passes on the property's name, getter and setter. The logic is in FAnimate.
-#define __FAnimate(Kind, widgetPtr, PropertyName, SetterPrefix)\
+#define __FAnimate(Kind, widgetPtr, PropertyName)\
     ::Fusion::FAnimate::Kind(#PropertyName, widgetPtr,\
         [](const auto& animWidget) { return animWidget.PropertyName(); },\
-        [](auto& animWidget, const auto& animValue) { animWidget.SetterPrefix##PropertyName(animValue); })
+        [](auto& animWidget, const auto& animValue) { animWidget.__SetAnimated_##PropertyName(animValue); })
 
-#define FAnimate_Tween(widgetPtr, PropertyName) __FAnimate(Tween, widgetPtr, PropertyName, __SetAnimated_)
-#define FAnimate_Spring(widgetPtr, PropertyName) __FAnimate(Spring, widgetPtr, PropertyName, __SetAnimated_)
+#define FAnimate_Tween(widgetPtr, PropertyName) __FAnimate(Tween, widgetPtr, PropertyName)
+#define FAnimate_Spring(widgetPtr, PropertyName) __FAnimate(Spring, widgetPtr, PropertyName)

@@ -280,6 +280,70 @@ namespace Fusion
             NotifyPropertyModified(name, dirtyFlags);
         }
 
+        //! @brief INTERNAL USE ONLY. Moves a style property to the value that the style has for the current state.
+        template<typename TSelf, typename T, typename TGetter, typename TSetter>
+        void ApplyStyleProperty(this TSelf& self, FStyle& style, const FName& name, const TStyleProperty<T>& property, TGetter getter, TSetter setStyled)
+        {
+            T target;
+            if (!style.TryGet(name, target, self.GetStyleState()))
+                target = property.GetDefault();
+
+            // Code has set the property, so the style's value is stored underneath, where nobody can see it.
+            // It needs no transition, and a running animation belongs to the code.
+            if (property.HasInline())
+            {
+                setStyled(self, target);
+                return;
+            }
+
+            const T* transitionTarget = nullptr;
+            if constexpr (FAnimatable<T>::Supported)
+                transitionTarget = FAnimate::FindTarget<T>(&self, name);
+
+            // Comparing with where the property is now, instead of where it is heading, would leave the old transition
+            // running when a state flips back before the value has moved.
+            if constexpr (TFEquitable<T>::Value)
+            {
+                if (TFEquitable<T>::AreEqual(transitionTarget ? *transitionTarget : property.GetStyled(), target))
+                    return;
+            }
+
+            if constexpr (FAnimatable<T>::Supported)
+            {
+                FTransition transition;
+                if (!style.TryGetTransition(name, transition))
+                    transition.Type = ETransitionType::None;
+
+                if (transition.Type == ETransitionType::Tween)
+                {
+                    FAnimate::Tween(name, &self, getter, setStyled)
+                        .To(target)
+                        .Duration(transition.Tween.Duration)
+                        .Easing(transition.Tween.Easing)
+                        .Delay(transition.Tween.Delay)
+                        .Play();
+                    return;
+                }
+
+                if (transition.Type == ETransitionType::Spring)
+                {
+                    FAnimate::Spring(name, &self, getter, setStyled)
+                        .Target(target)
+                        .Damping(transition.Spring.Damping)
+                        .Stiffness(transition.Spring.Stiffness)
+                        .Delay(transition.Spring.Delay)
+                        .Play();
+                    return;
+                }
+            }
+
+            // Otherwise the old transition would overwrite the target.
+            if (transitionTarget)
+                self.GetApplication()->TerminateAnimation(&self, name);
+
+            setStyled(self, target);
+        }
+
     private:
 
         void NotifyPropertyModified(const FName& name, EPropertyDirtyFlags dirtyFlags)

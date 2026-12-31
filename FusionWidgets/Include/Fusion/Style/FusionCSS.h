@@ -46,6 +46,12 @@ namespace Fusion::CSS
         }
     };
 
+    template<typename... TStates>
+    constexpr EStyleState CombineStates(TStates... states)
+    {
+        return (states | ...);
+    }
+
 } // namespace Fusion::CSS
 
 
@@ -94,18 +100,9 @@ namespace Fusion::CSS
         }; true)
 
 
-#define __FUSION_FOLD_STATES_1(a)                       EStyleState::a
-#define __FUSION_FOLD_STATES_2(a, b)                    EStyleState::a | EStyleState::b
-#define __FUSION_FOLD_STATES_3(a, b, c)                 EStyleState::a | EStyleState::b | EStyleState::c
-#define __FUSION_FOLD_STATES_4(a, b, c, d)              EStyleState::a | EStyleState::b | EStyleState::c | EStyleState::d
-#define __FUSION_FOLD_STATES_5(a, b, c, d, e)           EStyleState::a | EStyleState::b | EStyleState::c | EStyleState::d | EStyleState::e
-#define __FUSION_FOLD_STATES_6(a, b, c, d, e, f)        EStyleState::a | EStyleState::b | EStyleState::c | EStyleState::d | EStyleState::e | EStyleState::f
-#define __FUSION_FOLD_STATES_7(a, b, c, d, e, f, g)     EStyleState::a | EStyleState::b | EStyleState::c | EStyleState::d | EStyleState::e | EStyleState::f | EStyleState::g
-#define __FUSION_FOLD_STATES_8(a, b, c, d, e, f, g, h)  EStyleState::a | EStyleState::b | EStyleState::c | EStyleState::d | EStyleState::e | EStyleState::f | EStyleState::g | EStyleState::h
-
-// For internal use only!
+// For internal use only! The lambda gives `using enum` a scope, so that the state names don't leak into the style block.
 #define __FUSION_FOLD_STATES(...) \
-    FUSION_MACRO_EXPAND(FUSION_CONCATENATE(__FUSION_FOLD_STATES_, FUSION_ARG_COUNT(__VA_ARGS__))(__VA_ARGS__))
+    [] { using enum ::Fusion::EStyleState; return ::Fusion::CSS::CombineStates(__VA_ARGS__); }()
 
 
 
