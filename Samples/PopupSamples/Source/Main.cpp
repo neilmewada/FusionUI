@@ -150,6 +150,8 @@ public:
 			.Text("Paste")
 			.Enabled(false),
 
+			FNew(FMenuSection),
+
 			// Clicking only the check keeps the menu open. Clicking the rest of the item closes it.
 			FNew(FMenuItem)
 			.Text("Show Grid")
@@ -160,6 +162,9 @@ public:
 				showGrid = !showGrid;
 				SetStatus(showGrid ? "Grid shown" : "Grid hidden");
 			}),
+
+			FNew(FMenuSection)
+			.Title("Alignment"),
 
 			FNew(FMenuItem)
 			.Text("Align Left")
@@ -580,6 +585,22 @@ int main(int argc, char* argv[])
 			{
 				Color = FColor(0.45f, 0.45f, 0.50f);
 			}
+		}
+
+		FUSION_STYLE(FMenuSection, "FMenuSection", Padding)
+		{
+			Padding = FMargin(8, 6, 8, 6);
+		}
+
+		FUSION_STYLE(FLabel, "FMenuSection/Label", Color, Font)
+		{
+			Color = FColor(0.60f, 0.60f, 0.66f);
+			Font  = FFont::Regular(FFont::kDefaultFamilyName, 11);
+		}
+
+		FUSION_STYLE(FDecoratedBox, "FMenuSection/Line", Background)
+		{
+			Background = FColor(0.32f, 0.32f, 0.37f);
 		}
 
 		FUSION_STYLE(FComboBox, "FComboBox", Background, Padding, Border, 

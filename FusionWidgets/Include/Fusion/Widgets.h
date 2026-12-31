@@ -101,6 +101,7 @@
 #include "Widget/Layout/ExpanderBox.h"
 
 #include "Widget/Menu/MenuItem.h"
+#include "Widget/Menu/MenuSection.h"
 #include "Widget/Menu/Menu.h"
 
 // Model
