@@ -188,11 +188,6 @@
 #define __FUSION_SP_APPLY_PROP_Paint(Type, Name, ...)					__FUSION_APPLY_STYLE(Name)
 #define __FUSION_SP_APPLY_PROP_LayoutAndPaint(Type, Name, ...)			__FUSION_APPLY_STYLE(Name)
 #define __FUSION_SP_APPLY_PROP_PaintAndLayout(Type, Name, ...)			__FUSION_APPLY_STYLE(Name)
-//#define __FUSION_SP_APPLY_PROP_Forward(Type, Name, m_ForwardVariable, ForwardVariableName)	// Forwarded properties are styled separately
-
-//#define __FUSION_SP_NAME(Type, Name, DirtyKind)  Name
-//#define __FUSION_SP_APPLY(Tuple)                 __FUSION_SP_APPLY2(__FUSION_SP_NAME Tuple)
-//#define __FUSION_SP_APPLY2(Name)                 __FUSION_APPLY_STYLE(Name)
 
 // For internal use only! Do not use this!
 #define __FUSION_STYLE_PROPERTIES_FWIDGET(...) \

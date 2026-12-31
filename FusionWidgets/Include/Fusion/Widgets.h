@@ -36,6 +36,7 @@
 #include "Style/EasingCurve.h"
 #include "Style/Transition.h"
 #include "Style/Style.h"
+#include "Style/StyleProperty.h"
 #include "Style/Theme.h"
 #include "Style/FusionCSS.h"
 

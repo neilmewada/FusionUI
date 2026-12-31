@@ -263,4 +263,58 @@ namespace Fusion::Tests
 		Wait(500);
 		EXPECT_FLOAT_EQ(Redness(), 0.5f);
 	}
+
+	TEST(StylePropertyTest, DefaultIsUsedWithoutAStyle)
+	{
+		TStyleProperty<f32> property;
+		property.SetDefault(8);
+		EXPECT_EQ(property.Get(), 8);
+	}
+
+	TEST(StylePropertyTest, StyleCoversTheDefault)
+	{
+		TStyleProperty<f32> property;
+		property.SetDefault(8);
+
+		property.SetStyled(12);
+		EXPECT_EQ(property.Get(), 12);
+
+		property.ResetToDefault();
+		EXPECT_EQ(property.Get(), 8);
+	}
+
+	TEST(StylePropertyTest, InlineCoversTheStyle)
+	{
+		TStyleProperty<f32> property;
+		property.SetStyled(12);
+		property.SetInline(20);
+		EXPECT_EQ(property.Get(), 20);
+	}
+
+	TEST(StylePropertyTest, StyleChangesUnderAnInlineValueShowOnceItIsCleared)
+	{
+		TStyleProperty<f32> property;
+		property.SetDefault(8);
+		property.SetStyled(12);
+		property.SetInline(20);
+
+		property.SetStyled(16);
+		EXPECT_EQ(property.Get(), 20);
+		property.ClearInline();
+		EXPECT_EQ(property.Get(), 16);
+
+		property.SetInline(20);
+		property.ResetToDefault();
+		EXPECT_EQ(property.Get(), 20);
+		property.ClearInline();
+		EXPECT_EQ(property.Get(), 8);
+	}
+
+	TEST(StylePropertyTest, InlineZeroIsStillAValue)
+	{
+		TStyleProperty<f32> property;
+		property.SetStyled(12);
+		property.SetInline(0);
+		EXPECT_EQ(property.Get(), 0);
+	}
 }
