@@ -250,7 +250,7 @@ namespace Fusion
         // - Property Setters -
         // Used by the FUSION_PROPERTY macros.
 
-        //! @brief Does nothing if the value is already the same.
+        //! @brief  INTERNAL USE ONLY. Does nothing if the value is already the same.
         template<typename T>
         void SetPropertyValue(T& storage, const T& value, const FName& name, EPropertyDirtyFlags dirtyFlags)
         {
@@ -346,6 +346,7 @@ namespace Fusion
 
     private:
 
+        //! INTERNAL USE ONLY.
         void NotifyPropertyModified(const FName& name, EPropertyDirtyFlags dirtyFlags)
         {
             // Virtual calls don't reach the derived class from a constructor.

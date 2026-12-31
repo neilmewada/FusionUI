@@ -14,7 +14,20 @@ namespace Fusion
 	{
 		Super::Construct();
 
-		
+		StyleScopeBoundary(true);
+
+		Child(
+			FAssignNew(FHorizontalStack, m_Container)
+			.HAlign(EHAlign::Fill)
+			.ContentVAlign(EVAlign::Center)
+			(
+				FAssignNew(FImageBox, m_Icon)
+				.SubStyle("Icon"),
+
+				FAssignNew(FLabel, m_Label)
+				.SubStyle("Label")
+			)
+		);
 	}
 
 	void FMenuItem::OnAttachedToParent(Ref<FWidget> parent)
@@ -29,6 +42,14 @@ namespace Fusion
 				break;
 			}
 		}
+	}
+
+	void FMenuItem::ChangeCheckType(EMenuItemCheck checkType)
+	{
+		if (m_CheckType == checkType)
+			return;
+
+
 	}
 
 } // namespace Fusion

@@ -6,6 +6,13 @@
 namespace Fusion
 {
     class FMenu;
+
+    enum class EMenuItemCheck
+    {
+	    None = 0,
+        CheckBox,
+        Radio
+    };
     
     class FUSIONWIDGETS_API FMenuItem : public FButton
     {
@@ -23,9 +30,29 @@ namespace Fusion
 
     private: // - Internal -
 
+        void ChangeCheckType(EMenuItemCheck checkType);
+
         WeakRef<FMenu> m_ParentMenu;
+        Ref<FHorizontalStack> m_Container;
+
+        Ref<FImageBox> m_Icon;
+        Ref<FLabel> m_Label;
+
+        Ref<FCheckBox> m_CheckBox;
+        Ref<FRadioButton> m_RadioButton;
+
+        EMenuItemCheck m_CheckType = EMenuItemCheck::None;
 
     public: // - Fusion Properties -
+
+        FUSION_PROPERTY_FORWARD(FString, Text, m_Label, Text);
+        FUSION_PROPERTY_FORWARD(FName, Icon, m_Icon, Image);
+
+        FUSION_PROPERTY_SET(EMenuItemCheck, CheckType)
+        {
+            self.ChangeCheckType(value);
+            return self;
+        }
 
     };
 

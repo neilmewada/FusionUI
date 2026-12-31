@@ -82,6 +82,7 @@
 #include "Widget/SurfaceRoot.h"
 #include "Widget/Layout/StackBox.h"
 #include "Widget/Label.h"
+#include "Widget/ImageBox.h"
 #include "Widget/Input/Button.h"
 #include "Widget/Input/CheckBox.h"
 #include "Widget/Input/ComboBox.h"
