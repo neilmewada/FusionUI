@@ -642,11 +642,6 @@ namespace Fusion
 		if (gotFocus)
 		{
 			m_ActiveWindow = it->second;
-
-			if (Ref<FNativeSurface> surface = m_ActiveWindow.Lock())
-			{
-				FUSION_LOG_INFO("Debug", "Keyboard focus: {}", surface->GetName());
-			}
 		}
 		else if (m_ActiveWindow == it->second)
 		{

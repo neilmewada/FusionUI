@@ -84,6 +84,7 @@
 #include "Widget/Input/Button.h"
 #include "Widget/Input/CheckBox.h"
 #include "Widget/Input/ComboBox.h"
+#include "Widget/Input/LabeledCheckBox.h"
 #include "Widget/Input/ListBox.h"
 #include "Widget/Window/TitleBar.h"
 #include "Widget/Window/Window.h"

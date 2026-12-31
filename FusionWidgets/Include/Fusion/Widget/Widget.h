@@ -314,6 +314,17 @@ namespace Fusion
             return self;
         }
 
+        FUSION_PROPERTY_GET(bool, Focusable)
+        {
+            return IsFocusable();
+        }
+
+        FUSION_PROPERTY_SET(bool, Focusable)
+        {
+            static_cast<FWidget&>(self).SetWidgetFlag(EWidgetFlags::Focusable, value);
+            return self;
+        }
+
         FUSION_PROPERTY_GET(bool, Visible)
         {
             return !IsHidden();

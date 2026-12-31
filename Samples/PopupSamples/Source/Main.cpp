@@ -253,7 +253,10 @@ public:
 				(
 					FNew(FComboBox)
 					.Options({ "Small", "Medium", "Large" })
-					.SelectedItemIndex(0)
+					.SelectedItemIndex(0),
+
+					FNew(FLabeledCheckBox)
+					.Text("Labeled check box")
 				),
 
 				FNew(FWidget)
@@ -264,6 +267,7 @@ public:
 				.Style("Label/Text"),
 
 				FNew(FHorizontalStack)
+				.Spacing(10)
 				(
 					FNew(FTextButton)
 					.Text("Overlay")
@@ -287,7 +291,6 @@ public:
 					FNew(FTextButton)
 					.Text("Overlay")
 					.Style("Button/Secondary")
-					.Margin(FMargin(10, 0, 0, 0))
 					.Width(90)
 					.Height(32)
 					.OnClick(openOverlay)
