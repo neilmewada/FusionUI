@@ -5,6 +5,9 @@
 
 namespace Fusion
 {
+    class FPopup;
+
+    FUSION_SIGNAL_TYPE(FPopupSignal, FPopup* popup);
 
     class FUSIONWIDGETS_API FPopup : public FDecoratedBox
     {
@@ -12,6 +15,8 @@ namespace Fusion
     protected:
 
         FPopup();
+
+        void SetParentSurfaceRecursive(Ref<FSurface> surface) override;
 
     public: // - Public API -
 
@@ -26,9 +31,17 @@ namespace Fusion
 
         bool IsOpen() const;
 
+        //! @brief The widget it was opened next to. Null after OpenAt().
+        Ref<FWidget> GetAnchor() const { return m_Anchor.Lock(); }
+
     private: // - Internal -
 
         bool OpenInternal(Ref<FSurface> parent, FRect surfaceAnchor);
+
+        WeakRef<FWidget> m_Anchor;
+
+        // Stays false if it is only placed in a window, like any other widget.
+        bool m_IsOpened = false;
 
     public: // - Fusion Properties -
 
@@ -36,6 +49,9 @@ namespace Fusion
         FUSION_STATE_PROPERTY(bool, AcceptsKeyboard);    // default false
         FUSION_STATE_PROPERTY(EPopupPolicy, Policy);     // default Auto
         FUSION_STATE_PROPERTY(EPopupPlacement, Placement); // default Below
+
+        //! @brief However it closes: Close(), Escape, a click outside, or together with its parent.
+        FUSION_SIGNAL(FPopupSignal, OnClosed);
     };
     
 } // namespace Fusion

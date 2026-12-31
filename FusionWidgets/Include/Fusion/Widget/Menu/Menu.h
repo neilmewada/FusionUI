@@ -23,6 +23,7 @@ namespace Fusion
         void RefreshChecks();
 
         //! @brief Lines up the items' texts: if one item has a check or an icon, every item gets the space for it.
+        //! Runs when the menu opens. Call it after changing the checks or icons of an open menu.
         void AlignItems();
 
     private: // - Internal -

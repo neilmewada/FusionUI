@@ -20,7 +20,11 @@ namespace Fusion
 
 		const FRect rect = anchor->GetGlobalTransform().TransformAABB(FRect(FVec2(), anchor->GetLayoutSize()));
 
-		return OpenInternal(anchor->GetParentSurface(), rect);
+		if (!OpenInternal(anchor->GetParentSurface(), rect))
+			return false;
+
+		m_Anchor = anchor;
+		return true;
 	}
 
 	bool FPopup::OpenAt(Ref<FSurface> parent, FVec2 surfacePosition)
@@ -37,11 +41,7 @@ namespace Fusion
 	bool FPopup::IsOpen() const
 	{
 		Ref<FSurface> surface = GetParentSurface();
-		if (!surface || surface->IsClosing())
-			return false;
-
-		// Only a popup's surface has a parent. Being its content rules out an FPopup nested in another popup.
-		return surface->GetParentSurface() && surface->GetRootWidget().Get() == GetParentWidget().Get();
+		return m_IsOpened && surface && !surface->IsClosing();
 	}
 
 	bool FPopup::OpenInternal(Ref<FSurface> parent, FRect surfaceAnchor)
@@ -54,7 +54,21 @@ namespace Fusion
 		if (!app)
 			return false;
 
-		return app->GetPopupManager()->OpenPopup(parent, this, surfaceAnchor).IsValid();
+		m_Anchor = nullptr;
+		m_IsOpened = app->GetPopupManager()->OpenPopup(parent, this, surfaceAnchor).IsValid();
+
+		return m_IsOpened;
+	}
+
+	void FPopup::SetParentSurfaceRecursive(Ref<FSurface> surface)
+	{
+		Super::SetParentSurfaceRecursive(surface);
+
+		if (surface || !m_IsOpened)
+			return;
+
+		m_IsOpened = false;
+		m_OnClosed.Broadcast(this);
 	}
 
 } // namespace Fusion

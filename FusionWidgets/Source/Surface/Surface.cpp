@@ -502,14 +502,18 @@ namespace Fusion
                     upEvent.MousePosition = surfaceMousePos;
                     upEvent.PrevMousePosition = prevSurfaceMousePos;
                     upEvent.Buttons = kMasks[i];
-                    upEvent.bIsInside = (upTarget == hitWidget.Get());
                     upEvent.KeyModifiers = keyModifiers;
+
+                    TArray<Ref<FWidget>> widgetsUnderMouse;
+                    BuildHoverStack(hitWidget.Get(), widgetsUnderMouse);
 
                     // Bubble up from the pressed/captured widget
                     Ref<FWidget> current = upTarget;
                     while (current)
                     {
                         upEvent.Sender = current;
+                        // For each widget, so that a press on a button's label and a release on its empty part is a click.
+                        upEvent.bIsInside = widgetsUnderMouse.Contains(current);
                         Ref<FWidget> parent = current->GetParentWidget();
 
                         FUSION_TRY

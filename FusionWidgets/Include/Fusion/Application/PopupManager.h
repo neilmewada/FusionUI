@@ -50,8 +50,8 @@ namespace Fusion
         void CloseLastPopup();
 
         //! @brief Closes the popups opened from inside 'surface', but not 'surface' itself. Does nothing outside the blocking popup.
-        //! Returns true if any was open.
-        bool CloseChildPopups(Ref<FSurface> surface);
+        //! 'pressedAt' is for a mouse press in 'surface': a popup whose anchor is there stays open, so the anchor can decide.
+        void CloseChildPopups(Ref<FSurface> surface, std::optional<FVec2> pressedAt = {});
 
     private:
 

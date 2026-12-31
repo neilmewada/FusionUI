@@ -49,8 +49,11 @@ namespace Fusion
 	{
 		Super::SetParentSurfaceRecursive(surface);
 
-		if (surface)
-			AlignItems();
+		if (!surface)
+			return;
+
+		AlignItems();
+		RefreshChecks();
 	}
 
 	void FMenu::RefreshChecks()

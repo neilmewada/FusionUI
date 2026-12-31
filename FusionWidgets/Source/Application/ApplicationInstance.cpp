@@ -212,9 +212,9 @@ namespace Fusion
 			// Also ends the hover on the widget that opened the popup.
 			mouseSurface = nullptr;
 		}
-		else if (anyButtonPressed)
+		else if (anyButtonPressed && mouseSurface)
 		{
-			m_PopupManager->CloseChildPopups(mouseSurface);
+			m_PopupManager->CloseChildPopups(mouseSurface, mouseSurface->WindowToSurfacePoint(m_WindowMousePos));
 		}
 
 		// Positions are window-relative, so a delta across two windows is meaningless.

@@ -25,33 +25,35 @@ namespace Fusion
 
         void OnClicked() override;
 
-        void SetParentSurfaceRecursive(Ref<FSurface> surface) override;
-
     public: // - Public API -
 
         //! @brief Asks IsChecked again. FMenu::RefreshChecks() does this for every item.
         void RefreshCheck();
 
-        //! @brief Keeps the space of a check or an icon even if this item has none. FMenu::AlignItems() sets this.
+        //! @brief Closes the menu's other submenu. Does nothing if this one is already open, or if there is none.
+        void OpenSubMenu();
+
+        //! @brief Shows or removes the space for a check and an icon, even if this item has none. Used by FMenu::AlignItems().
         void ReserveSpace(bool forCheck, bool forIcon);
 
     private: // - Internal -
 
         void ChangeCheckType(EMenuItemCheck checkType);
-        void ChangeIcon(FName icon);
-
-        void UpdateSpace();
-
-        //! @brief The first check or icon in an open menu moves the texts of all its items.
-        void AlignMenu();
 
         //! @brief Only the check box or radio button was clicked, not the rest of the item.
         void OnCheckClicked();
 
-        WeakRef<FMenu> m_ParentMenu;
+        void OnSubMenuClosed(FPopup* popup);
+
+        //! @brief Null if it isn't in a menu.
+        Ref<FMenu> FindMenu() const;
 
         Ref<FImageBox> m_Icon;
         Ref<FLabel> m_Label;
+        Ref<FImageBox> m_Arrow;
+
+        FDelegate<FMenu&()> m_SubMenu;
+        WeakRef<FMenu> m_OpenSubMenu;
 
         Ref<FCompoundWidget> m_CheckContainer;
         Ref<FCheckBox> m_CheckBox;
@@ -59,23 +61,10 @@ namespace Fusion
 
         EMenuItemCheck m_CheckType = EMenuItemCheck::None;
 
-        bool m_ReserveCheckSpace = false;
-        bool m_ReserveIconSpace = false;
-
     public: // - Fusion Properties -
 
         FUSION_PROPERTY_FORWARD(FString, Text, m_Label, Text);
-
-        FUSION_PROPERTY_GET(FName, Icon)
-        {
-            return m_Icon->Image();
-        }
-
-        FUSION_PROPERTY_SET(FName, Icon)
-        {
-            self.ChangeIcon(value);
-            return self;
-        }
+        FUSION_PROPERTY_FORWARD(FName,   Icon, m_Icon,  Image);
 
         FUSION_PROPERTY_GET(EMenuItemCheck, CheckType)
         {
@@ -90,6 +79,19 @@ namespace Fusion
 
         //! @brief Says if the item is checked. Asked when the menu opens, and after any check in the menu is clicked.
         FUSION_STATE_PROPERTY(FDelegate<bool()>, IsChecked);
+
+        FUSION_PROPERTY_GET(FDelegate<FMenu&()>, SubMenu)
+        {
+            return m_SubMenu;
+        }
+
+        //! @brief Creates the menu that a click on this item opens. Called each time it opens.
+        FUSION_PROPERTY_SET(FDelegate<FMenu&()>, SubMenu)
+        {
+            self.m_SubMenu = value;
+            self.m_Arrow->Excluded(!value.IsBound());
+            return self;
+        }
 
     };
 

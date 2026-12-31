@@ -129,6 +129,25 @@ public:
 			openPopup = popup;
 	}
 
+	// Its last item opens the same menu again, to show that submenus can go as deep as needed.
+	FMenu& CreateRecentMenu()
+	{
+		return FNew(FMenu)
+		(
+			FNew(FMenuItem)
+			.Text("Notes.txt")
+			.OnClick([this] (FButton*) { SetStatus("Notes.txt"); }),
+
+			FNew(FMenuItem)
+			.Text("Photo.png")
+			.OnClick([this] (FButton*) { SetStatus("Photo.png"); }),
+
+			FNew(FMenuItem)
+			.Text("More")
+			.SubMenu(FUSION_HANDLER(this, CreateRecentMenu))
+		);
+	}
+
 	FEventReply OnMouseButtonUp(FMouseEvent& event) override
 	{
 		if (!event.IsRightButton())
@@ -149,6 +168,10 @@ public:
 			FNew(FMenuItem)
 			.Text("Paste")
 			.Enabled(false),
+
+			FNew(FMenuItem)
+			.Text("Open Recent")
+			.SubMenu(FUSION_HANDLER(this, CreateRecentMenu)),
 
 			FNew(FMenuSection),
 
@@ -561,8 +584,13 @@ int main(int argc, char* argv[])
 		{
 			Background = FColor();
 			Shape      = FRoundedRectangle(4.0f);
-			Padding    = FMargin(8, 5, 24, 5);
+			Padding    = FMargin(8, 5, 12, 5);
 
+			// Before Hovered, so that the hover color wins.
+			FUSION_ON(Expanded)
+			{
+				Background = FColor(0.28f, 0.28f, 0.33f);
+			}
 			FUSION_ON(Hovered)
 			{
 				Background = FColor(0.23f, 0.51f, 0.96f);

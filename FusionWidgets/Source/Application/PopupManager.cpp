@@ -118,24 +118,27 @@ namespace Fusion
         popup->Close();
     }
 
-    bool FPopupManager::CloseChildPopups(Ref<FSurface> surface)
+    static bool IsAnchorPressed(Ref<FSurface> popupSurface, FVec2 pressedAt)
+    {
+        Ref<FWidget> content = popupSurface->GetRootWidget()->Child();
+        Ref<FPopup> popup = content ? content->Cast<FPopup>() : nullptr;
+        Ref<FWidget> anchor = popup ? popup->GetAnchor() : nullptr;
+
+        return anchor && anchor->SelfHitTest(anchor->GlobalToLocalPoint(pressedAt));
+    }
+
+    void FPopupManager::CloseChildPopups(Ref<FSurface> surface, std::optional<FVec2> pressedAt)
     {
         if (!HasBlockingPopup() || !FSurface::IsSameOrInside(surface, m_BlockingPopup.Lock()))
-            return false;
-
-        bool closedAny = false;
+            return;
 
         for (u32 i = 0; i < surface->GetChildSurfaceCount(); i++)
         {
             Ref<FSurface> child = surface->GetChildSurface(i);
-            if (child->IsClosing())
-                continue;
 
-            child->Close();
-            closedAny = true;
+            if (!pressedAt || !IsAnchorPressed(child, *pressedAt))
+                child->Close();
         }
-
-        return closedAny;
     }
 
     bool FPopupManager::ShouldOpenNative(Ref<FSurface> parentWindow, bool isNested, EPopupPolicy policy) const

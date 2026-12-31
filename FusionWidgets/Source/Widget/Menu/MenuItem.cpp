@@ -21,23 +21,26 @@ namespace Fusion
 			.HAlign(EHAlign::Fill)
 			.ContentVAlign(EVAlign::Center)
 			.Spacing(8)
-			// A press on one part and a release on another must be a click on the item, so only the check gets the mouse.
-			.SelfHitTestEnabled(false)
 			(
 				FAssignNew(FCompoundWidget, m_CheckContainer)
-				.SelfHitTestEnabled(false)
 				.Excluded(true),
 
 				FAssignNew(FImageBox, m_Icon)
 				.SubStyle("Icon")
 				.Width(16)
 				.Height(16)
-				.SelfHitTestEnabled(false)
 				.Excluded(true),
 
 				FAssignNew(FLabel, m_Label)
 				.SubStyle("Label")
-				.SelfHitTestEnabled(false)
+				.FillRatio(1.0f),
+
+				FAssignNew(FImageBox, m_Arrow)
+				.Image("embed:/Icons/CaretRight.png")
+				.SubStyle("Arrow")
+				.Width(10)
+				.Height(10)
+				.Excluded(true)
 			)
 		);
 	}
@@ -46,28 +49,56 @@ namespace Fusion
 	{
 		Super::OnClicked();
 
+		if (m_SubMenu.IsBound())
+		{
+			OpenSubMenu();
+			return;
+		}
+
 		// Before the OnClick handlers run, so that they can open another popup.
 		GetApplication()->GetPopupManager()->ClosePopup();
 	}
 
-	void FMenuItem::SetParentSurfaceRecursive(Ref<FSurface> surface)
+	Ref<FMenu> FMenuItem::FindMenu() const
 	{
-		Super::SetParentSurfaceRecursive(surface);
-
-		if (!surface)
-			return;
-
-		// Not in OnAttachedToParent, because the item's parent can be added to the menu later.
 		for (Ref<FWidget> widget = GetParentWidget(); widget; widget = widget->GetParentWidget())
 		{
 			if (Ref<FMenu> menu = widget->Cast<FMenu>())
-			{
-				m_ParentMenu = menu;
-				break;
-			}
+				return menu;
 		}
 
-		RefreshCheck();
+		return nullptr;
+	}
+
+	void FMenuItem::OpenSubMenu()
+	{
+		if (!m_SubMenu.IsBound())
+			return;
+
+		if (Ref<FMenu> openSubMenu = m_OpenSubMenu.Lock(); openSubMenu && openSubMenu->IsOpen())
+			return;
+
+		GetApplication()->GetPopupManager()->CloseChildPopups(GetParentSurface());
+
+		Ref<FMenu> subMenu = &m_SubMenu();
+		subMenu->Placement(EPopupPlacement::Right);
+		subMenu->OnClosed(FUSION_HANDLER(this, OnSubMenuClosed));
+
+		if (!subMenu->Open(this))
+			return;
+
+		m_OpenSubMenu = subMenu;
+		SetStyleStateFlag(EStyleState::Expanded, true);
+	}
+
+	void FMenuItem::OnSubMenuClosed(FPopup* popup)
+	{
+		// Closing takes until the end of the frame, so a new submenu may already be open.
+		if (m_OpenSubMenu.Lock().Get() != popup)
+			return;
+
+		m_OpenSubMenu = nullptr;
+		SetStyleStateFlag(EStyleState::Expanded, false);
 	}
 
 	void FMenuItem::RefreshCheck()
@@ -85,7 +116,7 @@ namespace Fusion
 		m_OnClick.Broadcast(this);
 
 		// Checking one radio button unchecks another one, so all items are asked.
-		if (Ref<FMenu> menu = m_ParentMenu.Lock())
+		if (Ref<FMenu> menu = FindMenu())
 			menu->RefreshChecks();
 		else
 			RefreshCheck();
@@ -127,42 +158,17 @@ namespace Fusion
 			);
 		}
 
-		UpdateSpace();
 		RefreshCheck();
-		AlignMenu();
-	}
-
-	void FMenuItem::ChangeIcon(FName icon)
-	{
-		m_Icon->Image(icon);
-
-		UpdateSpace();
-		AlignMenu();
 	}
 
 	void FMenuItem::ReserveSpace(bool forCheck, bool forIcon)
 	{
-		m_ReserveCheckSpace = forCheck;
-		m_ReserveIconSpace = forIcon;
-
-		UpdateSpace();
-	}
-
-	void FMenuItem::UpdateSpace()
-	{
 		// A hidden check box is always as wide as the theme's real ones.
-		if (m_ReserveCheckSpace && !m_CheckContainer->GetChild())
+		if (forCheck && !m_CheckContainer->GetChild())
 			m_CheckContainer->Child(FNew(FCheckBox).Visible(false));
 
-		m_CheckContainer->Excluded(m_CheckType == EMenuItemCheck::None && !m_ReserveCheckSpace);
-		m_Icon->Excluded(!Icon().IsValid() && !m_ReserveIconSpace);
-	}
-
-	void FMenuItem::AlignMenu()
-	{
-		// Before the menu opens there is nothing to do, because it lines up its items when it does.
-		if (Ref<FMenu> menu = m_ParentMenu.Lock())
-			menu->AlignItems();
+		m_CheckContainer->Excluded(!forCheck);
+		m_Icon->Excluded(!forIcon);
 	}
 
 } // namespace Fusion
