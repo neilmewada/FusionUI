@@ -275,6 +275,8 @@ public:
 					FNew(FWidget)
 					.FillRatio(1.0f),
 
+					FNew(FCheckBox),
+
 					FNew(FTextButton)
 					.Text("Native")
 					.Style("Button/Secondary")
@@ -393,6 +395,24 @@ int main(int argc, char* argv[])
 			FUSION_ON(Focused)
 			{
 				Border = FColor(0.47f, 0.73f, 1.0f, 0.85f);
+			}
+		}
+
+		FUSION_STYLE(FCheckBox, "FCheckBox", CheckMarkColor, Padding)
+		{
+			Extends("TextInput/Base");
+
+			CheckMarkColor = FColor(0.9f, 0.9f, 0.9f, 1);
+			Padding = FMargin(1, 1, 1, 1) * 4.0f;
+
+			FUSION_ON(Hovered)
+			{
+				CheckMarkColor = FColors::White;
+			}
+
+			FUSION_ON(Pressed, Hovered)
+			{
+				CheckMarkColor = FColor(0.5f, 0.5f, 0.5f, 1);
 			}
 		}
 

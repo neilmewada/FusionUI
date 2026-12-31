@@ -46,6 +46,7 @@ namespace Fusion
 
 		if (event.IsLeftButton() && event.ClickCount == 2)
 		{
+			OnDoubleClicked();
 			m_OnDoubleClick.Broadcast(this);
 		}
 
@@ -67,6 +68,7 @@ namespace Fusion
 
 			if (event.bIsInside && event.IsLeftButton())
 			{
+				OnClicked();
 				m_OnClick.Broadcast(this);
 			}
 		}
@@ -101,6 +103,7 @@ namespace Fusion
 		if (event.Key == EKeyCode::Space || event.Key == EKeyCode::Return || event.Key == EKeyCode::KeypadEnter)
 		{
 			SetStyleStateFlag(EStyleState::Pressed | EStyleState::Hovered, false);
+			OnClicked();
 			m_OnClick.Broadcast(this);
 			return FEventReply::Handled();
 		}

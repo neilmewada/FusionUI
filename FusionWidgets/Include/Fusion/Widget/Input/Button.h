@@ -34,6 +34,9 @@ namespace Fusion
 
         void OnFocusChanged(FFocusEvent& event) override;
 
+        virtual void OnClicked() {}
+        virtual void OnDoubleClicked() {}
+
     public:
 
         FUSION_SIGNAL(FButtonSignal, OnClick);
