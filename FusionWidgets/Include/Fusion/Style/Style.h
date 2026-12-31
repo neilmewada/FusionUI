@@ -14,7 +14,7 @@ namespace Fusion
     private:
 	    
         T m_Default = T();
-        TArray<TPair<EStyleState, T>, 1> m_Overrides;
+        TArray<TPair<EStyleState, T>> m_Overrides;
 
     public:
 
