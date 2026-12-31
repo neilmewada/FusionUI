@@ -40,7 +40,7 @@ namespace Fusion
 	{
 		Super::OnClicked();
 
-		m_RadioButton->Checked(true);
+		m_RadioButton->Select();
 	}
 
 } // namespace Fusion

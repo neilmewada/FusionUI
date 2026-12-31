@@ -29,6 +29,7 @@ namespace Fusion
     public: // - Fusion Properties -
 
         FUSION_PROPERTY_FORWARD(bool,    Checked, m_RadioButton, Checked);
+        FUSION_PROPERTY_FORWARD(i64,     Value,   m_RadioButton, Value);
         FUSION_PROPERTY_FORWARD(FString, Text,    m_Label,       Text);
 
     };

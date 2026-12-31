@@ -18,9 +18,6 @@ public:
 	WeakRef<FPopup> nonBlockingOverlay;
 	WeakRef<FPopup> nonBlockingNative;
 
-	Ref<FLabeledRadioButton> leftRadio;
-	Ref<FLabeledRadioButton> rightRadio;
-
 	void SetStatus(const FString& text)
 	{
 		status->Text(text);
@@ -261,14 +258,19 @@ public:
 					FNew(FLabeledCheckBox)
 					.Text("Labeled check box"),
 
-					FAssignNew(FLabeledRadioButton, leftRadio)
-					.Text("Left")
-					.Checked(true)
-					.OnClick([this] (FButton*) { rightRadio->Checked(false); }),
-
-					FAssignNew(FLabeledRadioButton, rightRadio)
-					.Text("Right")
-					.OnClick([this] (FButton*) { leftRadio->Checked(false); })
+					FNew(FRadioGroup)
+					.Direction(EStackDirection::Horizontal)
+					.Spacing(5)
+					.SelectedValue(0)
+					.OnSelectionChanged([this] (i64 value)
+					{
+						SetStatus(value == 0 ? "Left" : value == 1 ? "Center" : "Right");
+					})
+					(
+						FNew(FLabeledRadioButton).Text("Left").Value(0),
+						FNew(FLabeledRadioButton).Text("Center").Value(1),
+						FNew(FLabeledRadioButton).Text("Right").Value(2)
+					)
 				),
 
 				FNew(FWidget)

@@ -25,16 +25,53 @@ namespace Fusion
 		Super::OnPropertyModified(propertyName);
 
 		thread_local const FName checkedProperty = "Checked";
+		thread_local const FName valueProperty = "Value";
 
 		if (propertyName == checkedProperty)
 			SetStyleStateFlag(EStyleState::Selected, Checked());
+		else if (propertyName == valueProperty)
+			UpdateFromGroup();
 	}
 
 	void FRadioButton::OnClicked()
 	{
 		Super::OnClicked();
 
-		Checked(true);
+		Select();
+	}
+
+	void FRadioButton::SetParentSurfaceRecursive(Ref<FSurface> surface)
+	{
+		Super::SetParentSurfaceRecursive(surface);
+
+		// The group's value is usually set before its radio buttons are added.
+		if (surface)
+			UpdateFromGroup();
+	}
+
+	void FRadioButton::Select()
+	{
+		if (Ref<FRadioGroup> group = FindGroup())
+			group->Select(Value());
+		else
+			Checked(true);
+	}
+
+	Ref<FRadioGroup> FRadioButton::FindGroup() const
+	{
+		for (Ref<FWidget> widget = GetParentWidget(); widget; widget = widget->GetParentWidget())
+		{
+			if (Ref<FRadioGroup> group = widget->Cast<FRadioGroup>())
+				return group;
+		}
+
+		return nullptr;
+	}
+
+	void FRadioButton::UpdateFromGroup()
+	{
+		if (Ref<FRadioGroup> group = FindGroup())
+			Checked(Value() == group->SelectedValue());
 	}
 
 	void FRadioButton::Paint(FPainter& painter)
