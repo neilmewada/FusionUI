@@ -53,6 +53,7 @@
 		std::optional<PropertyType> m_Inline##PropertyName;\
 		PropertyType m_##PropertyName = {};\
     public:\
+		using __StylableProperty_##PropertyName = PropertyType;\
 		PropertyType PropertyName() const { return m_Inline##PropertyName.has_value() ? m_Inline##PropertyName.value() : m_##PropertyName; }\
 		template<typename TSelf>\
 		TSelf& PropertyName(this TSelf& self, PropertyType const& value) {\

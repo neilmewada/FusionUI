@@ -49,9 +49,9 @@ namespace Fusion::CSS
 } // namespace Fusion::CSS
 
 
-#define __FUSION_CSS_MAKE_PROP(WidgetClass, PropName)                                  \
-    Fusion::CSS::FStyleProp<                                                           \
-        std::remove_cvref_t<decltype(std::declval<const WidgetClass&>().PropName())>  \
+#define __FUSION_CSS_MAKE_PROP(WidgetClass, PropName)  \
+    Fusion::CSS::FStyleProp<                           \
+        WidgetClass::__StylableProperty_##PropName     \
     >{&_fusion_css_ctx, #PropName},
 
 
