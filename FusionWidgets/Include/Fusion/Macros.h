@@ -46,26 +46,6 @@
 		m_ForwardingVariable->__SetAnimated_##ForwardingPropertyName(value);\
 	}
 
-#define __FUSION_STYLE_PROPERTY(PropertyType, PropertyName, DirtyFlags)\
-    protected:\
-		::Fusion::TStyleProperty<PropertyType> m_##PropertyName = {};\
-    public:\
-		using __StylableProperty_##PropertyName = PropertyType;\
-		PropertyType PropertyName() const { return m_##PropertyName.Get(); }\
-		template<typename TSelf>\
-		TSelf& PropertyName(this TSelf& self, PropertyType const& value) {\
-			ZoneScoped;\
-			thread_local const ::Fusion::FName nameValue = #PropertyName;\
-			self.ChangeStyleProperty(self.m_##PropertyName, nameValue, ::Fusion::EPropertyDirtyFlags::DirtyFlags, [&]{ self.m_##PropertyName.SetInline(value); });\
-			return self;\
-		}\
-		void __SetStyled_##PropertyName(PropertyType const& value) {\
-			ZoneScoped;\
-			thread_local const Fusion::FName nameValue = #PropertyName;\
-			this->ChangeStyleProperty(this->m_##PropertyName, nameValue, ::Fusion::EPropertyDirtyFlags::DirtyFlags, [&]{ this->m_##PropertyName.SetStyled(value); });\
-		}\
-		void __SetAnimated_##PropertyName(PropertyType const& value) { PropertyName(value); }
-
 #define FUSION_PROPERTY(PropertyType, PropertyName) __FUSION_PROPERTY(PropertyType, PropertyName, Paint)
 #define FUSION_LAYOUT_PROPERTY(PropertyType, PropertyName) __FUSION_PROPERTY(PropertyType, PropertyName, Layout)
 
@@ -95,6 +75,26 @@
 			outHandle = self.m_##SignalName.Add(handler);\
 			return self;\
 		}
+
+#define __FUSION_STYLE_PROPERTY(PropertyType, PropertyName, DirtyFlags)\
+    protected:\
+		::Fusion::TStyleProperty<PropertyType> m_##PropertyName = {};\
+    public:\
+		using __StylableProperty_##PropertyName = PropertyType;\
+		PropertyType PropertyName() const { return m_##PropertyName.Get(); }\
+		template<typename TSelf>\
+		TSelf& PropertyName(this TSelf& self, PropertyType const& value) {\
+			ZoneScoped;\
+			thread_local const ::Fusion::FName nameValue = #PropertyName;\
+			self.ChangeStyleProperty(self.m_##PropertyName, nameValue, ::Fusion::EPropertyDirtyFlags::DirtyFlags, [&]{ self.m_##PropertyName.SetInline(value); });\
+			return self;\
+		}\
+		void __SetStyled_##PropertyName(PropertyType const& value) {\
+			ZoneScoped;\
+			thread_local const Fusion::FName nameValue = #PropertyName;\
+			this->ChangeStyleProperty(this->m_##PropertyName, nameValue, ::Fusion::EPropertyDirtyFlags::DirtyFlags, [&]{ this->m_##PropertyName.SetStyled(value); });\
+		}\
+		void __SetAnimated_##PropertyName(PropertyType const& value) { PropertyName(value); }
 
 // Only passes on the property's name, storage, getter and setter. The logic is in FWidget::ApplyStyleProperty().
 #define __FUSION_APPLY_STYLE(PropertyName)\
