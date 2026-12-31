@@ -23,14 +23,21 @@ namespace Fusion
 
         void Construct() override;
 
-        void OnAttachedToParent(Ref<FWidget> parent) override;
+        void OnClicked() override;
+
+        void SetParentSurfaceRecursive(Ref<FSurface> surface) override;
 
     public: // - Public API -
 
+        //! @brief Asks IsChecked again. FMenu::RefreshChecks() does this for every item.
+        void RefreshCheck();
 
     private: // - Internal -
 
         void ChangeCheckType(EMenuItemCheck checkType);
+
+        //! @brief Only the check box or radio button was clicked, not the rest of the item.
+        void OnCheckClicked();
 
         WeakRef<FMenu> m_ParentMenu;
 
@@ -46,13 +53,31 @@ namespace Fusion
     public: // - Fusion Properties -
 
         FUSION_PROPERTY_FORWARD(FString, Text, m_Label, Text);
-        FUSION_PROPERTY_FORWARD(FName, Icon, m_Icon, Image);
+
+        FUSION_PROPERTY_GET(FName, Icon)
+        {
+            return m_Icon->Image();
+        }
+
+        FUSION_PROPERTY_SET(FName, Icon)
+        {
+            self.m_Icon->Image(value).Excluded(!value.IsValid());
+            return self;
+        }
+
+        FUSION_PROPERTY_GET(EMenuItemCheck, CheckType)
+        {
+            return m_CheckType;
+        }
 
         FUSION_PROPERTY_SET(EMenuItemCheck, CheckType)
         {
             self.ChangeCheckType(value);
             return self;
         }
+
+        //! @brief Says if the item is checked. Asked when the menu opens, and after any check in the menu is clicked.
+        FUSION_STATE_PROPERTY(FDelegate<bool()>, IsChecked);
 
     };
 

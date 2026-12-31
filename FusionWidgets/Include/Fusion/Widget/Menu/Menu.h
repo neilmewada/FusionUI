@@ -15,8 +15,10 @@ namespace Fusion
 
         void Construct() override;
 
-    public:
+    public: // - Public API -
 
+        //! @brief Asks every item again if it is checked.
+        void RefreshChecks();
 
     private: // - Internal -
 

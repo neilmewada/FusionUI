@@ -5,6 +5,21 @@
 
 namespace Fusion
 {
+	static void RefreshChecksInside(Ref<FWidget> widget)
+	{
+		for (int i = 0; i < widget->GetChildCount(); i++)
+		{
+			Ref<FWidget> child = widget->GetChildAt(i);
+			if (!child)
+				continue;
+
+			if (Ref<FMenuItem> item = child->Cast<FMenuItem>())
+				item->RefreshCheck();
+			else
+				RefreshChecksInside(child);
+		}
+	}
+
 	FMenu::FMenu()
 	{
 		
@@ -26,6 +41,11 @@ namespace Fusion
 				.ContentHAlign(EHAlign::Fill)
 			)
 		);
+	}
+
+	void FMenu::RefreshChecks()
+	{
+		RefreshChecksInside(m_ContentBox);
 	}
 
 } // namespace Fusion
