@@ -2035,3 +2035,95 @@ TEST(FObjectOwnershipTest, AttachTwiceToSameOuterDoesNothing)
     EXPECT_EQ(child->attachCount, 1);
     EXPECT_EQ(child->detachCount, 0);
 }
+
+#pragma region TLazyOptional
+
+static_assert(sizeof(TLazyOptional<FString>) == sizeof(void*));
+static_assert(!std::is_copy_constructible_v<TLazyOptional<int>> && !std::is_copy_assignable_v<TLazyOptional<int>>);
+static_assert(std::is_same_v<decltype(*std::declval<const TLazyOptional<int>&>()), const int&>);
+
+TEST(TLazyOptionalTest, StartsEmpty)
+{
+    TLazyOptional<int> optional;
+    EXPECT_FALSE(optional.HasValue());
+    EXPECT_FALSE(optional);
+}
+
+TEST(TLazyOptionalTest, HoldsTheAssignedValue)
+{
+    TLazyOptional<FString> optional;
+    const FString text = "Hello";
+
+    optional = text;
+    ASSERT_TRUE(optional.HasValue());
+    EXPECT_EQ(*optional, text);
+    EXPECT_EQ(optional.Get(), text);
+    EXPECT_EQ(optional->ByteLength(), 5);
+}
+
+TEST(TLazyOptionalTest, ADefaultValueIsStillAValue)
+{
+    TLazyOptional<int> optional;
+    optional = 0;
+    ASSERT_TRUE(optional.HasValue());
+    EXPECT_EQ(*optional, 0);
+}
+
+TEST(TLazyOptionalTest, AssigningAgainReusesTheAllocation)
+{
+    TLazyOptional<int> optional;
+    optional = 1;
+    const int* address = &*optional;
+
+    optional = 2;
+    EXPECT_EQ(*optional, 2);
+    EXPECT_EQ(&*optional, address);
+
+    optional = *optional;
+    EXPECT_EQ(*optional, 2);
+}
+
+TEST(TLazyOptionalTest, ResetDestroysTheValue)
+{
+    std::shared_ptr<int> shared = std::make_shared<int>(1);
+    TLazyOptional<std::shared_ptr<int>> optional;
+    optional = shared;
+    EXPECT_EQ(shared.use_count(), 2);
+
+    optional.Reset();
+    EXPECT_FALSE(optional.HasValue());
+    EXPECT_EQ(shared.use_count(), 1);
+
+    optional = shared;
+    EXPECT_TRUE(optional.HasValue());
+}
+
+TEST(TLazyOptionalTest, MovingEmptiesTheSource)
+{
+    TLazyOptional<int> a;
+    a = 5;
+
+    TLazyOptional<int> b = std::move(a);
+    EXPECT_FALSE(a.HasValue());
+    EXPECT_EQ(*b, 5);
+
+    a = std::move(b);
+    EXPECT_FALSE(b.HasValue());
+    EXPECT_EQ(*a, 5);
+}
+
+TEST(TLazyOptionalTest, HoldsMoveOnlyValues)
+{
+    TLazyOptional<std::unique_ptr<int>> optional;
+    optional = std::make_unique<int>(7);
+    EXPECT_EQ(**optional, 7);
+}
+
+TEST(TLazyOptionalTest, AccessWhileEmptyAsserts)
+{
+    TLazyOptional<int> optional;
+    EXPECT_THROW(optional.Get(), FNullPointerException);
+    EXPECT_THROW(*optional, FNullPointerException);
+}
+
+#pragma endregion TLazyOptional

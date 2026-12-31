@@ -33,6 +33,7 @@
 #include "Fusion/Containers/StaticArray.h"
 #include "Fusion/Containers/StableGrowthArray.h"
 #include "Fusion/Containers/HashMap.h"
+#include "Fusion/Containers/LazyOptional.h"
 
 #include "Fusion/Misc/Handle.h"
 #include "Fusion/Misc/Exception.h"
