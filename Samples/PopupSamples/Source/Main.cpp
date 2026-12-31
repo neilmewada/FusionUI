@@ -398,21 +398,25 @@ int main(int argc, char* argv[])
 			}
 		}
 
-		FUSION_STYLE(FCheckBox, "FCheckBox", CheckMarkColor, Padding)
+		FUSION_STYLE(FCheckBox, "FCheckBox", Background, Border, CheckMarkColor, Padding)
 		{
-			Extends("TextInput/Base");
+			Extends("Button/Base");
 
-			CheckMarkColor = FColor(0.9f, 0.9f, 0.9f, 1);
-			Padding = FMargin(1, 1, 1, 1) * 4.0f;
+			Background     = FColor(0.10f, 0.10f, 0.12f);
+			Border         = FColor(0.38f, 0.38f, 0.43f);
+			CheckMarkColor = FColors::White;
+			Padding        = FMargin(1, 1, 1, 1) * 4.0f;
 
 			FUSION_ON(Hovered)
 			{
-				CheckMarkColor = FColors::White;
+				Background = FColor(0.16f, 0.16f, 0.19f);
+				Border     = FColor(0.50f, 0.50f, 0.56f);
 			}
 
 			FUSION_ON(Pressed, Hovered)
 			{
-				CheckMarkColor = FColor(0.5f, 0.5f, 0.5f, 1);
+				Background = FColor(0.26f, 0.26f, 0.30f);
+				Border     = FColor(0.62f, 0.62f, 0.68f);
 			}
 		}
 

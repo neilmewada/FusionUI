@@ -5,6 +5,8 @@
 
 namespace Fusion
 {
+	static constexpr f32 kTickSize = 14.0f;
+
 	FCheckBox::FCheckBox()
 	{
 		m_Padding = FMargin(4.0f);
@@ -12,15 +14,19 @@ namespace Fusion
 		m_MinWidth = m_MaxWidth = kTickSize;
 		m_MinHeight = m_MaxHeight = kTickSize;
 		m_VAlign = EVAlign::Center;
+
+		m_CheckMarkColor = FColors::White;
 	}
 
-	void FCheckBox::Construct()
+	void FCheckBox::OnPropertyModified(const FName& propertyName)
 	{
-		Super::Construct();
+		Super::OnPropertyModified(propertyName);
 
+		thread_local const FName checkedProperty = "Checked";
 
+		if (propertyName == checkedProperty)
+			SetStyleStateFlag(EStyleState::Checked, Checked());
 	}
-
 
 	void FCheckBox::OnClicked()
 	{
@@ -44,8 +50,10 @@ namespace Fusion
 			rect.top += padding.top;
 			rect.right -= padding.right;
 			rect.bottom -= padding.bottom;
-			
-			painter.SetBrush(FBrush("embed:/Icons/CheckMark.png", checkColor));
+
+			thread_local const FName checkMark = "embed:/Icons/CheckMark.png";
+
+			painter.SetBrush(FBrush::Image(checkMark, checkColor));
 			painter.FillRect(rect);
 		}
 	}

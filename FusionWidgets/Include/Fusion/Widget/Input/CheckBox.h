@@ -13,15 +13,13 @@ namespace Fusion
 
         FCheckBox();
 
-        void Construct() override;
+        void OnPropertyModified(const FName& propertyName) override;
 
         void OnClicked() override;
 
-    public: // - Public API -
-
-        static constexpr u32 kTickSize = 14;
-
         void Paint(FPainter& painter) override;
+
+    public: // - Public API -
 
         void ToggleCheck();
 
