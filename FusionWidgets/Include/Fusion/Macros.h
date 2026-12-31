@@ -131,7 +131,7 @@
 				{\
 					if (transition.Type == ETransitionType::Tween)\
 					{\
-						__FAnimate_Tween(this, PropertyName, __StyleBypassSetter_)\
+						__FAnimate(Tween, this, PropertyName, __StyleBypassSetter_)\
 						.To(value)\
 						.Duration(transition.Tween.Duration)\
 						.Easing(transition.Tween.Easing)\
@@ -140,7 +140,7 @@
 					}\
 					else if (transition.Type == ETransitionType::Spring)\
 					{\
-						__FAnimate_Spring(this, PropertyName, __StyleBypassSetter_)\
+						__FAnimate(Spring, this, PropertyName, __StyleBypassSetter_)\
 						.Target(value)\
 						.Damping(transition.Spring.Damping)\
 						.Stiffness(transition.Spring.Stiffness)\
@@ -257,19 +257,11 @@
 	        Super::DetachChild(child);\
 		}
 
-#define __FAnimate_Tween(widgetPtr, PropertyName, setterPrefix)\
-    FAnimate::Tween<TPtrType<decltype(widgetPtr)>::Type>(\
-        #PropertyName, TPtrType<decltype(widgetPtr)>::GetRawPtr(widgetPtr),\
-        (decltype(std::declval<TPtrType<decltype(widgetPtr)>::Type>().PropertyName()) (TPtrType<decltype(widgetPtr)>::Type::*)() const)& TPtrType<decltype(widgetPtr)>::Type::PropertyName,\
-        (void (TPtrType<decltype(widgetPtr)>::Type::*)(const decltype(std::declval<TPtrType<decltype(widgetPtr)>::Type>().PropertyName())&))& TPtrType<decltype(widgetPtr)>::Type::setterPrefix##PropertyName\
-    )
+// Only passes on the property's name, getter and setter. The logic is in FAnimate.
+#define __FAnimate(Kind, widgetPtr, PropertyName, SetterPrefix)\
+    ::Fusion::FAnimate::Kind(#PropertyName, widgetPtr,\
+        [](const auto& animWidget) { return animWidget.PropertyName(); },\
+        [](auto& animWidget, const auto& animValue) { animWidget.SetterPrefix##PropertyName(animValue); })
 
-#define __FAnimate_Spring(widgetPtr, PropertyName, setterPrefix)\
-    FAnimate::Spring<TPtrType<decltype(widgetPtr)>::Type>(\
-        #PropertyName, TPtrType<decltype(widgetPtr)>::GetRawPtr(widgetPtr),\
-        (decltype(std::declval<TPtrType<decltype(widgetPtr)>::Type>().PropertyName()) (TPtrType<decltype(widgetPtr)>::Type::*)() const)& TPtrType<decltype(widgetPtr)>::Type::PropertyName,\
-        (void (TPtrType<decltype(widgetPtr)>::Type::*)(const decltype(std::declval<TPtrType<decltype(widgetPtr)>::Type>().PropertyName())&))& TPtrType<decltype(widgetPtr)>::Type::setterPrefix##PropertyName\
-    )
-
-#define FAnimate_Tween(widgetPtr, PropertyName) __FAnimate_Tween(widgetPtr, PropertyName, __AnimBypassSetter_)
-#define FAnimate_Spring(widgetPtr, PropertyName) __FAnimate_Spring(widgetPtr, PropertyName, __AnimBypassSetter_)
+#define FAnimate_Tween(widgetPtr, PropertyName) __FAnimate(Tween, widgetPtr, PropertyName, __AnimBypassSetter_)
+#define FAnimate_Spring(widgetPtr, PropertyName) __FAnimate(Spring, widgetPtr, PropertyName, __AnimBypassSetter_)

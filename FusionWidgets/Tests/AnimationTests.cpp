@@ -101,4 +101,72 @@ namespace Fusion::Tests
 		WaitAndTick(20);
 		EXPECT_TRUE(second.IsValid());
 	}
+
+	class AnimateMacroTest : public FWidgetTest
+	{
+	protected:
+
+		//! @brief The widget's type is a template parameter, which the macros must support.
+		template<typename TPtr>
+		static void SetPaddingWithATween(const TPtr& widget)
+		{
+			FAnimate_Tween(widget, Padding).To(FMargin(7, 7, 7, 7)).Duration(0.1f).Play()->Tick(1);
+		}
+	};
+
+	TEST_F(AnimateMacroTest, WorksInTemplatesWithAnyPointer)
+	{
+		Ref<FButton> button = NewObject<FButton>(nullptr);
+		Show(button);
+
+		SetPaddingWithATween(button);
+		EXPECT_EQ(button->Padding(), FMargin(7, 7, 7, 7));
+
+		button->Padding(FMargin());
+		SetPaddingWithATween(button.Get());
+		EXPECT_EQ(button->Padding(), FMargin(7, 7, 7, 7));
+	}
+
+	TEST_F(AnimateMacroTest, WorksOnForwardedProperties)
+	{
+		Ref<FTextButton> button = NewObject<FTextButton>(nullptr);
+		Show(button);
+
+		FAnimate_Tween(button, TextColor).To(FColors::Red).Duration(0.1f).Play()->Tick(1);
+		EXPECT_EQ(button->TextColor(), FColors::Red);
+	}
+
+	TEST_F(AnimateMacroTest, WidgetOutsideAnApplicationAsserts)
+	{
+		Ref<FButton> button = NewObject<FButton>(nullptr);
+		EXPECT_THROW(FAnimate_Tween(button, Padding), FException);
+		EXPECT_THROW(FAnimate_Spring(button, Padding), FException);
+
+		Ref<FButton> missing;
+		EXPECT_THROW(FAnimate_Tween(missing, Padding), FException);
+	}
+
+	TEST_F(AnimateMacroTest, SharedOptionsKeepTheBuilderType)
+	{
+		Ref<FButton> button = NewObject<FButton>(nullptr);
+		Show(button);
+
+		int completed = 0;
+		auto onComplete = [&] { completed++; };
+
+		Ref<FAnimation> tween = FAnimate_Tween(button, OutlineOffset).Delay(0.5f).OnComplete(onComplete).To(20).Duration(0.1f).Play();
+		tween->Tick(0.4f);
+		EXPECT_NE(button->OutlineOffset(), 20);
+		tween->Tick(0.2f);
+		EXPECT_FLOAT_EQ(button->OutlineOffset(), 20);
+		EXPECT_EQ(completed, 1);
+
+		Ref<FAnimation> spring = FAnimate_Spring(button, OutlineOffset).Delay(0.5f).OnComplete(onComplete).Target(50).Play();
+		spring->Tick(0.4f);
+		EXPECT_FLOAT_EQ(button->OutlineOffset(), 20);
+		for (int i = 0; i < 300; i++)
+			spring->Tick(1.0f / 60.0f);
+		EXPECT_NEAR(button->OutlineOffset(), 50, 0.01f);
+		EXPECT_EQ(completed, 2);
+	}
 }
