@@ -245,6 +245,15 @@ namespace Fusion
 		}
 	}
 
+	void FPainter::PathCircle(const FVec2& center, f32 radius)
+	{
+		PathArcToFast(center, radius, 0, FMath::PI * 2.0f);
+
+		// The arc ends where it started. Stroking that zero-length segment leaves a spike in the outline.
+		if (m_Path.Size() > 1)
+			m_Path.RemoveLast();
+	}
+
 	bool FPainter::PathFill()
 	{
 		bool result = PathFillInternal();
@@ -291,21 +300,21 @@ namespace Fusion
 	void FPainter::StrokeCircle(const FVec2& center, f32 radius)
 	{
 		PathClear();
-		PathArcToFast(center, radius, 0, FMath::PI * 2.0f);
+		PathCircle(center, radius);
 		PathStroke(true);
 	}
 
 	void FPainter::FillCircle(const FVec2& center, f32 radius)
 	{
 		PathClear();
-		PathArcToFast(center, radius, 0, FMath::PI * 2.0f);
+		PathCircle(center, radius);
 		PathFill();
 	}
 
 	void FPainter::FillAndStrokeCircle(const FVec2& center, f32 radius)
 	{
 		PathClear();
-		PathArcToFast(center, radius, 0, FMath::PI * 2.0f);
+		PathCircle(center, radius);
 		PathFillAndStroke();
 	}
 

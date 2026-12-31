@@ -18,6 +18,9 @@ public:
 	WeakRef<FPopup> nonBlockingOverlay;
 	WeakRef<FPopup> nonBlockingNative;
 
+	Ref<FLabeledRadioButton> leftRadio;
+	Ref<FLabeledRadioButton> rightRadio;
+
 	void SetStatus(const FString& text)
 	{
 		status->Text(text);
@@ -256,7 +259,16 @@ public:
 					.SelectedItemIndex(0),
 
 					FNew(FLabeledCheckBox)
-					.Text("Labeled check box")
+					.Text("Labeled check box"),
+
+					FAssignNew(FLabeledRadioButton, leftRadio)
+					.Text("Left")
+					.Checked(true)
+					.OnClick([this] (FButton*) { rightRadio->Checked(false); }),
+
+					FAssignNew(FLabeledRadioButton, rightRadio)
+					.Text("Right")
+					.OnClick([this] (FButton*) { leftRadio->Checked(false); })
 				),
 
 				FNew(FWidget)
@@ -421,6 +433,15 @@ int main(int argc, char* argv[])
 				Background = FColor(0.26f, 0.26f, 0.30f);
 				Border     = FColor(0.62f, 0.62f, 0.68f);
 			}
+		}
+
+		FUSION_STYLE(FRadioButton, "FRadioButton", Background, Border, Shape, DotColor, Padding)
+		{
+			Extends("FCheckBox");
+
+			Shape    = FCircle();
+			DotColor = FColors::White;
+			Padding  = FMargin(1, 1, 1, 1) * 7.0f;
 		}
 
 		FUSION_STYLE(FScrollBox, "ScrollBox/Base",

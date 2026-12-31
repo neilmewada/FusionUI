@@ -53,6 +53,7 @@ namespace Fusion
         void PathQuadraticCubicCurveTo(const FVec2& p1, const FVec2& p2, const FVec2& p3, int numSegments = 0);
 
         void PathRect(FRect rect, FVec4 cornerRadius = FVec4());
+        void PathCircle(const FVec2& center, f32 radius);
 
         bool PathFill();
         bool PathStroke(bool closed);
