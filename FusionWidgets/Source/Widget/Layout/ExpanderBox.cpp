@@ -175,7 +175,7 @@ namespace Fusion
 			FUSION_CATCH(const FException& exception)
 			{
 				FUSION_LOG_ERROR("Widget", "Exception: {}. Exception thrown by a Widget [{}] in FExpanderBox::ArrangeContent on Content.\n{}",
-					exception.what(), m_Header->GetClassName(), exception.GetStackTraceString(true));
+					exception.what(), m_Content->GetClassName(), exception.GetStackTraceString(true));
 
 				SetFaulted();
 				return;
