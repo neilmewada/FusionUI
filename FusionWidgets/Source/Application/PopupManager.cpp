@@ -39,7 +39,8 @@ namespace Fusion
         {
             FPlatformWindowInfo info;
             info.Resizable = false;
-            info.WindowFlags = EPlatformWindowFlags::PopupMenu;
+            // Without Transparent, the area outside rounded corners is black.
+            info.WindowFlags = EPlatformWindowFlags::PopupMenu | EPlatformWindowFlags::Transparent;
             if (!popup->AcceptsKeyboard())
                 info.WindowFlags |= EPlatformWindowFlags::NotFocusable;
 

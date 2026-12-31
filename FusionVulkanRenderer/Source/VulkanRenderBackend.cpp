@@ -1101,9 +1101,6 @@ namespace Fusion::Vulkan
 
 			for (SizeT snapshotIdx = 0; snapshotIdx < m_OffsetDataPerSnapshot.Size(); snapshotIdx++)
 			{
-				VkClearValue colorClear;
-				colorClear.color = { { 0.0f, 0.0f, 0.0f, 0.0f } };
-
 				const FDrawDataBufferViews& views = m_OffsetDataPerSnapshot[snapshotIdx];
 
 				if (views.Instance.IsNull())
@@ -1124,6 +1121,12 @@ namespace Fusion::Vulkan
 				IPtr<FSwapChain> swapChain = m_SwapChainsByWindowHandle[renderTarget->Window];
 				if (!swapChain || !swapChain->IsDrawable())
 					continue;
+
+				// Without this, empty parts of a normal window could be see-through too.
+				const float clearAlpha = m_PlatformBackend->IsWindowTransparent(renderTarget->Window) ? 0.0f : 1.0f;
+
+				VkClearValue colorClear;
+				colorClear.color = { { 0.0f, 0.0f, 0.0f, clearAlpha } };
 
 				VkRenderPassBeginInfo renderPassInfo{};
 				renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
@@ -1898,7 +1901,7 @@ namespace Fusion::Vulkan
 			colorBlendAttachment.blendEnable = VK_TRUE;
 			colorBlendAttachment.alphaBlendOp = VK_BLEND_OP_ADD;
 			colorBlendAttachment.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
-			colorBlendAttachment.dstAlphaBlendFactor = VK_BLEND_FACTOR_ZERO;
+			colorBlendAttachment.dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
 			colorBlendAttachment.colorBlendOp = VK_BLEND_OP_ADD;
 			colorBlendAttachment.srcColorBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA;
 			colorBlendAttachment.dstColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
@@ -2424,6 +2427,10 @@ namespace Fusion::Vulkan
 
 		swapChainCI.presentMode = presentMode;
 		swapChainCI.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
+
+		// Normal windows need this too. If the first window doesn't use it, NVIDIA on Windows won't allow it for popups.
+		if (surfaceCapabilities.supportedCompositeAlpha & VK_COMPOSITE_ALPHA_PRE_MULTIPLIED_BIT_KHR)
+			swapChainCI.compositeAlpha = VK_COMPOSITE_ALPHA_PRE_MULTIPLIED_BIT_KHR;
 
 		swapChainCI.imageFormat = m_SwapChainFormat;
 		swapChainCI.imageColorSpace = VK_COLORSPACE_SRGB_NONLINEAR_KHR;

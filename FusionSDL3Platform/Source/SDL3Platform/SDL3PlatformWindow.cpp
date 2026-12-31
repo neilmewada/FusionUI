@@ -54,6 +54,8 @@ namespace Fusion
 			flags |= SDL_WINDOW_UTILITY;
 		if (FEnumHasFlag(info.WindowFlags, EPlatformWindowFlags::NotFocusable))
 			flags |= SDL_WINDOW_NOT_FOCUSABLE;
+		if (FEnumHasFlag(info.WindowFlags, EPlatformWindowFlags::Transparent))
+			flags |= SDL_WINDOW_TRANSPARENT;
 
 		const bool isPopup = FEnumHasFlag(info.WindowFlags, EPlatformWindowFlags::ToolTip) ||
 			FEnumHasFlag(info.WindowFlags, EPlatformWindowFlags::PopupMenu);

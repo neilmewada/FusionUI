@@ -111,6 +111,8 @@ namespace Fusion
 
         FVec2i GetWindowSizeInPixels(FWindowHandle window) override;
 
+        bool IsWindowTransparent(FWindowHandle window) override;
+
         FVec2i GetWindowSize(FWindowHandle window) override;
 
         FVec2i GetWindowPosition(FWindowHandle window) override;

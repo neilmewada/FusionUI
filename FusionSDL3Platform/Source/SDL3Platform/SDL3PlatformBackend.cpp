@@ -510,6 +510,16 @@ namespace Fusion
 		return sdlWindow->GetSizeInPixels();
 	}
 
+	bool FSDL3PlatformBackend::IsWindowTransparent(FWindowHandle window)
+	{
+		if (!m_WindowsByHandle.Contains(window))
+			return false;
+
+		FSDL3PlatformWindow* sdlWindow = m_WindowsByHandle[window];
+
+		return sdlWindow && (SDL_GetWindowFlags(sdlWindow->GetSdlHandle()) & SDL_WINDOW_TRANSPARENT);
+	}
+
 	FVec2i FSDL3PlatformBackend::GetWindowSize(FWindowHandle window)
 	{
 		if (!m_WindowsByHandle.Contains(window))

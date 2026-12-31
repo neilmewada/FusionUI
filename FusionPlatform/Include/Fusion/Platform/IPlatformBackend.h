@@ -34,6 +34,8 @@ namespace Fusion
         PopupMenu = FUSION_BIT(1),
         Utility = FUSION_BIT(2),
         NotFocusable = FUSION_BIT(3),
+        //! @brief Empty parts of the window are see-through. If the graphics driver can't do that, they are black.
+        Transparent = FUSION_BIT(4),
     };
     FUSION_ENUM_CLASS_FLAGS(EPlatformWindowFlags);
 
@@ -159,6 +161,9 @@ namespace Fusion
         virtual ETitleBarStyle GetWindowTitleBarStyle(FWindowHandle window) = 0;
 
         virtual FVec2i GetWindowSizeInPixels(FWindowHandle window) = 0;
+
+        //! @brief True if the window was created with EPlatformWindowFlags::Transparent.
+        virtual bool IsWindowTransparent([[maybe_unused]] FWindowHandle window) { return false; }
 
         virtual FVec2i GetWindowSize(FWindowHandle window) = 0;
 
