@@ -486,6 +486,8 @@ namespace Fusion
 
 		child->SetParentWidget(this);
 		child->SetParentSurfaceRecursive(GetParentSurface());
+		if (!Enabled())
+			child->SetEnabledRecursive(false, this);
 		child->UpdateBoundaryFlags();
 		child->OnAttachedToParent(this);
 
@@ -560,13 +562,17 @@ namespace Fusion
 				RefreshStyle();
 			}
 
-			if ((PropagatedStyleStates() & state) != 0)
+			// SetEnabledRecursive() disables every descendant itself. It skips the ones that are already disabled,
+			// so disabling a child here would leave that child's own children enabled.
+			const EStyleState propagatedState = PropagatedStyleStates() & state & ~EStyleState::Disabled;
+
+			if (propagatedState != 0)
 			{
 				for (int i = 0; i < GetChildCount(); i++)
 				{
 					if (Ref<FWidget> child = GetChildAt(i))
 					{
-						child->SetStyleStateFlag(PropagatedStyleStates() & state, set);
+						child->SetStyleStateFlag(propagatedState, set);
 					}
 				}
 			}
