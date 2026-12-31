@@ -59,6 +59,22 @@ namespace Fusion
 		GetApplication()->GetPopupManager()->ClosePopup();
 	}
 
+	void FMenuItem::OnMouseEnter(FMouseEvent& event)
+	{
+		Super::OnMouseEnter(event);
+
+		if (Ref<FMenu> menu = FindMenu())
+			menu->SetHoveredItem(this);
+	}
+
+	void FMenuItem::OnMouseLeave(FMouseEvent& event)
+	{
+		Super::OnMouseLeave(event);
+
+		if (Ref<FMenu> menu = FindMenu())
+			menu->SetHoveredItem(nullptr);
+	}
+
 	Ref<FMenu> FMenuItem::FindMenu() const
 	{
 		for (Ref<FWidget> widget = GetParentWidget(); widget; widget = widget->GetParentWidget())

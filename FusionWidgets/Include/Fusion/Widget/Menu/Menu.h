@@ -5,6 +5,7 @@
 
 namespace Fusion
 {
+    class FMenuItem;
 
     class FUSIONWIDGETS_API FMenu : public FPopup
     {
@@ -26,9 +27,17 @@ namespace Fusion
         //! Runs when the menu opens. Call it after changing the checks or icons of an open menu.
         void AlignItems();
 
+        //! @brief Called by the items. After a short delay, opens the item's submenu and closes any other. Null if the mouse left the item.
+        void SetHoveredItem(Ref<FMenuItem> item);
+
     private: // - Internal -
 
+        void OnHoverDelayEnded();
+
         Ref<FVerticalStack> m_ContentBox;
+
+        Ref<FTimer> m_HoverTimer;
+        WeakRef<FMenuItem> m_HoveredItem;
 
     public: // - Fusion Properties -
 

@@ -5,6 +5,9 @@
 
 namespace Fusion
 {
+	// On the way to a submenu, the mouse often crosses other items. Without a delay, they would close it.
+	static constexpr f32 kHoverDelay = 0.2f; // seconds
+
 	//! @brief Finds the items inside other widgets too.
 	template<typename TCallback>
 	static void ForEachItem(Ref<FWidget> widget, const TCallback& callback)
@@ -43,6 +46,10 @@ namespace Fusion
 				.ContentHAlign(EHAlign::Fill)
 			)
 		);
+
+		FAssignNew(FTimer, m_HoverTimer)
+			.Interval(kHoverDelay)
+			.OnTick(FUSION_HANDLER(this, OnHoverDelayEnded));
 	}
 
 	void FMenu::SetParentSurfaceRecursive(Ref<FSurface> surface)
@@ -59,6 +66,28 @@ namespace Fusion
 	void FMenu::RefreshChecks()
 	{
 		ForEachItem(m_ContentBox, [](FMenuItem& item) { item.RefreshCheck(); });
+	}
+
+	void FMenu::SetHoveredItem(Ref<FMenuItem> item)
+	{
+		m_HoveredItem = item;
+
+		if (item)
+			m_HoverTimer->Start();
+		else
+			m_HoverTimer->Stop();
+	}
+
+	void FMenu::OnHoverDelayEnded()
+	{
+		Ref<FMenuItem> item = m_HoveredItem.Lock();
+		if (!item)
+			return;
+
+		if (item->Enabled() && item->SubMenu().IsBound())
+			item->OpenSubMenu();
+		else
+			GetApplication()->GetPopupManager()->CloseChildPopups(GetParentSurface());
 	}
 
 	void FMenu::AlignItems()

@@ -25,6 +25,9 @@ namespace Fusion
 
         void OnClicked() override;
 
+        void OnMouseEnter(FMouseEvent& event) override;
+        void OnMouseLeave(FMouseEvent& event) override;
+
     public: // - Public API -
 
         //! @brief Asks IsChecked again. FMenu::RefreshChecks() does this for every item.
@@ -85,7 +88,7 @@ namespace Fusion
             return m_SubMenu;
         }
 
-        //! @brief Creates the menu that a click on this item opens. Called each time it opens.
+        //! @brief Creates the menu that opens when this item is hovered or clicked. Called each time it opens.
         FUSION_PROPERTY_SET(FDelegate<FMenu&()>, SubMenu)
         {
             self.m_SubMenu = value;
