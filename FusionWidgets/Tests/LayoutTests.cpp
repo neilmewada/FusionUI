@@ -139,4 +139,65 @@ namespace Fusion::Tests
 	{
 		CheckSteps({ { Hide, 0 }, { Unhide, 40 }, { [](Scene& s) { s["upper"].MinHeight(55); }, 55 } });
 	}
+
+	TEST_F(FWidgetTest, ExpanderPaddingSurroundsItsChildren)
+	{
+		FMargin padding;
+		padding.left = 10;
+		padding.top = 20;
+		padding.right = 30;
+		padding.bottom = 40;
+
+		Ref<FExpanderBox> expander = NewObject<FExpanderBox>(nullptr);
+		expander->Padding(padding);
+		expander->ExpandedAmount(1.0f);
+		expander->Content()->MinHeight(50);
+		Show(expander);
+
+		const FVec2 headerSize = expander->Header()->GetLayoutSize();
+		EXPECT_EQ(expander->Header()->GetLayoutPosition(), FVec2(10, 20));
+		EXPECT_EQ(expander->Content()->GetLayoutPosition(), FVec2(10, 20 + headerSize.y));
+
+		EXPECT_FLOAT_EQ(headerSize.x, expander->GetLayoutSize().x - 40);
+		EXPECT_FLOAT_EQ(expander->GetDesiredSize().y, 20 + headerSize.y + 50 + 40);
+	}
+
+	TEST_F(FWidgetTest, ExpanderRespectsItsChildrensMargins)
+	{
+		FMargin headerMargin;
+		headerMargin.left = 1;
+		headerMargin.top = 2;
+		headerMargin.right = 3;
+		headerMargin.bottom = 4;
+
+		FMargin contentMargin;
+		contentMargin.left = 10;
+		contentMargin.top = 20;
+		contentMargin.right = 30;
+		contentMargin.bottom = 40;
+
+		Ref<FExpanderBox> expander = NewObject<FExpanderBox>(nullptr);
+		expander->Padding(FMargin(5, 5, 5, 5));
+		expander->ExpandedAmount(1.0f);
+		expander->Header()->Margin(headerMargin);
+		expander->Content()->Margin(contentMargin);
+		expander->Content()->MinHeight(50);
+		Show(expander);
+
+		const f32 innerWidth = expander->GetLayoutSize().x - 10;
+		const FVec2 headerSize = expander->Header()->GetLayoutSize();
+		const f32 headerEnd = 5 + 2 + headerSize.y + 4;
+
+		EXPECT_EQ(expander->Header()->GetLayoutPosition(), FVec2(6, 7));
+		EXPECT_FLOAT_EQ(headerSize.x, innerWidth - 4);
+		EXPECT_EQ(expander->Content()->GetLayoutPosition(), FVec2(15, headerEnd + 20));
+		EXPECT_FLOAT_EQ(expander->Content()->GetLayoutSize().x, innerWidth - 40);
+		EXPECT_FLOAT_EQ(expander->GetDesiredSize().y, headerEnd + 20 + 50 + 40 + 5);
+
+		// Half open, the content's margins take half their space.
+		expander->ExpandedAmount(0.5f);
+		Tick();
+		EXPECT_EQ(expander->Content()->GetLayoutPosition(), FVec2(15, headerEnd + 10));
+		EXPECT_FLOAT_EQ(expander->GetDesiredSize().y, headerEnd + (20 + 50 + 40) / 2 + 5);
+	}
 }

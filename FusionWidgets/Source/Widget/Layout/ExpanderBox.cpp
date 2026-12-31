@@ -51,12 +51,14 @@ namespace Fusion
     {
         ZoneScoped;
 
+        const FMargin padding = Padding();
+
         // SetFaulted() below detaches this widget while it is still being measured.
         Ref<FWidget> self = this;
 
         FVec2 contentAvailable = FVec2(
-            FMath::Max(0.0f, availableSize.x - m_Padding.left - m_Padding.right),
-            FMath::Max(0.0f, availableSize.y - m_Padding.top - m_Padding.bottom)
+            FMath::Max(0.0f, availableSize.x - padding.left - padding.right),
+            FMath::Max(0.0f, availableSize.y - padding.top - padding.bottom)
         );
 
         f32 totalHeight = 0.0f;
@@ -119,8 +121,8 @@ namespace Fusion
 		}
 
         FVec2 desired = FVec2(
-            maxWidth + m_Padding.left + m_Padding.right,
-            totalHeight + m_Padding.top + m_Padding.bottom
+            maxWidth + padding.left + padding.right,
+            totalHeight + padding.top + padding.bottom
         );
 
         return m_DesiredSize = ApplyLayoutConstraints(desired);
@@ -130,18 +132,22 @@ namespace Fusion
     {
         ZoneScoped;
 
+        const FMargin padding = Padding();
+
         Super::ArrangeContent(finalSize);
 
-        const f32 contentWidth = FMath::Max(0.0f, GetLayoutSize().x - m_Padding.left - m_Padding.right);
+        const f32 contentWidth = FMath::Max(0.0f, GetLayoutSize().x - padding.left - padding.right);
 
-		f32 cursorY = 0;
+		f32 cursorY = padding.top;
 
 		if (m_Header && !m_Header->Excluded())
 		{
+			const FMargin margin = m_Header->Margin();
+
 			FUSION_TRY
 			{
-				m_Header->SetLayoutPosition(FVec2());
-				m_Header->ArrangeContent(FVec2(contentWidth, m_Header->GetDesiredSize().height));
+				m_Header->SetLayoutPosition(FVec2(padding.left + margin.left, cursorY + margin.top));
+				m_Header->ArrangeContent(FVec2(FMath::Max(0.0f, contentWidth - margin.left - margin.right), m_Header->GetDesiredSize().height));
 			}
 			FUSION_CATCH(const FException& exception)
 			{
@@ -152,15 +158,19 @@ namespace Fusion
 				return;
 			}
 
-			cursorY += m_Header->GetLayoutSize().height;
+			cursorY += margin.top + m_Header->GetLayoutSize().height + margin.bottom;
 		}
 
 		if (m_Content && !m_Content->Excluded() && ExpandedAmount() > kExpansionThreshold)
 		{
+			const FMargin margin = m_Content->Margin();
+			const f32 expandedAmount = FMath::Clamp01(ExpandedAmount());
+
 			FUSION_TRY
 			{
-				m_Content->SetLayoutPosition(FVec2(0, cursorY));
-				m_Content->ArrangeContent(FVec2(contentWidth, m_Content->GetDesiredSize().height * FMath::Clamp01(ExpandedAmount())));
+				// The top margin grows with the content, because MeasureContent() scales the margins too.
+				m_Content->SetLayoutPosition(FVec2(padding.left + margin.left, cursorY + margin.top * expandedAmount));
+				m_Content->ArrangeContent(FVec2(FMath::Max(0.0f, contentWidth - margin.left - margin.right), m_Content->GetDesiredSize().height * expandedAmount));
 			}
 			FUSION_CATCH(const FException& exception)
 			{

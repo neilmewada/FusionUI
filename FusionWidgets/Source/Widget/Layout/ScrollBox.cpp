@@ -30,6 +30,9 @@ namespace Fusion
     {
         ZoneScoped;
 
+        const FMargin padding = Padding();
+        const FMargin contentPadding = ContentPadding();
+
         // Reserve space for scrollbars on axes that may show them.
         f32 vertStripW = (m_CanScrollVertical   && m_VerticalScrollVisibility   != EScrollbarVisibility::AlwaysHidden) ? m_ScrollbarThickness : 0.0f;
         f32 horzStripH = (m_CanScrollHorizontal && m_HorizontalScrollVisibility != EScrollbarVisibility::AlwaysHidden) ? m_ScrollbarThickness : 0.0f;
@@ -41,8 +44,8 @@ namespace Fusion
             // Give unlimited space on scrollable axes so the child reports its natural size.
             // Account for padding, content padding, and scrollbar strip on non-scrollable axes.
             FVec2 childAvailable = FVec2(
-                m_CanScrollHorizontal ? 1e9f : FMath::Max(0.0f, availableSize.x - m_Padding.left - m_Padding.right - m_ContentPadding.left - m_ContentPadding.right - vertStripW - childMargin.left - childMargin.right),
-                m_CanScrollVertical   ? 1e9f : FMath::Max(0.0f, availableSize.y - m_Padding.top  - m_Padding.bottom - m_ContentPadding.top  - m_ContentPadding.bottom - horzStripH - childMargin.top  - childMargin.bottom)
+                m_CanScrollHorizontal ? 1e9f : FMath::Max(0.0f, availableSize.x - padding.left - padding.right - contentPadding.left - contentPadding.right - vertStripW - childMargin.left - childMargin.right),
+                m_CanScrollVertical   ? 1e9f : FMath::Max(0.0f, availableSize.y - padding.top  - padding.bottom - contentPadding.top  - contentPadding.bottom - horzStripH - childMargin.top  - childMargin.bottom)
             );
 
             FVec2 childDesired = GetChild()->MeasureContent(childAvailable);
@@ -59,8 +62,8 @@ namespace Fusion
 
         // Only as large as the content, so that a popup can fit a short list.
         const FVec2 desiredSize = FVec2(
-            m_ContentSize.x + m_Padding.left + m_Padding.right + m_ContentPadding.left + m_ContentPadding.right + vertStripW,
-            m_ContentSize.y + m_Padding.top + m_Padding.bottom + m_ContentPadding.top + m_ContentPadding.bottom + horzStripH
+            m_ContentSize.x + padding.left + padding.right + contentPadding.left + contentPadding.right + vertStripW,
+            m_ContentSize.y + padding.top + padding.bottom + contentPadding.top + contentPadding.bottom + horzStripH
         );
 
         return m_DesiredSize = ApplyLayoutConstraints(FVec2(
@@ -73,6 +76,9 @@ namespace Fusion
     {
         ZoneScoped;
 
+        const FMargin padding = Padding();
+        const FMargin contentPadding = ContentPadding();
+
         // Set m_LayoutSize via FWidget — skip FCompoundWidget's child arrangement.
         ArrangeContentBase(finalSize);
 
@@ -81,15 +87,15 @@ namespace Fusion
         // The content area is the layout rect inset by Padding.
         // Scrollbars live inside the content area (on its right/bottom edge).
         // ContentPadding further insets the child within the viewport.
-        const FVec2 contentAreaOrigin = FVec2(m_Padding.left, m_Padding.top);
+        const FVec2 contentAreaOrigin = FVec2(padding.left, padding.top);
         const FVec2 contentAreaSize   = FVec2(
-            FMath::Max(0.0f, layoutSize.x - m_Padding.left - m_Padding.right),
-            FMath::Max(0.0f, layoutSize.y - m_Padding.top  - m_Padding.bottom)
+            FMath::Max(0.0f, layoutSize.x - padding.left - padding.right),
+            FMath::Max(0.0f, layoutSize.y - padding.top  - padding.bottom)
         );
 
         const FVec2 contentPaddingSize = FVec2(
-            m_ContentPadding.left + m_ContentPadding.right,
-            m_ContentPadding.top  + m_ContentPadding.bottom
+            contentPadding.left + contentPadding.right,
+            contentPadding.top  + contentPadding.bottom
         );
 
         // Determine scrollbar visibility (two-pass for Auto mode)
@@ -108,7 +114,7 @@ namespace Fusion
             if (!m_CanScrollVertical) return false;
             if (m_VerticalScrollVisibility == EScrollbarVisibility::AlwaysVisible) return true;
             if (m_VerticalScrollVisibility == EScrollbarVisibility::AlwaysHidden)  return false;
-            const f32 effH = FMath::Max(0.0f, viewportSize.y - m_ContentPadding.top - m_ContentPadding.bottom);
+            const f32 effH = FMath::Max(0.0f, viewportSize.y - contentPadding.top - contentPadding.bottom);
             return m_ContentSize.y > effH + kOverflowTolerance;
         };
 
@@ -117,7 +123,7 @@ namespace Fusion
             if (!m_CanScrollHorizontal) return false;
             if (m_HorizontalScrollVisibility == EScrollbarVisibility::AlwaysVisible) return true;
             if (m_HorizontalScrollVisibility == EScrollbarVisibility::AlwaysHidden)  return false;
-            const f32 effW = FMath::Max(0.0f, viewportSize.x - m_ContentPadding.left - m_ContentPadding.right);
+            const f32 effW = FMath::Max(0.0f, viewportSize.x - contentPadding.left - contentPadding.right);
             return m_ContentSize.x > effW + kOverflowTolerance;
         };
 
@@ -168,8 +174,8 @@ namespace Fusion
             FMargin childMargin = GetChild()->Margin();
 
             FVec2 childPos = FVec2(
-                contentAreaOrigin.x + m_ContentPadding.left - m_ScrollOffset.x + childMargin.left,
-                contentAreaOrigin.y + m_ContentPadding.top  - m_ScrollOffset.y + childMargin.top
+                contentAreaOrigin.x + contentPadding.left - m_ScrollOffset.x + childMargin.left,
+                contentAreaOrigin.y + contentPadding.top  - m_ScrollOffset.y + childMargin.top
             );
 
             bool fillH = GetChild()->HAlign() == EHAlign::Fill || GetChild()->HAlign() == EHAlign::Auto;

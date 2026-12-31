@@ -15,9 +15,11 @@ namespace Fusion
 	{
         ZoneScoped;
 
+        const FMargin padding = Padding();
+
         FVec2 contentAvailable = FVec2(
-            FMath::Max(0.0f, availableSize.x - m_Padding.left - m_Padding.right),
-            FMath::Max(0.0f, availableSize.y - m_Padding.top - m_Padding.bottom)
+            FMath::Max(0.0f, availableSize.x - padding.left - padding.right),
+            FMath::Max(0.0f, availableSize.y - padding.top - padding.bottom)
         );
 
         f32 totalMainAxis = 0.0f;
@@ -74,15 +76,15 @@ namespace Fusion
         if (m_Direction == EStackDirection::Horizontal)
         {
             desired = FVec2(
-                totalMainAxis + m_Padding.left + m_Padding.right,
-                maxCrossAxis + m_Padding.top + m_Padding.bottom
+                totalMainAxis + padding.left + padding.right,
+                maxCrossAxis + padding.top + padding.bottom
             );
         }
         else
         {
             desired = FVec2(
-                maxCrossAxis + m_Padding.left + m_Padding.right,
-                totalMainAxis + m_Padding.top + m_Padding.bottom
+                maxCrossAxis + padding.left + padding.right,
+                totalMainAxis + padding.top + padding.bottom
             );
         }
 
@@ -93,12 +95,14 @@ namespace Fusion
 	{
         ZoneScoped;
 
+        const FMargin padding = Padding();
+
         Super::ArrangeContent(finalSize);
 
         bool isHorizontal = (m_Direction == EStackDirection::Horizontal);
 
-        f32 contentWidth = FMath::Max(0.0f, GetLayoutSize().x - m_Padding.left - m_Padding.right);
-        f32 contentHeight = FMath::Max(0.0f, GetLayoutSize().y - m_Padding.top - m_Padding.bottom);
+        f32 contentWidth = FMath::Max(0.0f, GetLayoutSize().x - padding.left - padding.right);
+        f32 contentHeight = FMath::Max(0.0f, GetLayoutSize().y - padding.top - padding.bottom);
         f32 contentMain = isHorizontal ? contentWidth : contentHeight;
         f32 contentCross = isHorizontal ? contentHeight : contentWidth;
 
@@ -204,7 +208,7 @@ namespace Fusion
         }
 
         // ── Pass 2: position and arrange each child ──────────────────────────
-        f32  cursor = isHorizontal ? m_Padding.left : m_Padding.top;
+        f32  cursor = isHorizontal ? padding.left : padding.top;
         bool isFirst = true;
         int  fillSlot = 0; // walking index into fillEntries (same order as children)
 
@@ -245,7 +249,7 @@ namespace Fusion
             f32 crossMarginEnd = isHorizontal ? childMargin.bottom : childMargin.right;
             f32 crossDesired = isHorizontal ? childDesired.y : childDesired.x;
             f32 crossAreaSize = FMath::Max(0.0f, contentCross - crossMarginStart - crossMarginEnd);
-            f32 crossPaddingStart = isHorizontal ? m_Padding.top : m_Padding.left;
+            f32 crossPaddingStart = isHorizontal ? padding.top : padding.left;
 
             f32 childCrossSize;
             f32 childCrossPos;

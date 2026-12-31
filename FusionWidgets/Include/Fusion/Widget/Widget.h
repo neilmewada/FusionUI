@@ -36,6 +36,16 @@ namespace Fusion
         SelfHitTestDisabled = FUSION_BIT(14),
     };
     FUSION_ENUM_CLASS_FLAGS(EWidgetFlags);
+
+    //! @brief What has to be redone when a property changes.
+    enum class EPropertyDirtyFlags : u8
+    {
+        None = 0,
+        Paint = FUSION_BIT(0),
+        Layout = FUSION_BIT(1),
+        LayoutAndPaint = Layout | Paint,
+    };
+    FUSION_ENUM_CLASS_FLAGS(EPropertyDirtyFlags);
     
     class FUSIONWIDGETS_API FWidget : public FObject
     {
@@ -236,6 +246,54 @@ namespace Fusion
         void SetWidgetFlag(EWidgetFlags flag, bool set);
 
         void SetStyleStateFlag(EStyleState state, bool set);
+
+        // - Property Setters -
+        // Used by the FUSION_PROPERTY macros.
+
+        //! @brief Does nothing if the value is already the same.
+        template<typename T>
+        void SetPropertyValue(T& storage, const T& value, const FName& name, EPropertyDirtyFlags dirtyFlags)
+        {
+            if constexpr (TFEquitable<T>::Value)
+            {
+                if (TFEquitable<T>::AreEqual(storage, value))
+                    return;
+            }
+
+            storage = value;
+            NotifyPropertyModified(name, dirtyFlags);
+        }
+
+        //! @brief Sets a style property from code, so that styles no longer change it.
+        template<typename T>
+        void SetInlinePropertyValue(std::optional<T>& inlineStorage, T& storage, const T& value, const FName& name, EPropertyDirtyFlags dirtyFlags)
+        {
+            if constexpr (TFEquitable<T>::Value)
+            {
+                if (inlineStorage.has_value() && TFEquitable<T>::AreEqual(*inlineStorage, value))
+                    return;
+            }
+
+            inlineStorage = value;
+            storage = value;
+            NotifyPropertyModified(name, dirtyFlags);
+        }
+
+    private:
+
+        void NotifyPropertyModified(const FName& name, EPropertyDirtyFlags dirtyFlags)
+        {
+            // Virtual calls don't reach the derived class from a constructor.
+            if (FEnumHasFlag(GetFlags(), EObjectFlags::PendingConstruction))
+                return;
+
+            OnPropertyModified(name);
+
+            if (FEnumHasFlag(dirtyFlags, EPropertyDirtyFlags::Layout))
+                MarkLayoutDirty();
+            if (FEnumHasFlag(dirtyFlags, EPropertyDirtyFlags::Paint))
+                MarkPaintDirty();
+        }
 
     public: 
     	

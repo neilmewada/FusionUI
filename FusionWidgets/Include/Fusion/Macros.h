@@ -11,23 +11,9 @@
 #define FUSION_WIDGET(WidgetClass, SuperClass)\
 	FUSION_CLASS(WidgetClass, SuperClass)
 
-#define __FUSION_STYLE_BYPASS_SETTER(PropertyType, PropertyName, DirtyFunc)\
-	void __StyleBypassSetter_##PropertyName(PropertyType const& value) {\
-		ZoneScoped; [[maybe_unused]] auto& self = *this;\
-		if constexpr (TFEquitable<PropertyType>::Value)\
-		{\
-			if (TFEquitable<PropertyType>::AreEqual(m_##PropertyName, value))\
-				return;\
-		}\
-		thread_local const Fusion::FName nameValue = #PropertyName;\
-		m_##PropertyName = value;\
-		if ((GetFlags() & EObjectFlags::PendingConstruction) == 0) {\
-			 OnPropertyModified(nameValue);\
-			 DirtyFunc\
-		}\
-	}
-
-#define __FUSION_PROPERTY(PropertyType, PropertyName, DirtyFunc)\
+// The setters are thin on purpose: the logic is in FWidget::SetPropertyValue() and SetInlinePropertyValue().
+// DirtyFlags is the name of an EPropertyDirtyFlags value.
+#define __FUSION_PROPERTY(PropertyType, PropertyName, DirtyFlags)\
     protected:\
 		PropertyType m_##PropertyName = {};\
     public:\
@@ -35,36 +21,12 @@
 		template<typename TSelf>\
 		TSelf& PropertyName(this TSelf& self, PropertyType const& value) {\
 			ZoneScoped;\
-			if constexpr (TFEquitable<PropertyType>::Value)\
-			{\
-				if (TFEquitable<PropertyType>::AreEqual(self.m_##PropertyName, value))\
-					return self;\
-			}\
 			thread_local const Fusion::FName nameValue = #PropertyName;\
-			self.m_##PropertyName = value;\
-			if ((self.GetFlags() & EObjectFlags::PendingConstruction) == 0) {\
-				 static_cast<Fusion::FWidget&>(self).OnPropertyModified(nameValue);\
-				 DirtyFunc\
-			}\
+			self.SetPropertyValue(self.m_##PropertyName, value, nameValue, Fusion::EPropertyDirtyFlags::DirtyFlags);\
 			return self;\
 		}\
-		__FUSION_STYLE_BYPASS_SETTER(PropertyType, PropertyName, DirtyFunc)\
-		void __AnimBypassSetter_##PropertyName(PropertyType const& value) {\
-			ZoneScoped; [[maybe_unused]] auto& self = *this;\
-			if constexpr (TFEquitable<PropertyType>::Value)\
-			{\
-				if (TFEquitable<PropertyType>::AreEqual(m_##PropertyName, value))\
-					return;\
-			}\
-			thread_local const Fusion::FName nameValue = #PropertyName;\
-			m_##PropertyName = value;\
-			if ((GetFlags() & EObjectFlags::PendingConstruction) == 0) {\
-				 OnPropertyModified(nameValue);\
-				 DirtyFunc\
-			}\
-		}
-
-
+		void __StyleBypassSetter_##PropertyName(PropertyType const& value) { PropertyName(value); }\
+		void __AnimBypassSetter_##PropertyName(PropertyType const& value) { PropertyName(value); }
 
 #define __FUSION_PROPERTY_FORWARD(PropertyType, PropertyName, m_ForwardingVariable, ForwardingPropertyName)\
 	PropertyType PropertyName() const { FUSION_ASSERT(m_ForwardingVariable != nullptr, "Forward property " #PropertyName " called on a nullptr forward object."); return m_ForwardingVariable->ForwardingPropertyName(); }\
@@ -86,7 +48,7 @@
 
 #define FUSION_PROPERTY_FORWARD(PropertyType, PropertyName, m_ForwardingVariable, ForwardingPropertyName) __FUSION_PROPERTY_FORWARD(PropertyType, PropertyName, m_ForwardingVariable, ForwardingPropertyName)
 
-#define __FUSION_STYLE_PROPERTY(PropertyType, PropertyName, DirtyFunc)\
+#define __FUSION_STYLE_PROPERTY(PropertyType, PropertyName, DirtyFlags)\
     protected:\
 		std::optional<PropertyType> m_Inline##PropertyName;\
 		PropertyType m_##PropertyName = {};\
@@ -95,44 +57,26 @@
 		template<typename TSelf>\
 		TSelf& PropertyName(this TSelf& self, PropertyType const& value) {\
 			ZoneScoped;\
-			if constexpr (TFEquitable<PropertyType>::Value)\
-			{\
-				if (self.m_Inline##PropertyName.has_value() && TFEquitable<PropertyType>::AreEqual(self.m_Inline##PropertyName.value(), value))\
-					return self;\
-			}\
 			thread_local const Fusion::FName nameValue = #PropertyName;\
-			self.m_Inline##PropertyName = value;\
-			self.m_##PropertyName = value;\
-			if ((self.GetFlags() & EObjectFlags::PendingConstruction) == 0) {\
-				 static_cast<Fusion::FWidget&>(self).OnPropertyModified(nameValue);\
-				 DirtyFunc\
-			}\
+			self.SetInlinePropertyValue(self.m_Inline##PropertyName, self.m_##PropertyName, value, nameValue, Fusion::EPropertyDirtyFlags::DirtyFlags);\
 			return self;\
 		}\
-		__FUSION_STYLE_BYPASS_SETTER(PropertyType, PropertyName, DirtyFunc)\
-		void __AnimBypassSetter_##PropertyName(PropertyType const& value) {\
-			ZoneScoped; auto& self = *this;\
-			if constexpr (TFEquitable<PropertyType>::Value)\
-			{\
-				if (self.m_Inline##PropertyName.has_value() && TFEquitable<PropertyType>::AreEqual(self.m_Inline##PropertyName.value(), value))\
-					return;\
-				if (!self.m_Inline##PropertyName.has_value() && TFEquitable<PropertyType>::AreEqual(self.m_##PropertyName, value))\
-					return;\
-			}\
+		void __StyleBypassSetter_##PropertyName(PropertyType const& value) {\
+			ZoneScoped;\
 			thread_local const Fusion::FName nameValue = #PropertyName;\
-			if (self.m_Inline##PropertyName.has_value()) m_Inline##PropertyName = value;\
-			else self.m_##PropertyName = value;\
-			if ((GetFlags() & EObjectFlags::PendingConstruction) == 0) {\
-				 OnPropertyModified(nameValue);\
-				 DirtyFunc\
-			}\
+			this->SetPropertyValue(m_##PropertyName, value, nameValue, Fusion::EPropertyDirtyFlags::DirtyFlags);\
+		}\
+		void __AnimBypassSetter_##PropertyName(PropertyType const& value) {\
+			ZoneScoped;\
+			thread_local const Fusion::FName nameValue = #PropertyName;\
+			this->SetPropertyValue(m_Inline##PropertyName.has_value() ? *m_Inline##PropertyName : m_##PropertyName, value, nameValue, Fusion::EPropertyDirtyFlags::DirtyFlags);\
 		}
 
 
-#define FUSION_PROPERTY(PropertyType, PropertyName) __FUSION_PROPERTY(PropertyType, PropertyName, self.MarkPaintDirty();)
-#define FUSION_LAYOUT_PROPERTY(PropertyType, PropertyName) __FUSION_PROPERTY(PropertyType, PropertyName, self.MarkLayoutDirty();)
+#define FUSION_PROPERTY(PropertyType, PropertyName) __FUSION_PROPERTY(PropertyType, PropertyName, Paint)
+#define FUSION_LAYOUT_PROPERTY(PropertyType, PropertyName) __FUSION_PROPERTY(PropertyType, PropertyName, Layout)
 
-#define FUSION_STATE_PROPERTY(PropertyType, PropertyName) __FUSION_PROPERTY(PropertyType, PropertyName, );
+#define FUSION_STATE_PROPERTY(PropertyType, PropertyName) __FUSION_PROPERTY(PropertyType, PropertyName, None)
 
 #define FUSION_PROPERTY_GET(PropertyType, PropertyName) \
 	PropertyType PropertyName() const
@@ -224,10 +168,10 @@
 // where DirtyKind is Paint or Layout.
 
 // Dirty-kind dispatch — maps the trailing tag to the right property macro.
-#define __FUSION_SP_PROP_Paint(Type, Name, ...)   __FUSION_STYLE_PROPERTY(Type, Name, self.MarkPaintDirty();)
-#define __FUSION_SP_PROP_Layout(Type, Name, ...)  __FUSION_STYLE_PROPERTY(Type, Name, self.MarkLayoutDirty();)
-#define __FUSION_SP_PROP_LayoutAndPaint(Type, Name, ...)  __FUSION_STYLE_PROPERTY(Type, Name, self.MarkLayoutDirty(); self.MarkPaintDirty();)
-#define __FUSION_SP_PROP_PaintAndLayout(Type, Name, ...)  __FUSION_STYLE_PROPERTY(Type, Name, self.MarkLayoutDirty(); self.MarkPaintDirty();)
+#define __FUSION_SP_PROP_Paint(Type, Name, ...)   __FUSION_STYLE_PROPERTY(Type, Name, Paint)
+#define __FUSION_SP_PROP_Layout(Type, Name, ...)  __FUSION_STYLE_PROPERTY(Type, Name, Layout)
+#define __FUSION_SP_PROP_LayoutAndPaint(Type, Name, ...)  __FUSION_STYLE_PROPERTY(Type, Name, LayoutAndPaint)
+#define __FUSION_SP_PROP_PaintAndLayout(Type, Name, ...)  __FUSION_STYLE_PROPERTY(Type, Name, LayoutAndPaint)
 //#define __FUSION_SP_PROP_Forward(Type, Name, m_ForwardVariable, ForwardVariableName)   FUSION_PROPERTY_FORWARD(Type, Name, m_ForwardVariable, ForwardVariableName)
 
 // DECL: unpack via juxtaposition, then dispatch on the trailing DirtyKind tag.
