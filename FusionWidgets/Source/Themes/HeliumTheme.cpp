@@ -65,13 +65,16 @@ namespace Fusion
 
 			FUSION_STYLE_MIXIN(ButtonStyle, const FName& styleName, const FColor& color, const FColor& labelColor)
 			{
+				// Multiplied, so that it is always darker than the button. Just mixing in the border color gives a blue button a pale edge in a light theme.
+				const FColor edgeColor = FColor(color.r * borderColor.r, color.g * borderColor.g, color.b * borderColor.b, color.a);
+
 				FUSION_STYLE(FButton, styleName, Shape, Background, Border, Padding)
 				{
 					Extends("Focusable");
 
 					Shape      = hasCorners ? FRoundedRectangle(cornerRadius) : FRectangle();
 					Background = color;
-					Border     = FColor::Lerp(color, borderColor, 0.6f); // The plain border color is too harsh, above all around a bright button.
+					Border     = FColor::Lerp(color, edgeColor, 0.55f);
 					Padding    = FMargin(10, 5, 10, 5);
 
 					FUSION_ON(Hovered)

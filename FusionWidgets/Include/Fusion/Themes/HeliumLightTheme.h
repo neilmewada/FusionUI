@@ -6,4 +6,17 @@
 namespace Fusion
 {
     
+    class FUSIONWIDGETS_API FHeliumLightTheme : public FHeliumTheme
+    {
+        FUSION_CLASS(FHeliumLightTheme, FHeliumTheme)
+    public:
+
+        FHeliumLightTheme(Ref<FTheme> parent = nullptr);
+
+    protected:
+
+        void InitVariables() override;
+
+    };
+
 } // namespace Fusion
