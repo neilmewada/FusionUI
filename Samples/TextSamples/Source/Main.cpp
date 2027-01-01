@@ -31,7 +31,7 @@ public:
 			.Name("RootStack")
 			(
 				FNew(FWidget)
-				.Height(120),
+				.Height(60),
 
 				FNew(FExpanderBox)
 				.Title("Expander Box")
@@ -59,19 +59,16 @@ public:
 				(
 					FNew(FTextButton)
 					.FillRatio(1.0f)
-					.Height(32)
 					.Text("Primary")
 					.Style("Button.Accent")
 					.OnClick([this] { m_Button->Enabled(!m_Button->Enabled()); }),
 
 					FNew(FTextButton)
 					.FillRatio(1.0f)
-					.Height(32)
 					.Text("Secondary"),
 
 					FAssignNew(FTextButton, m_Button)
 					.FillRatio(1.0f)
-					.Height(32)
 					.Text("Destructive")
 					.Style("Button.Accent")
 				),

@@ -88,6 +88,7 @@ namespace Fusion
 					{
 						// The same for every button, so that a disabled accent button does not stand out.
 						Background = FColor::Lerp(panelColor, buttonColor, 0.4f);
+						Border	   = FColor::Lerp(panelColor, borderColor, 0.6f);
 					}
 				}
 
@@ -404,6 +405,14 @@ namespace Fusion
 				Background = FColor::Lerp(popupColor, textColor, 0.3f);
 			}
 
+			// - Split Box -
+
+			FUSION_STYLE(FSplitBox, "FSplitBox", SplitterColor, SplitterHoverColor)
+			{
+				SplitterColor      = windowColor;
+				SplitterHoverColor = FColor::Lerp(panelColor, textColor, 0.3f);
+			}
+
 			// - Tree View -
 
 			FUSION_STYLE(FTreeView, "FTreeView",
@@ -411,8 +420,8 @@ namespace Fusion
 			{
 				RowIndentWidth = 14.0f;
 				RowLeftPadding = 10.0f; // As much as the header's texts.
-				RowChevronSize = 10.0f;
-				RowChevronGap  = 6.0f;
+				RowChevronSize = 12.0f;
+				RowChevronGap  = 5.0f;
 				RowIconWidth   = 16.0f;
 				RowIconGap     = 6.0f;
 			}
@@ -425,10 +434,11 @@ namespace Fusion
 			const FColor treeRowColor       = FColor::Lerp(fieldColor, panelColor, 0.3f);
 			const FColor treeRowStripeColor = FColor::Lerp(fieldColor, panelColor, 0.5f);
 
-			FUSION_STYLE(FSplitBox, "FTreeView/Header/Splitter", SplitterColor, SplitterHoverColor)
+			FUSION_STYLE(FSplitBox, "FTreeView/Header/Splitter", SplitterColor)
 			{
-				SplitterColor      = treeRowStripeColor;
-				SplitterHoverColor = accentColor;
+				Extends("FSplitBox");
+
+				SplitterColor = treeRowStripeColor;
 			}
 
 			FUSION_STYLE(FScrollBox, "FTreeView/ScrollBox", Background)

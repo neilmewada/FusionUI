@@ -302,13 +302,32 @@ public:
 					})
 				),
 
-				FNew(FTreeView)
-				.CanResizeColumns(true)
-				.Model(m_TreeModel)
-				.SelectionMode(FItemView::ExtendedSelection)
+				FNew(FSplitBox)
+				.Direction(EStackDirection::Horizontal)
+				.ContentHAlign(EHAlign::Fill)
+				.ContentVAlign(EVAlign::Fill)
 				.HAlign(EHAlign::Fill)
 				.FillRatio(1.0f)
-				.ForcePaintBoundary(true)
+				(
+					FNew(FTreeView)
+					.CanResizeColumns(true)
+					.Model(m_TreeModel)
+					.SelectionMode(FItemView::ExtendedSelection)
+					.FillRatio(2.0f)
+					.MinWidth(200)
+					.ForcePaintBoundary(true),
+
+					FNew(FDecoratedBox)
+					.Style("SidePanel")
+					.FillRatio(1.0f)
+					.MinWidth(100)
+					.Child(
+						FNew(FLabel)
+						.Text("Side panel")
+						.HAlign(EHAlign::Center)
+						.VAlign(EVAlign::Center)
+					)
+				)
 			)
 		);
 	}
@@ -336,6 +355,11 @@ public:
 			{
 				Background = theme->Get(PanelColor);
 				Padding    = FMargin(10, 10, 10, 10);
+			}
+
+			FUSION_STYLE(FDecoratedBox, "SidePanel", Background)
+			{
+				Background = theme->Get(HeaderColor);
 			}
 		});
 	}

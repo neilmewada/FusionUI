@@ -56,7 +56,7 @@ namespace Fusion
 				f32 dist = gapRight - gapLeft;
 				f32 diff = (dist * SplitterSizeRatio()) - dist;
 
-				m_HandleRects.Add(FRect(gapLeft - diff / 2, 0.0f, gapRight + diff, GetLayoutSize().y));
+				m_HandleRects.Add(FRect(gapLeft - diff / 2, 0.0f, gapRight + diff / 2, GetLayoutSize().y));
 			}
 			else
 			{
@@ -289,34 +289,21 @@ namespace Fusion
 	{
 		Super::Paint(painter);
 
-	    for (int i = 0; i < m_HandleRects.Size(); i++)
-	    {
-	        if (m_bIsDragHovered && m_DraggedRect == i)
-	            continue;
+		// The handles are larger than the gap so they are easy to grab, but only the gap is painted.
+		const f32 shrink = (1.0f - 1.0f / SplitterSizeRatio()) / 2;
 
-	        FVec2 expansion = Direction() == EStackDirection::Horizontal
-                ? FVec2(-m_HandleRects[i].GetWidth() * SplitterSizeRatio() / 2, 0)
-                : FVec2(0, -m_HandleRects[i].GetHeight() * SplitterSizeRatio() / 2);
+		painter.SetPen(FPen());
 
-	        painter.SetBrush(SplitterColor());
-	        painter.SetPen(FPen());
-
-	        painter.FillRect(m_HandleRects[i].Expand(expansion));
-	    }
-
-		if (m_bIsDragHovered && m_DraggedRect >= 0 && m_DraggedRect < (int)m_HandleRects.Size())
+		for (int i = 0; i < (int)m_HandleRects.Size(); i++)
 		{
-		    FVec2 expansion = Direction() == EStackDirection::Horizontal
-                ? FVec2(-m_HandleRects[m_DraggedRect].GetWidth() * SplitterSizeRatio() / 2, 0)
-                : FVec2(0, -m_HandleRects[m_DraggedRect].GetHeight() * SplitterSizeRatio() / 2);
+			const FRect& handle = m_HandleRects[i];
+			const bool hovered = m_bIsDragHovered && m_DraggedRect == i && CanResizeSplitter();
 
-			if (CanResizeSplitter())
-			{
-			    painter.SetBrush(SplitterHoverColor());
-			    painter.SetPen(FPen());
+			painter.SetBrush(hovered ? SplitterHoverColor() : SplitterColor());
 
-			    painter.FillRect(m_HandleRects[m_DraggedRect].Expand(expansion));
-			}
+			painter.FillRect(handle.Expand(Direction() == EStackDirection::Horizontal
+				? FVec2(-handle.GetWidth() * shrink, 0)
+				: FVec2(0, -handle.GetHeight() * shrink)));
 		}
 	}
 
