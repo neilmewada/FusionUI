@@ -955,6 +955,8 @@ namespace Fusion
 				drawItem.data[2] = gradient.IsLinear() ? gradient.GetEndPoint()   : gradient.GetCenter().y;
 				if (gradient.IsRadial())
 					drawItem.data[3] = gradient.GetRadius();
+				drawItem.data[4] = localRectSize.x; // only conical gradients need the size
+				drawItem.data[5] = localRectSize.y;
 
 				drawItemIndex = m_DrawList->AddDrawItem(drawItem);
 			}

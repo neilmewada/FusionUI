@@ -1,5 +1,7 @@
 import Fusion.Core;
 
+static const float TWO_PI = 6.28318530718;
+
 struct VSOutput
 {
     float4 position : SV_Position;
@@ -19,6 +21,29 @@ VSOutput VSMain(VSInput input)
     output.drawItemIndex = input.drawItemIndex;
     output.layerPos = input.position;
     return output;
+}
+
+//! The gradient's color at a position. Before the first stop and after the last one, it is that stop's color.
+float4 SampleGradient(FUIDrawItem item, float position)
+{
+    FUIGradientStop left = _GradientStops[item.gradientStartIndex];
+    if (position <= left.position)
+        return UnpackColor(left.packedColor);
+
+    for (int i = 1; i < item.gradientStopCount; i++)
+    {
+        const FUIGradientStop right = _GradientStops[item.gradientStartIndex + i];
+
+        if (position < right.position)
+        {
+            const float t = (position - left.position) / (right.position - left.position);
+            return lerp(UnpackColor(left.packedColor), UnpackColor(right.packedColor), t);
+        }
+
+        left = right;
+    }
+
+    return UnpackColor(left.packedColor);
 }
 
 [shader("fragment")]
@@ -92,34 +117,34 @@ float4 PSMain(VSOutput input) : SV_Target
         if (offset != 0)
             gradientT = frac(gradientT + offset);
 
-        gradientT = min(gradientT, 0.99999); // the last stop's range doesn't include its end
-
-        for (int i = 0; i < item.gradientStopCount - 1; i++)
-        {
-            int idx = item.gradientStartIndex + i;
-
-            const FUIGradientStop left = _GradientStops[idx];
-            const FUIGradientStop right = _GradientStops[idx + 1];
-
-            if (left.position <= gradientT && gradientT < right.position)
-            {
-                float segT = clamp((gradientT - left.position) / (right.position - left.position), 0.0, 1.0);
-                float4 sampleColor = lerp(UnpackColor(left.packedColor), UnpackColor(right.packedColor), segT);
-                color *= sampleColor;
-                break;
-            }
-        }
+        color *= SampleGradient(item, gradientT);
     }
     else if (item.shaderType == FUIShaderType::RadialGradient)
     {
         const float2 center = float2(item.data[1], item.data[2]);
-        const float radius = item.data[3];
-        
-        
+        const float radius = max(item.data[3], 0.00001);
+
+        color *= SampleGradient(item, length(uv - center) / radius);
     }
     else if (item.shaderType == FUIShaderType::ConicGradient)
     {
+        const float startAngle = item.data[0];
+        const float2 center = float2(item.data[1], item.data[2]);
+        const float2 rectSize = float2(item.data[4], item.data[5]);
 
+        // In UV space the angles would be stretched on a shape that isn't square.
+        const float2 dir = (uv - center) * rectSize;
+        const float angle = any(dir != 0) ? atan2(dir.y, dir.x) : 0.0; // atan2(0, 0) is undefined
+
+        // The end of the gradient meets its start here. They blend over one pixel, so that the edge isn't jagged.
+        const float2 seam = float2(cos(startAngle), sin(startAngle));
+        float seamDistance = dir.y * seam.x - dir.x * seam.y;
+        seamDistance /= max(fwidth(seamDistance), 0.00001);
+
+        if (abs(seamDistance) < 0.5 && dot(dir, seam) > 0)
+            color *= lerp(SampleGradient(item, 1.0), SampleGradient(item, 0.0), seamDistance + 0.5);
+        else
+            color *= SampleGradient(item, frac((angle - startAngle) / TWO_PI));
     }
     else if (item.shaderType == FUIShaderType::SDFText)
     {

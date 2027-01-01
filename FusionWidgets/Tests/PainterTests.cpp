@@ -168,4 +168,63 @@ namespace Fusion::Tests
 				EXPECT_TRUE(frame.CoversAt(point).empty()) << "phase " << phase << " at (" << point.x << ", " << point.y << ")";
 		}
 	}
+
+	class FilledBox : public TestBox
+	{
+		FUSION_CLASS(FilledBox, TestBox)
+	public:
+
+		FBrush Brush;
+
+		void Paint(FPainter& painter) override
+		{
+			painter.SetBrush(Brush);
+			painter.FillRect(FRect::FromSize(FVec2(10, 10), FVec2(80, 40)));
+		}
+	};
+
+	class GradientBrushTest : public FWidgetTest
+	{
+	protected:
+
+		//! @brief Fills an 80 x 40 box and returns what the shader gets.
+		FUIDrawItem SentToShader(FGradient gradient)
+		{
+			Ref<FilledBox> box = NewObject<FilledBox>(nullptr);
+			box->Size = FVec2(100, 100);
+			box->Brush = gradient.AddStop(FColors::Red, 0).AddStop(FColors::Blue, 1);
+			Show(box);
+
+			const IPtr<FRenderSnapshot> frame = LastFrame();
+			for (SizeT i = 0; i < frame->drawItemArray.Size(); i++)
+				if (frame->drawItemArray[i].gradientStopCount == 2)
+					return frame->drawItemArray[i];
+
+			ADD_FAILURE() << "no gradient was drawn";
+			return {};
+		}
+	};
+
+	TEST_F(GradientBrushTest, RadialSendsCenterAndRadius)
+	{
+		const FUIDrawItem item = SentToShader(FGradient::Radial(FVec2(0.25f, 0.75f), 0.4f));
+
+		EXPECT_EQ(item.shaderType, EUIShaderType::RadialGradient);
+		EXPECT_FLOAT_EQ(item.data[1], 0.25f);
+		EXPECT_FLOAT_EQ(item.data[2], 0.75f);
+		EXPECT_FLOAT_EQ(item.data[3], 0.4f);
+	}
+
+	// Without the size, the angles would be stretched on a box that isn't square.
+	TEST_F(GradientBrushTest, ConicalSendsAngleCenterAndSize)
+	{
+		const FUIDrawItem item = SentToShader(FGradient::Conical(FVec2(0.25f, 0.75f), 1.5f));
+
+		EXPECT_EQ(item.shaderType, EUIShaderType::ConicGradient);
+		EXPECT_FLOAT_EQ(item.data[0], 1.5f);
+		EXPECT_FLOAT_EQ(item.data[1], 0.25f);
+		EXPECT_FLOAT_EQ(item.data[2], 0.75f);
+		EXPECT_FLOAT_EQ(item.data[4], 80);
+		EXPECT_FLOAT_EQ(item.data[5], 40);
+	}
 }

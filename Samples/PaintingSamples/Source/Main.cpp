@@ -51,7 +51,7 @@ protected:
 	}
 };
 
-//! @brief A drawing that plays while the mouse is over it.
+//! @brief A drawing that plays while the mouse is over it, or all the time.
 class AnimatedPaintDemo : public PaintDemo
 {
 	FUSION_WIDGET(AnimatedPaintDemo, PaintDemo)
@@ -60,15 +60,53 @@ public:
 	AnimatedPaintDemo()
 	{
 		m_Phase = 0.0f;
+		m_Duration = 4.0f;
+		m_AlwaysPlays = false;
 	}
 
 	//! @brief Goes from 0 to 1, then starts over.
 	FUSION_PROPERTY(f32, Phase);
 
+	FUSION_PROPERTY(f32, Duration);
+	FUSION_PROPERTY(bool, AlwaysPlays);
+
+	// Animations need the application, which a widget only has once it is in a window.
+	void SetParentSurfaceRecursive(Ref<FSurface> surface) override
+	{
+		Super::SetParentSurfaceRecursive(surface);
+
+		if (surface && AlwaysPlays())
+			Play();
+	}
+
 	void OnMouseEnter(FMouseEvent& event) override
 	{
 		Super::OnMouseEnter(event);
 
+		if (!AlwaysPlays())
+			Play();
+	}
+
+	void OnMouseLeave(FMouseEvent& event) override
+	{
+		Super::OnMouseLeave(event);
+
+		if (!AlwaysPlays() && animation)
+			animation->Pause();
+	}
+
+protected:
+
+	//! @brief Goes smoothly from 0 to 1 and back once per loop. `shift` moves where in that it starts.
+	f32 GetWave(f32 shift = 0.0f) const
+	{
+		return 0.5f - 0.5f * FMath::Cos((Phase() + shift) * FMath::PI * 2.0f);
+	}
+
+private:
+
+	void Play()
+	{
 		if (animation)
 		{
 			animation->Resume();
@@ -76,23 +114,13 @@ public:
 		}
 
 		animation = FAnimate_Tween(this, Phase)
-			.Duration(4.0f)
+			.Duration(Duration())
 			.Loop(EAnimationLoopMode::Loop)
 			.Easing(EEasingType::Linear)
 			.From(0.0f)
 			.To(1.0f)
 			.Play();
 	}
-
-	void OnMouseLeave(FMouseEvent& event) override
-	{
-		Super::OnMouseLeave(event);
-
-		if (animation)
-			animation->Pause();
-	}
-
-private:
 
 	Ref<FAnimation> animation;
 };
@@ -116,6 +144,158 @@ public:
 		painter.SetFont(FFont::Regular(FFont::kDefaultFamilyName, 13));
 		painter.SetPen(TextColor());
 		painter.DrawText(area, "Curve drawing goes here: CurvesDemo::Paint()", ETextWrap::None, EHAlign::Center, EVAlign::Center);
+	}
+};
+
+class WavesDemo : public AnimatedPaintDemo
+{
+	FUSION_WIDGET(WavesDemo, AnimatedPaintDemo)
+public:
+
+	void Paint(FPainter& painter) override
+	{
+		Super::Paint(painter);
+
+		// Speed is in whole waves per loop, so that the end of the loop fits its start.
+		struct FWave { f32 Count; f32 Speed; f32 Height; f32 Thickness; f32 Opacity; };
+
+		const FWave waves[] = {
+			{ 3.5f, 3.0f, 0.45f, 1.5f, 0.35f },
+			{ 2.5f, 2.0f, 0.65f, 2.0f, 0.6f },
+			{ 1.5f, 1.0f, 0.9f,  3.0f, 1.0f }
+		};
+
+		const FVec2 size = GetLayoutSize();
+		constexpr int pointCount = 120;
+
+		for (const FWave& wave : waves)
+		{
+			painter.PathClear();
+			for (int i = 0; i <= pointCount; i++)
+			{
+				const f32 x = (f32)i / (f32)pointCount;
+				const f32 flatEnds = FMath::Sin(x * FMath::PI);
+				const f32 y = FMath::Sin((x * wave.Count - Phase() * wave.Speed) * FMath::PI * 2.0f) * flatEnds * wave.Height;
+
+				painter.PathInsert(FVec2(x, 0.5f + y * 0.5f) * size);
+			}
+
+			FColor left = FColor::RGBHex(0x199EC7);
+			FColor middle = FColor::RGBHex(0x7C5CE6);
+			FColor right = FColor::RGBHex(0xF06A8C);
+			left.a = middle.a = right.a = wave.Opacity;
+
+			painter.SetPen(FPen::Gradient(
+				FGradient::Linear().AddStop(left, 0.0f).AddStop(middle, 0.5f).AddStop(right, 1.0f),
+				wave.Thickness
+			));
+			painter.PathStroke(false);
+		}
+	}
+};
+
+class ProgressRingsDemo : public AnimatedPaintDemo
+{
+	FUSION_WIDGET(ProgressRingsDemo, AnimatedPaintDemo)
+public:
+
+	void Paint(FPainter& painter) override
+	{
+		Super::Paint(painter);
+
+		const FColor start = FColor::RGBHex(0x7C5CE6);
+		const FColor end = FColor::RGBHex(0xF06A8C);
+
+		DrawRing(painter, GetCell(0, 3), "Gradient", GetWave(0.35f),
+			FPen::Gradient(FGradient::Linear().AddStop(start, 0.0f).AddStop(end, 1.0f), kThickness), start, end);
+
+		DrawRing(painter, GetCell(1, 3), "Solid", GetWave(0.2f),
+			FPen(FillColor(), kThickness), FillColor(), FillColor());
+
+		DrawRing(painter, GetCell(2, 3), "Dashed", GetWave(0.5f),
+			FPen::Dashed(LineColor(), kThickness, 3.0f, 3.0f), FColors::Clear, FColors::Clear);
+	}
+
+private:
+
+	static constexpr f32 kRadius = 38.0f;
+	static constexpr f32 kThickness = 7.0f;
+
+	void DrawRing(FPainter& painter, const FRect& cell, const FString& name, f32 progress, const FPen& pen, const FColor& startCap, const FColor& endCap) const
+	{
+		const FVec2 center = cell.GetCenter();
+
+		FColor trackColor = TextColor();
+		trackColor.a = 0.15f;
+		painter.SetPen(FPen(trackColor, kThickness));
+		painter.StrokeCircle(center, kRadius);
+
+		if (progress > 0.01f)
+		{
+			const f32 startAngle = -FMath::PI * 0.5f;
+			const f32 endAngle = startAngle + progress * FMath::PI * 2.0f;
+
+			painter.PathClear();
+			painter.PathArcTo(center, kRadius, startAngle, endAngle);
+			painter.SetPen(pen);
+			painter.PathStroke(false);
+
+			// Pens have flat ends, so the round ones are drawn as circles.
+			painter.SetBrush(startCap);
+			painter.FillCircle(center + FVec2(FMath::Cos(startAngle), FMath::Sin(startAngle)) * kRadius, kThickness * 0.5f);
+			painter.SetBrush(endCap);
+			painter.FillCircle(center + FVec2(FMath::Cos(endAngle), FMath::Sin(endAngle)) * kRadius, kThickness * 0.5f);
+		}
+
+		painter.SetFont(FFont::Bold(FFont::kDefaultFamilyName, 16));
+		painter.SetPen(LineColor());
+		painter.DrawText(cell, FString::Format("{}%", FMath::RoundToInt(progress * 100.0f)), ETextWrap::None, EHAlign::Center, EVAlign::Center);
+
+		DrawCaption(painter, cell, name);
+	}
+};
+
+class CircleRevealDemo : public AnimatedPaintDemo
+{
+	FUSION_WIDGET(CircleRevealDemo, AnimatedPaintDemo)
+public:
+
+	void Paint(FPainter& painter) override
+	{
+		Super::Paint(painter);
+
+		const FRect area = FRect(FVec2(), GetLayoutSize());
+		const FVec4 corners = FVec4(1, 1, 1, 1) * 8.0f;
+		const FString text = "Circle reveal";
+
+		FColor hiddenColor = TextColor();
+		hiddenColor.a = 0.1f;
+		painter.SetBrush(hiddenColor);
+		painter.FillRect(area, corners);
+
+		painter.SetFont(FFont::Bold(FFont::kDefaultFamilyName, 34));
+		painter.SetPen(TextColor());
+		painter.DrawText(area, text, ETextWrap::None, EHAlign::Center, EVAlign::Center);
+
+		// Half the diagonal is enough to reach the corners. Starts partly open, so there is something to see before it plays.
+		const f32 radius = GetWave(0.2f) * FVec2::Distance(FVec2(), area.GetSize()) * 0.5f;
+		if (radius < 1.0f)
+			return;
+
+		painter.PushClip(FRect::FromSize(area.GetCenter() - FVec2(radius, radius), FVec2(radius, radius) * 2.0f), FCircle());
+
+		painter.SetBrush(
+			FGradient::Linear()
+			.AddStop(FColor::RGBHex(0x199EC7), 0.0f)
+			.AddStop(FColor::RGBHex(0x7C5CE6), 0.5f)
+			.AddStop(FColor::RGBHex(0xF06A8C), 1.0f)
+		);
+		painter.FillRect(area, corners);
+
+		painter.SetPen(FColors::White);
+		painter.DrawText(area, text, ETextWrap::None, EHAlign::Center, EVAlign::Center);
+
+		painter.PopClip();
 	}
 };
 
@@ -254,7 +434,6 @@ public:
 
 		struct FExample { const char* Name; FGradient Gradient; };
 
-		// The shader doesn't draw radial and conical gradients yet, so those two stay white.
 		FExample examples[] = {
 			{ "0 degrees",  FGradient::Linear() },
 			{ "45 degrees", FGradient::Linear(FMath::Deg2Rad(45.0f)) },
@@ -481,7 +660,15 @@ public:
 			.HAlign(EHAlign::Fill)
 			.Spacing(12)
 			(
-				CreateCard("Curves", FNew(CurvesDemo).Height(260)),
+				CreateRow(
+					CreateCard("Curves", FNew(CurvesDemo).Height(kDemoHeight)),
+					CreateCard("Waves", FNew(WavesDemo).AlwaysPlays(true).Duration(6.0f).Height(kDemoHeight))
+				),
+
+				CreateRow(
+					CreateCard("Progress rings", FNew(ProgressRingsDemo).AlwaysPlays(true).Duration(6.0f).Height(kDemoHeight)),
+					CreateCard("Circle reveal (point at it to play)", FNew(CircleRevealDemo).Height(kDemoHeight))
+				),
 
 				CreateRow(
 					CreateCard("Shapes", FNew(ShapesDemo).Height(kDemoHeight)),
