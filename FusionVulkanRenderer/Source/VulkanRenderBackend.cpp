@@ -1363,7 +1363,7 @@ namespace Fusion::Vulkan
 			candidates.Add({ .Type = properties.deviceType, .CanShowWindow = CanShowWindow(device, tempSurfaceData.tempSurface) });
 		}
 
-		for (FDeviceCandidate& c : candidates) c.CanShowWindow &= c.Type != VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU; // TEMP: test on the integrated GPU
+		//for (FDeviceCandidate& c : candidates) c.CanShowWindow &= c.Type != VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU; // TEMP: test on the integrated GPU
 
 		const int deviceIndex = PickDevice(candidates);
 		if (deviceIndex >= 0)
