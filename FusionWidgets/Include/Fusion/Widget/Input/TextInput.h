@@ -33,6 +33,8 @@ namespace Fusion
 
         // - Events -
 
+        void        OnMouseEnter(FMouseEvent& event) override;
+        void        OnMouseLeave(FMouseEvent& event) override;
         FEventReply OnMouseButtonDown(FMouseEvent& event) override;
         FEventReply OnMouseMove(FMouseEvent& event) override;
         FEventReply OnMouseButtonUp(FMouseEvent& event) override;

@@ -469,6 +469,21 @@ namespace Fusion
     // Events
     // -----------------------------------------------------------------------
 
+    void FTextInput::OnMouseEnter(FMouseEvent& event)
+    {
+        Super::OnMouseEnter(event);
+
+        if (Enabled())
+            SetStyleStateFlag(EStyleState::Hovered, true);
+    }
+
+    void FTextInput::OnMouseLeave(FMouseEvent& event)
+    {
+        Super::OnMouseLeave(event);
+
+        SetStyleStateFlag(EStyleState::Hovered, false);
+    }
+
     FEventReply FTextInput::OnMouseButtonDown(FMouseEvent& event)
     {
         ZoneScoped;
