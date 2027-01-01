@@ -55,8 +55,11 @@ namespace Fusion
 
 		if (m_MainTheme)
 		{
-			//m_MainTheme->InitVariables();
-			//m_MainTheme->InitStyles();
+			if (m_bThemeNeedsInit)
+			{
+				m_MainTheme->InitVariables();
+				m_MainTheme->InitStyles();
+			}
 
 			m_MainApplication->SetRootTheme(m_MainTheme);
 		}

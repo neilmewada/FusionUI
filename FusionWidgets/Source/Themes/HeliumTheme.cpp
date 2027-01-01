@@ -18,25 +18,43 @@ namespace Fusion
 		MergeStyleSheet(FUSION_STYLE_SHEET
 		{
 			const FFont defaultFont = FFont::Regular(FFont::kDefaultFamilyName, FFont::kDefaultPointSize);
-			const f32 cornerRadius = theme->Get<f32>(FHeliumTheme::CornerRadius, 0);
+			const FFont bodyFont = theme->Get<FFont>(BodyFont, defaultFont);
+
+			const f32 cornerRadius = theme->Get<f32>(CornerRadius, 0);
 			const bool hasCorners = cornerRadius > 0.01f;
+
+			const FColor windowColor = theme->Get(WindowColor);
+			const FColor panelColor = theme->Get(PanelColor);
+			const FColor borderColor = theme->Get(BorderColor);
+			const FColor buttonColor = theme->Get(ButtonColor);
+			const FColor textColor = theme->Get(TextColor);
+			const FColor disabledTextColor = theme->Get(DisabledTextColor);
+			const FColor accentColor = theme->Get(AccentColor);
+			const FColor accentTextColor = theme->Get(AccentTextColor);
+
+			FUSION_STYLE(FDecoratedWidget, "Window", Background)
+			{
+				Background = windowColor;
+			}
 
             FUSION_STYLE(FLabel, "FLabel", Color, Font)
 	        {
-	            Font = theme->Get<FFont>(BodyFont, defaultFont);
-	            Color = theme->Get<FColor>(TextColor);
+	            Font = bodyFont;
+	            Color = textColor;
 	        };
 
 			FUSION_STYLE(FDecoratedBox, "Focusable", Outline, OutlineOffset)
 			{
 				FUSION_ON(FocusVisible)
 				{
-					Outline = FPen::Solid(theme->Get(FHeliumTheme::AccentColor), 2.0f);
+					Outline = FPen::Solid(accentColor, 2.0f);
 					OutlineOffset = 1.0f;
 				}
 			};
 
-			FUSION_STYLE_MIXIN(ButtonStyle, const FName& styleName, const FColor& color, const FColor& textColor)
+			// - Buttons -
+
+			FUSION_STYLE_MIXIN(ButtonStyle, const FName& styleName, const FColor& color, const FColor& labelColor)
 			{
 				FUSION_STYLE(FButton, styleName, Shape, Background, Border, Padding)
 				{
@@ -44,13 +62,13 @@ namespace Fusion
 
 					Shape = hasCorners ? FRoundedRectangle(cornerRadius) : FRectangle();
 					Background = color;
-					Border = theme->Get(BorderColor);
-					Padding =FMargin(10, 5, 10, 5);
+					Border = borderColor;
+					Padding = FMargin(10, 5, 10, 5);
 
 					FUSION_ON(Hovered)
 					{
-						// Towards the text color, so that it gets lighter in a dark theme and darker in a light one.
-						Background = FColor::Lerp(color, textColor, 0.12f);
+						// Towards the label color, so that it gets lighter in a dark theme and darker in a light one.
+						Background = FColor::Lerp(color, labelColor, 0.12f);
 					}
 
 					FUSION_ON(Pressed, Hovered)
@@ -61,7 +79,7 @@ namespace Fusion
 					FUSION_ON(Disabled)
 					{
 						// The same for every button, so that a disabled accent button does not stand out.
-						Background = FColor::Lerp(theme->Get(PanelColor), theme->Get(ButtonColor), 0.4f);
+						Background = FColor::Lerp(panelColor, buttonColor, 0.4f);
 					}
 				}
 
@@ -69,19 +87,37 @@ namespace Fusion
 
 				FUSION_STYLE(FLabel, labelStyleName, Color, Font)
 				{
-					Color = textColor;
-					Font = theme->Get<FFont>(BodyFont, defaultFont);
+					Color = labelColor;
+					Font = bodyFont;
 
 					FUSION_ON(Disabled)
 					{
-						Color = theme->Get(DisabledTextColor);
+						Color = disabledTextColor;
 					}
 				}
 			};
 
-			ButtonStyle("FButton", theme->Get(ButtonColor), theme->Get(TextColor));
-			ButtonStyle("FTextButton", theme->Get(ButtonColor), theme->Get(TextColor));
-			ButtonStyle("Button.Accent", theme->Get(AccentColor), theme->Get(AccentTextColor));
+			FUSION_STYLE_INCLUDE(ButtonStyle, "FButton", buttonColor, textColor);
+			FUSION_STYLE_INCLUDE(ButtonStyle, "FTextButton", buttonColor, textColor);
+			FUSION_STYLE_INCLUDE(ButtonStyle, "Button.Accent", accentColor, accentTextColor);
+
+			// - ScrollBox -
+
+			// No background, border or track, because a scroll box usually sits in a panel that has its own.
+			FUSION_STYLE(FScrollBox, "FScrollBox",
+				ThumbBackground, ThumbHoverBackground, ThumbPressedBackground, ThumbDisabledBackground, ThumbShape,
+				ScrollbarThickness, ScrollbarPadding)
+			{
+				ThumbBackground = FColor::Lerp(panelColor, textColor, 0.3f);
+				ThumbHoverBackground = FColor::Lerp(panelColor, textColor, 0.5f);
+				ThumbPressedBackground = FColor::Lerp(panelColor, textColor, 0.65f);
+				ThumbDisabledBackground = FColor::Lerp(panelColor, textColor, 0.1f);
+				ThumbShape = hasCorners ? FRoundedRectangle(cornerRadius) : FRectangle();
+
+				// The thickness includes the padding on both sides, so the thumb is 8 wide.
+				ScrollbarThickness = 14.0f;
+				ScrollbarPadding = 3.0f;
+			}
 		});
     }
 

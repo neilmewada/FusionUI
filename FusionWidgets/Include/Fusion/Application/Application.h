@@ -42,6 +42,7 @@ namespace Fusion
         [[maybe_unused]] Ref<TTheme> SetTheme()
         {
             m_MainTheme = NewObject<TTheme>(nullptr);
+            m_bThemeNeedsInit = true;
             return m_MainTheme;
         }
 
@@ -82,6 +83,7 @@ namespace Fusion
 
 		Ref<FApplicationInstance> m_MainApplication;
         Ref<FTheme> m_MainTheme;
+        bool m_bThemeNeedsInit = false;
 
 		IFRenderBackend* m_RenderBackend = nullptr;
 		IFPlatformBackend* m_PlatformBackend = nullptr;

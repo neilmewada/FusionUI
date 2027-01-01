@@ -135,5 +135,5 @@ namespace Fusion::CSS
     auto MixinName = [&](__VA_ARGS__) -> void
 
 /// @brief Adds the styles of a mixin. Works in a style sheet and inside another mixin.
-#define FUSION_INCLUDE(MixinName, ...) \
-    MixinName(theme, ##__VA_ARGS__)
+#define FUSION_STYLE_INCLUDE(MixinName, ...) \
+    MixinName(##__VA_ARGS__)
