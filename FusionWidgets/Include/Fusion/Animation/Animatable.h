@@ -318,6 +318,12 @@ namespace Fusion
             // Color / gradient fill: mirror FBrush SolidFill<->Gradient logic
             FPen out = LerpColorFill(a, b, t);
             out.Style(style);
+            out.Cap(t < 0.5f ? a.GetCap() : b.GetCap());
+
+            // Without a gradient, a pen's space means nothing, so take it from the one that has a gradient.
+            const bool useSpaceOfA = a.HasGradient() == b.HasGradient() ? t < 0.5f : a.HasGradient();
+            out.GradientSpace(useSpaceOfA ? a.GetGradientSpace() : b.GetGradientSpace());
+
             out.Thickness(thickness);
             out.DashLength(dashLength);
             out.DashGap(dashGap);

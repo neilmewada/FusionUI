@@ -210,13 +210,11 @@ public:
 		const FColor end = FColor::RGBHex(0xF06A8C);
 
 		DrawRing(painter, GetCell(0, 3), "Gradient", GetWave(0.35f),
-			FPen::Gradient(FGradient::Linear().AddStop(start, 0.0f).AddStop(end, 1.0f), kThickness), start, end);
+			FPen::Gradient(FGradient::Linear().AddStop(start, 0.0f).AddStop(end, 1.0f), kThickness).Cap(EPenCap::Round));
 
-		DrawRing(painter, GetCell(1, 3), "Solid", GetWave(0.2f),
-			FPen(FillColor(), kThickness), FillColor(), FillColor());
+		DrawRing(painter, GetCell(1, 3), "Solid", GetWave(0.2f), FPen(FillColor(), kThickness).Cap(EPenCap::Round));
 
-		DrawRing(painter, GetCell(2, 3), "Dashed", GetWave(0.5f),
-			FPen::Dashed(LineColor(), kThickness, 3.0f, 3.0f), FColors::Clear, FColors::Clear);
+		DrawRing(painter, GetCell(2, 3), "Dashed", GetWave(0.5f), FPen::Dashed(LineColor(), kThickness, 3.0f, 3.0f));
 	}
 
 private:
@@ -224,7 +222,7 @@ private:
 	static constexpr f32 kRadius = 38.0f;
 	static constexpr f32 kThickness = 7.0f;
 
-	void DrawRing(FPainter& painter, const FRect& cell, const FString& name, f32 progress, const FPen& pen, const FColor& startCap, const FColor& endCap) const
+	void DrawRing(FPainter& painter, const FRect& cell, const FString& name, f32 progress, const FPen& pen) const
 	{
 		const FVec2 center = cell.GetCenter();
 
@@ -242,12 +240,6 @@ private:
 			painter.PathArcTo(center, kRadius, startAngle, endAngle);
 			painter.SetPen(pen);
 			painter.PathStroke(false);
-
-			// Pens have flat ends, so the round ones are drawn as circles.
-			painter.SetBrush(startCap);
-			painter.FillCircle(center + FVec2(FMath::Cos(startAngle), FMath::Sin(startAngle)) * kRadius, kThickness * 0.5f);
-			painter.SetBrush(endCap);
-			painter.FillCircle(center + FVec2(FMath::Cos(endAngle), FMath::Sin(endAngle)) * kRadius, kThickness * 0.5f);
 		}
 
 		painter.SetFont(FFont::Bold(FFont::kDefaultFamilyName, 16));
@@ -320,7 +312,7 @@ public:
 		const f32 arcLength = FMath::Lerp(0.15f, 0.7f, GetWave()) * fullTurn;
 		painter.PathClear();
 		painter.PathArcTo(arcCell.GetCenter(), radius, arcStart, arcStart + arcLength);
-		painter.SetPen(FPen(FillColor(), 5.0f));
+		painter.SetPen(FPen(FillColor(), 5.0f).Cap(EPenCap::Round));
 		painter.PathStroke(false);
 		DrawCaption(painter, arcCell, "Arc");
 
@@ -470,8 +462,8 @@ private:
 			DrawHand(painter, (f32)i / 12.0f, radius - (isQuarter ? 10.0f : 7.0f), radius - 4.0f, FPen(TextColor(), isQuarter ? 2.0f : 1.0f));
 		}
 
-		DrawHand(painter, hours / 12.0f, 0.0f, 20.0f, FPen(LineColor(), 4.0f));
-		DrawHand(painter, minutes / 60.0f, 0.0f, 30.0f, FPen(LineColor(), 2.5f));
+		DrawHand(painter, hours / 12.0f, 0.0f, 20.0f, FPen(LineColor(), 4.0f).Cap(EPenCap::Round));
+		DrawHand(painter, minutes / 60.0f, 0.0f, 30.0f, FPen(LineColor(), 2.5f).Cap(EPenCap::Round));
 		DrawHand(painter, seconds / 60.0f, -7.0f, 34.0f, FPen(FillColor(), 1.5f));
 
 		painter.SetBrush(FillColor());
@@ -537,8 +529,8 @@ public:
 			{ "1 px",   FPen::Solid(LineColor(), 1.0f) },
 			{ "3 px",   FPen::Solid(LineColor(), 3.0f) },
 			{ "6 px",   FPen::Solid(LineColor(), 6.0f) },
-			{ "Dashed", FPen::Dashed(LineColor(), 2.0f, 10.0f, 6.0f) },
-			{ "Dotted", FPen::Dotted(LineColor(), 2.0f, 5.0f) }
+			{ "Dashed", FPen::Dashed(LineColor(), 4.0f, 10.0f, 8.0f) },
+			{ "Dotted", FPen::Dotted(LineColor(), 4.0f, 6.0f) }
 		};
 
 		const FVec2 size = GetLayoutSize();
@@ -553,8 +545,13 @@ public:
 			painter.SetPen(TextColor());
 			painter.DrawText(row, examples[i].Name, ETextWrap::None, EHAlign::Left, EVAlign::Center);
 
-			painter.SetPen(examples[i].Pen);
-			painter.DrawLine(FVec2(60, y), FVec2(size.x, y));
+			// The same pen with flat ends on the left, and round ends on the right.
+			const f32 middle = (60.0f + size.x) * 0.5f;
+			FPen pen = examples[i].Pen;
+			painter.SetPen(pen);
+			painter.DrawLine(FVec2(60, y), FVec2(middle - 10.0f, y));
+			painter.SetPen(pen.Cap(EPenCap::Round));
+			painter.DrawLine(FVec2(middle + 10.0f, y), FVec2(size.x - 4.0f, y));
 		}
 	}
 };
@@ -881,7 +878,7 @@ public:
 				),
 
 				CreateRow(
-					CreateCard("Pens", FNew(PensDemo).Height(kDemoHeight)),
+					CreateCard("Pens (flat and round ends)", FNew(PensDemo).Height(kDemoHeight)),
 					CreateCard("Transforms (point at it to play)", FNew(TransformsDemo).Height(kDemoHeight))
 				),
 

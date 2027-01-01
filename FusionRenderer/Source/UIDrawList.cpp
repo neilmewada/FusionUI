@@ -110,7 +110,7 @@ namespace Fusion
     }
 
     void FUIDrawList::AddPolyLine(const FVec2* points, int numPoints, u32 color, f32 thickness, bool closed, bool antiAliased, u32 drawItemIndex, const f32* uvXValues, const FRect* minMaxPos,
-        const FVec2* pointBefore, const FVec2* pointAfter)
+        const FUILineEnd& start, const FUILineEnd& end)
     {
         ZoneScoped;
 
@@ -133,6 +133,8 @@ namespace Fusion
 
         const int count = closed ? numPoints : numPoints - 1; // The number of line segments we need to draw
         const bool thickLine = (thickness > fringeScale);
+
+        const FUIIndex firstVertexIdx = vertexCurrentIdx;
 
         FUIDrawCmd& drawCmd = AcquireDrawCmd();
 
@@ -168,24 +170,32 @@ namespace Fusion
                 tempNormals[i1].y = -dx;
             }
 
+            // A point that is there twice has no direction. Without one, the line would change its thickness there.
+            for (int i = 1; i < count; i++)
+                if (tempNormals[i] == FVec2())
+                    tempNormals[i] = tempNormals[i - 1];
+            for (int i = count - 2; i >= 0; i--)
+                if (tempNormals[i] == FVec2())
+                    tempNormals[i] = tempNormals[i + 1];
+
             FVec2 startNormal = tempNormals[0];
 
             if (!closed)
             {
                 tempNormals[numPoints - 1] = tempNormals[numPoints - 2];
 
-                if (pointAfter && *pointAfter != points[numPoints - 1])
+                if (end.JoinsTo && *end.JoinsTo != points[numPoints - 1])
                 {
-                    float dx = pointAfter->x - points[numPoints - 1].x;
-                    float dy = pointAfter->y - points[numPoints - 1].y;
+                    float dx = end.JoinsTo->x - points[numPoints - 1].x;
+                    float dy = end.JoinsTo->y - points[numPoints - 1].y;
                     IM_NORMALIZE2F_OVER_ZERO(dx, dy);
                     tempNormals[numPoints - 1] = FVec2(dy, -dx); // The loops below blend it into the last point.
                 }
 
-                if (pointBefore && *pointBefore != points[0])
+                if (start.JoinsTo && *start.JoinsTo != points[0])
                 {
-                    float dx = points[0].x - pointBefore->x;
-                    float dy = points[0].y - pointBefore->y;
+                    float dx = points[0].x - start.JoinsTo->x;
+                    float dy = points[0].y - start.JoinsTo->y;
                     IM_NORMALIZE2F_OVER_ZERO(dx, dy);
                     startNormal = (startNormal + FVec2(dy, -dx)) * 0.5f;
                     IM_FIXNORMAL2F(startNormal.x, startNormal.y);
@@ -309,10 +319,11 @@ namespace Fusion
                 for (int i = 0; i < numPoints; i++)
                 {
                     const FVec2 uv = getUV(i, tempPoints[i * 4 + 1]);
+                    const FVec2 uvB = getUV(i, tempPoints[i * 4 + 2]);
                     vertexWritePtr[0].pos = tempPoints[i * 4 + 0]; vertexWritePtr[0].uv = uv; vertexWritePtr[0].color = transparentColor; vertexWritePtr[0].drawItemIndex = drawItemIndex;
                     vertexWritePtr[1].pos = tempPoints[i * 4 + 1]; vertexWritePtr[1].uv = uv; vertexWritePtr[1].color = color;            vertexWritePtr[1].drawItemIndex = drawItemIndex;
-                    vertexWritePtr[2].pos = tempPoints[i * 4 + 2]; vertexWritePtr[2].uv = uv; vertexWritePtr[2].color = color;            vertexWritePtr[2].drawItemIndex = drawItemIndex;
-                    vertexWritePtr[3].pos = tempPoints[i * 4 + 3]; vertexWritePtr[3].uv = uv; vertexWritePtr[3].color = transparentColor; vertexWritePtr[3].drawItemIndex = drawItemIndex;
+                    vertexWritePtr[2].pos = tempPoints[i * 4 + 2]; vertexWritePtr[2].uv = uvB; vertexWritePtr[2].color = color;            vertexWritePtr[2].drawItemIndex = drawItemIndex;
+                    vertexWritePtr[3].pos = tempPoints[i * 4 + 3]; vertexWritePtr[3].uv = uvB; vertexWritePtr[3].color = transparentColor; vertexWritePtr[3].drawItemIndex = drawItemIndex;
                     vertexWritePtr += 4;
                 }
             }
@@ -355,6 +366,162 @@ namespace Fusion
 
             drawCmd.IndexCount += indexCount;
         }
+
+        // - Caps -
+
+        const bool hasStartCap = !closed && start.IsRound && !start.JoinsTo;
+        const bool hasEndCap = !closed && end.IsRound && !end.JoinsTo;
+        if (!hasStartCap && !hasEndCap)
+            return;
+
+        // The ends may repeat a point, so look for the first and last parts that have a length.
+        int firstSegment = 0, lastSegment = count - 1;
+        while (firstSegment < count && points[firstSegment] == points[firstSegment + 1])
+            firstSegment++;
+        while (lastSegment >= 0 && points[lastSegment] == points[lastSegment + 1])
+            lastSegment--;
+        if (firstSegment > lastSegment)
+            return;
+
+        // Pointing outwards.
+        const FVec2 startDirection = (points[firstSegment] - points[firstSegment + 1]).GetNormalized();
+        const FVec2 endDirection = (points[lastSegment + 1] - points[lastSegment]).GetNormalized();
+
+        FCapCorners startCorners, endCorners;
+        f32 innerRadius, outerRadius;
+
+        if (!antiAliased)
+        {
+            const FUIIndex first = firstVertexIdx + (FUIIndex)firstSegment * 4, last = firstVertexIdx + (FUIIndex)lastSegment * 4;
+            startCorners = { first + 0, first + 0, first + 3, first + 3 };
+            endCorners = { last + 1, last + 1, last + 2, last + 2 };
+            innerRadius = outerRadius = thickness * 0.5f;
+        }
+        else if (thickLine)
+        {
+            const FUIIndex first = firstVertexIdx, last = firstVertexIdx + (FUIIndex)(numPoints - 1) * 4;
+            startCorners = { first + 1, first + 0, first + 2, first + 3 };
+            endCorners = { last + 1, last + 0, last + 2, last + 3 };
+            innerRadius = (thickness - fringeScale) * 0.5f;
+            outerRadius = innerRadius + fringeScale;
+        }
+        else
+        {
+            const FUIIndex first = firstVertexIdx, last = firstVertexIdx + (FUIIndex)(numPoints - 1) * 3;
+            startCorners = { first, first + 1, first, first + 2 };
+            endCorners = { last, last + 1, last, last + 2 };
+            innerRadius = 0.0f;
+            outerRadius = fringeScale;
+        }
+
+        const bool endsMeet = numPoints > 2 && FVec2::Distance(points[0], points[numPoints - 1]) < 0.01f;
+
+        // Side A is the same side of the line at both ends.
+        if (hasStartCap)
+        {
+            AddRoundCap(points[0], FVec2(-startDirection.y, startDirection.x), startDirection, endDirection, start.OtherEnd, endsMeet, innerRadius, outerRadius, startCorners, color, drawItemIndex,
+                [&] (FVec2 point) { return getUV(0, point); });
+        }
+        if (hasEndCap)
+        {
+            AddRoundCap(points[numPoints - 1], FVec2(endDirection.y, -endDirection.x), endDirection, startDirection, end.OtherEnd, endsMeet, innerRadius, outerRadius, endCorners, color, drawItemIndex,
+                [&] (FVec2 point) { return getUV(numPoints - 1, point); });
+        }
+    }
+
+    void FUIDrawList::AddRoundCap(const FVec2& center, const FVec2& sideNormal, const FVec2& direction, const FVec2& otherDirection, const FVec2* otherEnd, bool endsMeet, f32 innerRadius, f32 outerRadius,
+        const FCapCorners& corners, u32 color, u32 drawItemIndex, const FDelegate<FVec2(FVec2 point)>& pointToUV)
+    {
+        ZoneScoped;
+
+        // The cap stops at the line halfway to the other end: this far from the center, in this direction.
+        FVec2 limitDirection;
+        f32 limit = 0.0f;
+        if (otherEnd)
+        {
+            const f32 distance = FVec2::Distance(center, *otherEnd);
+            if (distance >= 0.01f)
+            {
+                limitDirection = (*otherEnd - center) / distance;
+                limit = distance * 0.5f;
+            }
+            else
+            {
+                // Both ends are at the same point, so only their directions tell which half belongs to which.
+                limitDirection = endsMeet ? (direction - otherDirection).GetNormalized() : direction;
+            }
+        }
+
+        constexpr f32 maxError = 0.1f;
+        constexpr int maxSegments = 64;
+        const int segments = FMath::Clamp((int)std::ceil(FMath::PI / std::acos(1.0f - FMath::Min(maxError / outerRadius, 1.0f))), 4, maxSegments);
+
+        const bool hasInside = innerRadius > 0.0f;
+        const bool hasSoftEdge = outerRadius > innerRadius;
+
+        auto dot = [] (const FVec2& a, const FVec2& b) { return a.x * b.x + a.y * b.y; };
+
+        FUIIndex inner[maxSegments + 1], outer[maxSegments + 1];
+
+        FUIDrawCmd& drawCmd = AcquireDrawCmd();
+
+        const int indexCount = (hasInside ? (segments - 1) * 3 : 0) + (hasSoftEdge ? segments * (hasInside ? 6 : 3) : 0);
+        PrimReserve((segments + 1) * 2, indexCount);
+
+        for (int i = 0; i <= segments; i++)
+        {
+            const f32 angle = FMath::PI * (f32)i / (f32)segments;
+            const FVec2 ray = i == segments ? sideNormal * -1.0f : sideNormal * std::cos(angle) + direction * std::sin(angle);
+
+            auto add = [&] (f32 radius, u32 vertexColor, FUIIndex sharedIndex) -> FUIIndex
+            {
+                FVec2 offset = ray * radius;
+                const f32 beyondLimit = dot(offset, limitDirection) - limit;
+                const bool isCut = beyondLimit > 0.0001f;
+                if (isCut)
+                {
+                    offset = offset - limitDirection * beyondLimit;
+
+                    // Never back into the line itself: stop where the limit crosses the end of the line.
+                    const f32 sideTowardsLimit = dot(sideNormal, limitDirection);
+                    if (i == 0 || i == segments || dot(offset, direction) < 0.0f)
+                        offset = sideNormal * (limit / sideTowardsLimit);
+                }
+                const FVec2 position = center + offset;
+
+                vertexWritePtr->pos = position;
+                vertexWritePtr->uv = pointToUV(position);
+                vertexWritePtr->color = vertexColor;
+                vertexWritePtr->drawItemIndex = drawItemIndex;
+                vertexWritePtr++;
+
+                const FUIIndex index = vertexCurrentIdx++;
+                return (i == 0 || i == segments) && !isCut ? sharedIndex : index;
+            };
+
+            inner[i] = add(innerRadius, color, i == 0 ? corners.InnerA : corners.InnerB);
+            outer[i] = add(outerRadius, color & ~ColorAlphaMask, i == 0 ? corners.OuterA : corners.OuterB);
+            if (!hasInside)
+                inner[i] = corners.InnerA;
+        }
+
+        auto addTriangle = [&] (FUIIndex a, FUIIndex b, FUIIndex c)
+        {
+            indexWritePtr[0] = a; indexWritePtr[1] = b; indexWritePtr[2] = c;
+            indexWritePtr += 3;
+        };
+
+        for (int i = 1; hasInside && i < segments; i++)
+            addTriangle(inner[0], inner[i], inner[i + 1]);
+
+        for (int i = 0; hasSoftEdge && i < segments; i++)
+        {
+            addTriangle(inner[i], outer[i], outer[i + 1]);
+            if (hasInside)
+                addTriangle(outer[i + 1], inner[i + 1], inner[i]);
+        }
+
+        drawCmd.IndexCount += indexCount;
     }
 
     void FUIDrawList::AddConvexPolyFilled(const FVec2* points, int numPoints, u32 color, bool antiAliased, u32 drawItemIndex, const FDelegate<FVec2(FVec2 point)>& pointToUV)

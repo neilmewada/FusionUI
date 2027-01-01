@@ -11,6 +11,14 @@ namespace Fusion
 	};
 	FUSION_ENUM_CLASS(EPenStyle);
 
+	//! @brief How the open ends of a line look, and the ends of each dash.
+	enum class EPenCap : u32
+	{
+		Flat,
+		Round  // Adds a half circle, so lines and dashes get longer by the thickness, and dots are circles
+	};
+	FUSION_ENUM_CLASS(EPenCap);
+
 	enum class EGradientSpace : u32
 	{
 		ArcLength,  // Gradient travels along stroke arc-length (default)
@@ -45,6 +53,7 @@ namespace Fusion
 		f32              GetGradientOffset() const { return m_GradientOffset; }
 		f32              GetDashPhase()      const { return m_DashPhase; }
 		EGradientSpace   GetGradientSpace()  const { return m_GradientSpace; }
+		EPenCap          GetCap()            const { return m_Cap; }
 
 		bool HasGradient() const { return m_Gradient.IsValid(); }
 
@@ -56,6 +65,7 @@ namespace Fusion
 		bool operator==(const FPen& rhs) const
 		{
 			return m_Style         == rhs.m_Style
+				&& m_Cap           == rhs.m_Cap
 				&& m_GradientSpace == rhs.m_GradientSpace
 				&& m_Thickness     == rhs.m_Thickness
 				&& m_DashLength    == rhs.m_DashLength
@@ -78,18 +88,18 @@ namespace Fusion
 		FPen& GradientOffset(f32 offset)            { m_GradientOffset = offset;  return *this; }
 		FPen& DashPhase(f32 phase)                  { m_DashPhase = phase;        return *this; }
 		FPen& GradientSpace(EGradientSpace space)   { m_GradientSpace = space;    return *this; }
+		FPen& Cap(EPenCap cap)                      { m_Cap = cap;                return *this; }
 
-		// Computes the initial dashOffset and inDash state from dashPhase.
-		// Uses dashLength as the "on" length for Dashed, and 2pt for Dotted.
-		void InitDashState(f32& outDashOffset, bool& outInDash) const
+		//! @brief What to draw for Dashed and Dotted, and where in that pattern a line starts.
+		struct FDashPattern
 		{
-			constexpr f32 dotLen = 2.0f;
-			const f32 onLen  = (m_Style == EPenStyle::Dotted) ? dotLen : m_DashLength;
-			const f32 period = onLen + m_DashGap;
-			const f32 phase  = period > 0.0f ? fmod(m_DashPhase, period) : 0.0f;
-			outInDash    = phase < onLen;
-			outDashOffset = outInDash ? phase : phase - onLen;
-		}
+			f32  Length;
+			f32  Gap;
+			f32  Offset;	// into the dash or the gap it starts in
+			bool StartsInDash;
+		};
+
+		FDashPattern GetDashPattern() const;
 
     private:
 
@@ -103,6 +113,7 @@ namespace Fusion
 		f32 m_DashPhase      = 0.0f;
 
 		EPenStyle      m_Style         = EPenStyle::None;
+		EPenCap        m_Cap           = EPenCap::Flat;
 		EGradientSpace m_GradientSpace = EGradientSpace::ArcLength;
     };
 

@@ -13,6 +13,18 @@ namespace Fusion
     using FUIDrawCmdArray       = TStableGrowthArray<FUIDrawCmd,       64>;
     using FUIMatrixArray	    = TStableGrowthArray<FMat4,            64>;
 
+    //! @brief What an open line does at one of its ends. Flat by default.
+    struct FUILineEnd
+    {
+        //! @brief Where a longer line goes on, if this is only a part of it. The end then fits the next part, and has no cap.
+        const FVec2* JoinsTo = nullptr;
+
+        bool IsRound = false;
+
+        //! @brief The nearest other round end, if any. Where the two would overlap, each one stops halfway, so nothing is drawn twice.
+        const FVec2* OtherEnd = nullptr;
+    };
+
 	class FUSIONRENDERER_API FUIDrawList final
 	{
 	public:
@@ -34,9 +46,9 @@ namespace Fusion
         u32 AddDrawItem(const FUIDrawItem& item);
 
         //! @param uvXValues One value per point.
-        //! @param pointBefore, pointAfter Where the line comes from and goes on to, if it is part of a longer one. Its ends then fit the next parts instead of being flat.
+        //! @param start, end Only used by open lines.
         void AddPolyLine(const FVec2* points, int numPoints, u32 color, f32 thickness, bool closed, bool antiAliased, u32 drawItemIndex = 0, const f32* uvXValues = nullptr, const FRect* minMaxPos = nullptr,
-            const FVec2* pointBefore = nullptr, const FVec2* pointAfter = nullptr);
+            const FUILineEnd& start = {}, const FUILineEnd& end = {});
 
         void AddConvexPolyFilled(const FVec2* points, int numPoints, u32 color, bool antiAliased, u32 drawItemIndex = 0, const FDelegate<FVec2(FVec2 point)>& pointToUV = {});
 
@@ -45,6 +57,22 @@ namespace Fusion
         void AddQuadPoints(FVec2 tl, FVec2 tr, FVec2 br, FVec2 bl, FVec2 uvMin, FVec2 uvMax, u32 color, u32 drawItemIndex = 0);
 
         void PrimReserve(int vertexCount, int indexCount);
+
+    private:
+
+        //! @brief Corners of a line's end that the cap shares, so that there is no seam. Side A is the one `sideNormal` points to.
+        struct FCapCorners
+        {
+            FUIIndex InnerA, OuterA, InnerB, OuterB;
+        };
+
+        //! @param outerRadius Where the soft edge ends. Equal to innerRadius if there is none.
+        //! @param direction, otherDirection The ways this end and the other end of the same line face.
+        //! @param endsMeet The line ends where it starts.
+        void AddRoundCap(const FVec2& center, const FVec2& sideNormal, const FVec2& direction, const FVec2& otherDirection, const FVec2* otherEnd, bool endsMeet, f32 innerRadius, f32 outerRadius,
+            const FCapCorners& corners, u32 color, u32 drawItemIndex, const FDelegate<FVec2(FVec2 point)>& pointToUV);
+
+    public:
 
         // - Types & Constants -
 

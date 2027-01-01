@@ -77,7 +77,7 @@ namespace Fusion
 
         // - Clipping -
 
-        bool IsRectClipped(const FRect& localRect);
+        bool IsRectClipped(const FRect& localRect, f32 margin = 0.0f);
 
         void SetClipEnabled(bool enabled) { m_ClipEnabled = enabled; }
         void PushClip(const FRect& rect, const FShape& shape);

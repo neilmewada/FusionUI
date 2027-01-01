@@ -2,6 +2,7 @@
 #include "Support/WidgetTest.h"
 
 #include <cmath>
+#include <optional>
 
 namespace Fusion::Tests
 {
@@ -12,16 +13,27 @@ namespace Fusion::Tests
 
 		FPen Pen;
 		std::vector<FVec2> Line;	// drawn instead of the box when set
+		bool IsClosed = false;
+		bool AntiAliased = true;
+		FAffineTransform Transform = FAffineTransform::Identity();
+		std::optional<FRect> Clip;
 
 		void Paint(FPainter& painter) override
 		{
 			painter.SetPen(Pen);
 			if (!Line.empty())
 			{
+				painter.SetAntiAliasing(AntiAliased);
+				if (Clip)
+					painter.PushClip(*Clip, FRectangle());
+				painter.PushTransform(Transform);
 				painter.PathClear();
 				for (FVec2 point : Line)
 					painter.PathInsert(point);
-				painter.PathStroke(false);
+				painter.PathStroke(IsClosed);
+				painter.PopTransform();
+				if (Clip)
+					painter.PopClip();
 				return;
 			}
 			painter.StrokeRect(FRect::FromSize(FVec2(10, 10), FVec2(80, 80)));
@@ -85,6 +97,26 @@ namespace Fusion::Tests
 		for (EGradientSpace space : { EGradientSpace::ArcLength, EGradientSpace::WorldSpace })
 			for (EPenStyle style : { EPenStyle::Solid, EPenStyle::Dashed, EPenStyle::Dotted })
 				EXPECT_FLOAT_EQ(OffsetSentToShader(style, space, 0.25f), 0.25f) << "style " << (int)style << ", space " << (int)space;
+	}
+
+	TEST_F(GradientPenTest, AnimatingKeepsTheGradientSpace)
+	{
+		const FPen solid(FColors::Green, 4);
+		const FPen arcLength = FPen::Gradient(FGradient::Linear().AddStop(FColors::Red, 0).AddStop(FColors::Blue, 1), 4);
+		const FPen worldSpace = FPen(arcLength).GradientSpace(EGradientSpace::WorldSpace);
+
+		auto spaceAt = [] (const FPen& from, const FPen& to, f32 t) { return FAnimatable<FPen>::Lerp(from, to, t).GetGradientSpace(); };
+
+		// A solid pen has no gradient, so its own space must not count.
+		for (f32 t : { 0.0f, 0.3f, 0.7f, 1.0f })
+		{
+			EXPECT_EQ(spaceAt(worldSpace, worldSpace, t), EGradientSpace::WorldSpace) << t;
+			EXPECT_EQ(spaceAt(solid, worldSpace, t), EGradientSpace::WorldSpace) << t;
+			EXPECT_EQ(spaceAt(worldSpace, solid, t), EGradientSpace::WorldSpace) << t;
+		}
+
+		EXPECT_EQ(spaceAt(arcLength, worldSpace, 0.3f), EGradientSpace::ArcLength);
+		EXPECT_EQ(spaceAt(arcLength, worldSpace, 0.7f), EGradientSpace::WorldSpace);
 	}
 
 	// The shader adds the offset, so adding it to the vertices as well would count it twice.
@@ -167,6 +199,306 @@ namespace Fusion::Tests
 			for (FVec2 point : { FVec2(9, 8.8f), FVec2(8.8f, 9), FVec2(91, 8.8f), FVec2(91.2f, 9), FVec2(91, 91.2f), FVec2(91.2f, 91), FVec2(9, 91.2f), FVec2(8.8f, 91) })
 				EXPECT_TRUE(frame.CoversAt(point).empty()) << "phase " << phase << " at (" << point.x << ", " << point.y << ")";
 		}
+	}
+
+	class PenCapTest : public FWidgetTest
+	{
+	protected:
+
+		using FLine = std::vector<FVec2>;
+
+		Ref<StrokedBox> box = NewObject<StrokedBox>(nullptr);
+
+		//! @brief Half transparent, so drawing something twice would be visible.
+		const FColor color = FColor(1, 1, 1, 0.5f);
+
+		void SetUp() override
+		{
+			FWidgetTest::SetUp();
+			box->Size = FVec2(100, 100);
+		}
+
+		FFrameReader Stroke(const FPen& pen, FLine line, f32 scale = 1.0f)
+		{
+			box->Pen = pen;
+			box->Line = std::move(line);
+			Show(box, { 800, 600 }, scale);
+			return FFrameReader(LastFrame());
+		}
+
+		static f32 DistanceToSegment(FVec2 point, FVec2 a, FVec2 b)
+		{
+			const FVec2 ab = b - a, ap = point - a;
+			const f32 lengthSquared = ab.x * ab.x + ab.y * ab.y;
+			const f32 t = lengthSquared > 0 ? std::clamp((ap.x * ab.x + ap.y * ab.y) / lengthSquared, 0.0f, 1.0f) : 0.0f;
+			return FVec2::Distance(point, a + ab * t);
+		}
+
+		//! @brief Every point close enough to one of the lines has to be drawn exactly once, and every other point not at all.
+		static void ExpectRoundLines(const FFrameReader& frame, const std::vector<FLine>& lines, f32 thickness, const std::string& what)
+		{
+			int wrong = 0;
+			for (f32 y = 1.137f; y < 100; y += 0.917f)
+			{
+				for (f32 x = 1.093f; x < 100; x += 0.917f)
+				{
+					f32 distance = 1e9f;
+					for (const FLine& line : lines)
+						for (size_t i = 0; i + 1 < line.size(); i++)
+							distance = std::min(distance, DistanceToSegment(FVec2(x, y), line[i], line[i + 1]));
+
+					// The edge itself fades out over a pixel.
+					if (std::abs(distance - thickness * 0.5f) < 1.0f)
+						continue;
+
+					const size_t expected = distance < thickness * 0.5f ? 1 : 0;
+					const size_t actual = frame.CoversAt(FVec2(x, y)).size();
+					if (actual != expected && wrong++ == 0)
+						ADD_FAILURE() << what << ": drawn " << actual << " times instead of " << expected << " at (" << x << ", " << y << ")";
+				}
+			}
+			EXPECT_EQ(wrong, 0) << what;
+		}
+	};
+
+	TEST_F(PenCapTest, IsFlatByDefault)
+	{
+		const FFrameReader frame = Stroke(FPen(color, 20), { { 30, 50 }, { 70, 50 } });
+
+		EXPECT_EQ(FPen().GetCap(), EPenCap::Flat);
+		EXPECT_EQ(frame.CoversAt(FVec2(69, 51)).size(), 1u);
+		EXPECT_TRUE(frame.CoversAt(FVec2(71, 51)).empty());
+		EXPECT_TRUE(frame.CoversAt(FVec2(29, 51)).empty());
+	}
+
+	TEST_F(PenCapTest, SolidLineInEveryDirection)
+	{
+		for (bool antiAliased : { true, false })
+		{
+			for (int degrees = 0; degrees < 360; degrees += 35)
+			{
+				box->AntiAliased = antiAliased;
+				const f32 angle = (f32)degrees * FMath::PI / 180.0f;
+				const FLine line = { FVec2(50, 50), FVec2(50, 50) + FVec2(std::cos(angle), std::sin(angle)) * 30 };
+				ExpectRoundLines(Stroke(FPen(color, 20).Cap(EPenCap::Round), line), { line }, 20, std::format("{} degrees, smooth {}", degrees, antiAliased));
+			}
+		}
+	}
+
+	TEST_F(PenCapTest, EveryThicknessAndScreenScale)
+	{
+		const FLine line = { { 30, 50 }, { 70, 50 } };
+		for (f32 scale : { 1.0f, 1.5f })
+			for (f32 thickness : { 1.5f, 2.0f, 3.0f, 7.0f, 40.0f })
+				ExpectRoundLines(Stroke(FPen(color, thickness).Cap(EPenCap::Round), line, scale), { line }, thickness, std::format("thickness {}, scale {}", thickness, scale));
+	}
+
+	// Lines up to 1 thick have no solid part at the sides, only the fading.
+	TEST_F(PenCapTest, ThinLine)
+	{
+		const FFrameReader frame = Stroke(FPen(FColors::White, 1).Cap(EPenCap::Round), { { 30, 50 }, { 70, 50 } });
+
+		EXPECT_EQ(frame.CoversAt(FVec2(70.4f, 50.1f)).size(), 1u);
+		EXPECT_TRUE(frame.CoversAt(FVec2(71.1f, 50.1f)).empty());
+	}
+
+	// With a gap of 4, the round ends would overlap.
+	TEST_F(PenCapTest, EachDashIsRound)
+	{
+		for (f32 gap : { 4.0f, 12.0f, 20.0f })
+		{
+			std::vector<FLine> dashes;
+			for (f32 x = 15; x < 85; x += 10 + gap)
+				dashes.push_back({ { x, 50 }, { std::min(x + 10, 85.0f), 50 } });
+
+			ExpectRoundLines(Stroke(FPen::Dashed(color, 12, 10, gap).Cap(EPenCap::Round), { { 15, 50 }, { 85, 50 } }), dashes, 12, std::format("gap {}", gap));
+		}
+	}
+
+	TEST_F(PenCapTest, DashesWithoutAGapAreOneLine)
+	{
+		const FLine line = { { 15, 50 }, { 85, 50 } };
+		ExpectRoundLines(Stroke(FPen::Dashed(color, 12, 10, 0).Cap(EPenCap::Round), line), { line }, 12, "gap 0");
+	}
+
+	TEST_F(PenCapTest, DashesMeetingAroundACorner)
+	{
+		// The gap is at the corner, and too small for both round ends.
+		const FFrameReader frame = Stroke(FPen::Dashed(color, 12, 34, 12).Cap(EPenCap::Round), { { 20, 30 }, { 60, 30 }, { 60, 70 } });
+		ExpectRoundLines(frame, { { { 20, 30 }, { 54, 30 } }, { { 60, 36 }, { 60, 70 } } }, 12, "corner");
+	}
+
+	TEST_F(PenCapTest, DashesWithoutALengthAreDots)
+	{
+		std::vector<FLine> dots;
+		for (f32 x = 15; x < 85; x += 16)
+			dots.push_back({ { x, 50 }, { x, 50 } });
+
+		ExpectRoundLines(Stroke(FPen::Dashed(color, 10, 0, 16).Cap(EPenCap::Round), { { 15, 50 }, { 85, 50 } }), dots, 10, "length 0");
+
+		// Used to hang, because neither the dash nor the gap got any further.
+		const FLine line = { { 15, 50 }, { 85, 50 } };
+		ExpectRoundLines(Stroke(FPen::Dashed(color, 10, 0, 0).Cap(EPenCap::Round), line), { line }, 10, "length 0, gap 0");
+	}
+
+	TEST_F(PenCapTest, NegativePhaseContinuesThePattern)
+	{
+		for (EPenCap cap : { EPenCap::Flat, EPenCap::Round })
+		{
+			auto isDrawnAt = [&] (f32 phase)
+			{
+				const FFrameReader frame = Stroke(FPen::Dashed(color, 4, 10, 20).DashPhase(phase).Cap(cap), { { 15, 50 }, { 85, 50 } });
+				std::vector<bool> drawn;
+				for (f32 x = 10.3f; x < 90; x++)
+					drawn.push_back(!frame.CoversAt(FVec2(x, 50.1f)).empty());
+				return drawn;
+			};
+			EXPECT_EQ(isDrawnAt(-12), isDrawnAt(18));
+		}
+	}
+
+	// Dots are 2 long, and a round one is a circle around its middle.
+	TEST_F(PenCapTest, DotsAreCircles)
+	{
+		for (f32 gap : { 4.0f, 14.0f })
+		{
+			std::vector<FLine> dots;
+			for (f32 x = 16; x < 85; x += 2 + gap)
+				dots.push_back({ { x, 50 }, { x, 50 } });
+
+			ExpectRoundLines(Stroke(FPen::Dotted(color, 10, gap).Cap(EPenCap::Round), { { 15, 50 }, { 84.9f, 50 } }), dots, 10, std::format("gap {}", gap));
+		}
+	}
+
+	// The pattern is halfway through a dot where the outline starts, so that dot is drawn in two parts.
+	TEST_F(PenCapTest, DotWhereAnOutlineStartsIsOneCircle)
+	{
+		box->IsClosed = true;
+		const FPen pen = FPen::Dotted(color, 8, 18).DashPhase(1).Cap(EPenCap::Round);
+		const FFrameReader frame = Stroke(pen, { { 50, 20 }, { 80, 20 }, { 80, 80 }, { 20, 80 }, { 20, 20 } });
+
+		std::vector<FLine> dots;
+		for (f32 x : { 30.0f, 50.0f, 70.0f })
+			for (f32 y : { 20.0f, 80.0f })
+				dots.push_back({ { x, y }, { x, y } });
+		for (f32 y : { 30.0f, 50.0f, 70.0f })
+			for (f32 x : { 20.0f, 80.0f })
+				dots.push_back({ { x, y }, { x, y } });
+		ExpectRoundLines(frame, dots, 8, "dots");
+	}
+
+	TEST_F(PenCapTest, ClosedOutlineHasNoEnds)
+	{
+		box->IsClosed = true;
+		const FLine square = { { 20, 20 }, { 80, 20 }, { 80, 80 }, { 20, 80 } };
+
+		for (bool hasGradient : { false, true })
+		{
+			FPen pen = hasGradient ? FPen::Gradient(FGradient::Linear().AddStop(FColors::Red, 0).AddStop(FColors::Blue, 1), 8) : FPen(color, 8);
+			Stroke(pen, square);
+			const SizeT flat = LastFrame()->vertexArray.Size();
+			Stroke(pen.Cap(EPenCap::Round), square);
+			EXPECT_EQ(LastFrame()->vertexArray.Size(), flat) << "gradient " << hasGradient;
+		}
+	}
+
+	// A progress ring: the two ends come close, overlap and then touch.
+	TEST_F(PenCapTest, EndsThatMeetAreNotDrawnTwice)
+	{
+		for (f32 progress : { 0.5f, 0.97f, 0.99f, 1.0f })
+		{
+			FLine ring;
+			for (int i = 0; i <= 90; i++)
+			{
+				const f32 angle = FMath::PI * 2.0f * progress * (f32)i / 90.0f;
+				ring.push_back(FVec2(50, 50) + FVec2(std::cos(angle), std::sin(angle)) * 30);
+			}
+			ExpectRoundLines(Stroke(FPen(color, 12).Cap(EPenCap::Round), ring), { ring }, 12, std::format("{} of a ring", progress));
+		}
+	}
+
+	// The ends of a ring made of few parts are slanted, so they overlap on the inside unless they are joined.
+	TEST_F(PenCapTest, FullRingHasNoSeam)
+	{
+		FLine ring;
+		for (int i = 0; i <= 14; i++)
+		{
+			const f32 angle = FMath::PI * 2.0f * (f32)i / 14.0f;
+			ring.push_back(FVec2(50, 50) + FVec2(std::cos(angle), std::sin(angle)) * 30);
+		}
+		const FFrameReader frame = Stroke(FPen(color, 20).Cap(EPenCap::Round), ring);
+
+		for (f32 x = 71.5f; x < 89; x += 0.7f)
+			for (f32 y : { 49.7f, 49.9f, 50.1f, 50.3f })
+				EXPECT_EQ(frame.CoversAt(FVec2(x, y)).size(), 1u) << "at (" << x << ", " << y << ")";
+	}
+
+	TEST_F(PenCapTest, LineWithoutLengthIsADot)
+	{
+		const FLine point = { { 50, 50 }, { 50, 50 } };
+		for (bool isClosed : { false, true })
+		{
+			box->IsClosed = isClosed;
+			ExpectRoundLines(Stroke(FPen(color, 20).Cap(EPenCap::Round), point), { point }, 20, "solid");
+			ExpectRoundLines(Stroke(FPen::Dashed(color, 20).Cap(EPenCap::Round), point), { point }, 20, "dashed");
+			ExpectRoundLines(Stroke(FPen::Dotted(color, 20).Cap(EPenCap::Round), point), { point }, 20, "dotted");
+			EXPECT_TRUE(Stroke(FPen(color, 20), point).CoversAt(FVec2(50.1f, 50.2f)).empty()) << "flat";
+		}
+	}
+
+	TEST_F(PenCapTest, LastPointTwiceKeepsTheEndRound)
+	{
+		const FLine line = { { 30, 50 }, { 30, 50 }, { 70, 50 }, { 70, 50 } };
+		ExpectRoundLines(Stroke(FPen(color, 20).Cap(EPenCap::Round), line), { line }, 20, "repeated points");
+	}
+
+	// Pens keep their thickness in a transform, so the ends stay round as well.
+	TEST_F(PenCapTest, StaysRoundInATransform)
+	{
+		box->Transform = FAffineTransform::Scale(FVec2(2, 0.5f));
+		ExpectRoundLines(Stroke(FPen(color, 20).Cap(EPenCap::Round), { { 15, 60 }, { 35, 120 } }), { { { 30, 30 }, { 70, 60 } } }, 20, "stretched");
+	}
+
+	TEST_F(PenCapTest, ShowsInAClipThatTheLineItselfIsOutsideOf)
+	{
+		box->Clip = FRect(FVec2(50, 0), FVec2(100, 100));
+		const FFrameReader frame = Stroke(FPen(color, 20).Cap(EPenCap::Round), { { 20, 50 }, { 45, 50 } });
+
+		EXPECT_EQ(frame.CoversAt(FVec2(52, 51)).size(), 1u);
+	}
+
+	TEST_F(PenCapTest, ContinuesTheGradient)
+	{
+		const FGradient gradient = FGradient::Linear().AddStop(FColors::Red, 0).AddStop(FColors::Blue, 1);
+		for (EGradientSpace space : { EGradientSpace::ArcLength, EGradientSpace::WorldSpace })
+		{
+			const FFrameReader frame = Stroke(FPen::Gradient(gradient, 20).GradientSpace(space).Cap(EPenCap::Round), { { 30, 50 }, { 70, 50 } });
+
+			for (f32 y : { 44.3f, 50.2f, 55.7f })
+			{
+				const std::vector<FCover> start = frame.CoversAt(FVec2(26, y)), end = frame.CoversAt(FVec2(74, y));
+				ASSERT_EQ(start.size(), 1u);
+				ASSERT_EQ(end.size(), 1u);
+				// The shader keeps anything below 0 or above 1 at the end colors.
+				EXPECT_LE(start[0].UV.x, 0.001f) << "space " << (int)space << ", y " << y;
+				EXPECT_GE(end[0].UV.x, 0.999f) << "space " << (int)space << ", y " << y;
+			}
+		}
+	}
+
+	TEST_F(PenCapTest, IsComparedAndAnimated)
+	{
+		const FPen flat(FColors::Red, 2), round = FPen(FColors::Red, 2).Cap(EPenCap::Round);
+		EXPECT_NE(flat, round);
+
+		FPen gradient = FPen::Gradient(FGradient::Linear().AddStop(FColors::Red, 0).AddStop(FColors::Blue, 1), 4).Cap(EPenCap::Round);
+		for (const FPen& from : { round, gradient })
+			for (const FPen& to : { round, gradient })
+				for (f32 t : { 0.0f, 0.3f, 0.7f, 1.0f })
+					EXPECT_EQ(FAnimatable<FPen>::Lerp(from, to, t).GetCap(), EPenCap::Round) << t;
+
+		EXPECT_EQ(FAnimatable<FPen>::Lerp(flat, round, 0.3f).GetCap(), EPenCap::Flat);
+		EXPECT_EQ(FAnimatable<FPen>::Lerp(flat, round, 0.7f).GetCap(), EPenCap::Round);
 	}
 
 	class FilledBox : public TestBox

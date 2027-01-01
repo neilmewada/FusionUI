@@ -392,7 +392,7 @@ namespace Fusion
 		}
 	}
 
-	bool FPainter::IsRectClipped(const FRect& localRect)
+	bool FPainter::IsRectClipped(const FRect& localRect, f32 margin)
 	{
 		if (!m_ClipEnabled || m_ClipStack.IsEmpty())
 			return false;
@@ -421,8 +421,12 @@ namespace Fusion
 			localMax.y = FMath::Max(localMax.y, p.y);
 		}
 
-		return localMax.x < -clip.clipHalfSize.x || localMin.x > clip.clipHalfSize.x ||
-			localMax.y < -clip.clipHalfSize.y || localMin.y > clip.clipHalfSize.y;
+		// The margin is not transformed, just like the thickness of a pen.
+		const FVec4 unit = clip.clipInverseTransform * FVec4(1.0f, 0.0f, 0.0f, 0.0f);
+		margin *= FMath::Sqrt(unit.x * unit.x + unit.y * unit.y);
+
+		return localMax.x + margin < -clip.clipHalfSize.x || localMin.x - margin > clip.clipHalfSize.x ||
+			localMax.y + margin < -clip.clipHalfSize.y || localMin.y - margin > clip.clipHalfSize.y;
 	}
 
 	void FPainter::PushClip(const FRect& rect, const FShape& shape)
@@ -611,14 +615,32 @@ namespace Fusion
 			m_LocalPathMax.y - m_LocalPathMin.y
 		);
 
-		if (IsRectClipped(FRect::FromSize(m_LocalPathMin, localRectSize)))
+		const f32 thickness = m_CurrentPen.GetThickness();
+
+		if (IsRectClipped(FRect::FromSize(m_LocalPathMin, localRectSize), thickness * 0.5f + 1.0f))
 			return false;
+
+		const bool isRound = m_CurrentPen.GetCap() == EPenCap::Round;
+		EPenStyle style = m_CurrentPen.GetStyle();
+
+		// Dashes without gaps are just a line.
+		if ((style == EPenStyle::Dashed || style == EPenStyle::Dotted) && m_CurrentPen.GetDashPattern().Gap < 0.01f)
+			style = EPenStyle::Solid;
 
 		FRect minMax = FRect(m_PathMin, m_PathMax);
 		if (minMax.GetWidth() <= 0 && minMax.GetHeight() <= 0)
-			return true;
+		{
+			if (!isRound || m_Path.IsEmpty() || style == EPenStyle::None)
+				return true;
 
-		f32 thickness = m_CurrentPen.GetThickness();
+			// Two round ends still make a dot. Just long enough to have a direction.
+			const FVec2 point = m_Path[0];
+			m_Path.Clear();
+			m_Path.Insert(point - FVec2(0.025f, 0.0f));
+			m_Path.Insert(point + FVec2(0.025f, 0.0f));
+			closed = false;
+			style = EPenStyle::Solid;
+		}
 
 		FColor penColor = m_CurrentPen.GetColor();
 		penColor.a *= GetCurrentOpacity();
@@ -655,7 +677,7 @@ namespace Fusion
 		u32 drawItemIndex = m_DrawList->AddDrawItem(drawItem);
 
 		// The gradient both starts and ends at the first point, so that point is needed twice.
-		if (m_CurrentPen.GetStyle() == EPenStyle::Solid && closed && isGradientArcLength)
+		if (style == EPenStyle::Solid && closed && isGradientArcLength)
 		{
 			m_Path.Insert(m_Path[0]);
 		}
@@ -683,7 +705,7 @@ namespace Fusion
 			}
 		}
 
-		switch (m_CurrentPen.GetStyle())
+		switch (style)
 		{
 		case EPenStyle::None:
 			return true;
@@ -692,9 +714,19 @@ namespace Fusion
 			const int numPoints = (int)m_Path.Size();
 			const bool repeatsFirstPoint = closed && isGradientArcLength;
 
+			// An open line can still be a whole ring, such as an arc at 100%. Its ends then go on into each other.
+			bool joinsAround = repeatsFirstPoint;
+			if (!closed && isRound && numPoints > 3 && FVec2::Distance(m_Path[0], m_Path[numPoints - 1]) < 0.01f)
+			{
+				const FVec2 out = (m_Path[1] - m_Path[0]).GetNormalized();
+				const FVec2 in = (m_Path[numPoints - 1] - m_Path[numPoints - 2]).GetNormalized();
+				joinsAround = out.x * in.x + out.y * in.y > 0.7f; // a sharper corner looks better round
+			}
+
 			m_DrawList->AddPolyLine(m_Path.Data(), numPoints, color, thickness, closed && !repeatsFirstPoint, m_AntiAliased, drawItemIndex,
 				isGradientArcLength ? m_TempPoints.Data() : nullptr, isGradientWorldSpace ? &minMax : nullptr,
-				repeatsFirstPoint ? &m_Path[numPoints - 2] : nullptr, repeatsFirstPoint ? &m_Path[1] : nullptr);
+				{ .JoinsTo = joinsAround ? &m_Path[numPoints - 2] : nullptr, .IsRound = isRound, .OtherEnd = &m_Path[numPoints - 1] },
+				{ .JoinsTo = joinsAround ? &m_Path[1] : nullptr, .IsRound = isRound, .OtherEnd = &m_Path[0] });
 		}
 		break;
 		case EPenStyle::Dashed:
@@ -708,15 +740,12 @@ namespace Fusion
 
 	void FPainter::StrokeDashes(bool closed, u32 color, u32 drawItemIndex, bool isGradientArcLength, const FRect* gradientRect)
 	{
-		constexpr f32 dotLen = 2.0f;
-		const f32 dashLen = m_CurrentPen.GetStyle() == EPenStyle::Dotted ? dotLen : m_CurrentPen.GetDashLength();
-		const f32 gapLen = m_CurrentPen.GetDashGap();
+		const FPen::FDashPattern pattern = m_CurrentPen.GetDashPattern();
+		const f32 dashLen = pattern.Length;
+		const f32 gapLen = pattern.Gap;
 
-		f32  dashOffset = 0.0f;
-		bool inDash = true;
-		m_CurrentPen.InitDashState(dashOffset, inDash);
-
-		const bool startsInDash = inDash;
+		f32  dashOffset = pattern.Offset;
+		bool inDash = pattern.StartsInDash;
 
 		// Each dash is one line with all the path's points inside it, so that it bends around corners without gaps.
 		m_DashPoints.Clear();
@@ -778,17 +807,22 @@ namespace Fusion
 		const int dashPointCount = (int)m_DashPoints.Size();
 
 		// The last dash then goes on as the first one. They stay two lines, because the gradient jumps from 1 to 0 between them.
-		const bool joinsAround = closed && startsInDash && !isNewDash;
+		const bool joinsAround = closed && pattern.StartsInDash && !isNewDash;
+		const bool isRound = m_CurrentPen.GetCap() == EPenCap::Round;
 
 		for (int i = 0; i < dashCount; i++)
 		{
 			const int start = m_DashStarts[i];
 			const int end = i + 1 < dashCount ? m_DashStarts[i + 1] : dashPointCount;
 
+			// The ends of the whole line can be close to each other too, so the first and the last dash are neighbors.
+			const int previousEnd = i > 0 ? start - 1 : dashPointCount - 1;
+			const int nextStart = i + 1 < dashCount ? end : 0;
+
 			m_DrawList->AddPolyLine(m_DashPoints.Data() + start, end - start, color, m_CurrentPen.GetThickness(), false, m_AntiAliased, drawItemIndex,
 				isGradientArcLength ? m_DashGradientPositions.Data() + start : nullptr, gradientRect,
-				joinsAround && i == 0 ? &m_DashPoints[dashPointCount - 2] : nullptr,
-				joinsAround && i == dashCount - 1 ? &m_DashPoints[1] : nullptr);
+				{ .JoinsTo = joinsAround && i == 0 ? &m_DashPoints[dashPointCount - 2] : nullptr, .IsRound = isRound, .OtherEnd = &m_DashPoints[previousEnd] },
+				{ .JoinsTo = joinsAround && i == dashCount - 1 ? &m_DashPoints[1] : nullptr, .IsRound = isRound, .OtherEnd = &m_DashPoints[nextStart] });
 		}
 	}
 
