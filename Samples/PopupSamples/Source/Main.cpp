@@ -210,9 +210,6 @@ public:
 
 		Name("Popup Samples");
 
-		Style("Window");
-		Padding(FMargin(15, 15, 15, 15));
-
 		auto openOverlay = [this] (FButton* button) { OpenPanel(button, EPopupPolicy::PreferOverlay); };
 		auto openNative = [this] (FButton* button) { OpenPanel(button, EPopupPolicy::PreferNative); };
 		auto typeInOverlay = [this] (FButton* button) { OpenTypingPopup(button, EPopupPolicy::PreferOverlay); };
@@ -360,11 +357,32 @@ public:
 	}
 };
 
+// The window has no panels, so it gets their color itself.
+class PopupSampleTheme : public FHeliumDarkTheme
+{
+	FUSION_CLASS(PopupSampleTheme, FHeliumDarkTheme)
+public:
+
+	void InitStyles() override
+	{
+		Super::InitStyles();
+
+		MergeStyleSheet(FUSION_STYLE_SHEET
+		{
+			FUSION_STYLE(PopupSampleWindow, "PopupSampleWindow", Background, Padding)
+			{
+				Background = theme->Get(PanelColor);
+				Padding    = FMargin(15, 15, 15, 15);
+			}
+		});
+	}
+};
+
 int main(int argc, char* argv[])
 {
 	FApplication app(argc, argv);
 
-	app.SetTheme<FHeliumDarkTheme>();
+	app.SetTheme<PopupSampleTheme>();
 
 	app.CreateMainWindow<PopupSampleWindow>();
 

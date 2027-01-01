@@ -70,7 +70,7 @@ namespace Fusion
 
 					Shape      = hasCorners ? FRoundedRectangle(cornerRadius) : FRectangle();
 					Background = color;
-					Border     = borderColor;
+					Border     = FColor::Lerp(color, borderColor, 0.6f); // The plain border color is too harsh, above all around a bright button.
 					Padding    = FMargin(10, 5, 10, 5);
 
 					FUSION_ON(Hovered)
@@ -310,10 +310,11 @@ namespace Fusion
 
 			// - Popup -
 
+			// Looks like a panel, because it usually holds buttons. On the popup color, they would have the same color as the popup.
 			FUSION_STYLE(FPopup, "FPopup", Shape, Background, Border, Padding)
 			{
 				Shape      = hasCorners ? FRoundedRectangle(cornerRadius) : FRectangle();
-				Background = popupColor;
+				Background = panelColor;
 				Border     = borderColor;
 				Padding    = FMargin(8, 8, 8, 8);
 			}
