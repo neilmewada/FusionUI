@@ -41,10 +41,34 @@ namespace Fusion
 			[[maybe_unused]] const FColor destructiveColor       = theme->Get(DestructiveColor);
 			[[maybe_unused]] const FColor inactiveSelectionColor = theme->Get(InactiveSelectionColor);
 
-			FUSION_STYLE(FDecoratedWidget, "Window", Background)
+			// - Window -
+
+			FUSION_STYLE_MIXIN(WindowStyle, const FName& styleName)
 			{
-				Background = windowColor;
-			}
+				FUSION_STYLE(FDecoratedWidget, styleName, Background)
+				{
+					Background = windowColor;
+				}
+
+				// Only visible when the window has no native title bar.
+				const FName titleBarStyleName = styleName.ToString() + "/TitleBar";
+
+				FUSION_STYLE(FTitleBar, titleBarStyleName, Background)
+				{
+					Background = windowColor;
+				}
+
+				const FName titleStyleName = styleName.ToString() + "/TitleBar/Title";
+
+				FUSION_STYLE(FLabel, titleStyleName, Color, Font)
+				{
+					Color = textColor;
+					Font  = bodyFont;
+				}
+			};
+
+			FUSION_STYLE_INCLUDE(WindowStyle, "FWindow");
+			FUSION_STYLE_INCLUDE(WindowStyle, "Window"); // For a main widget that is not an FWindow.
 
 			FUSION_STYLE(FLabel, "FLabel", Color, Font)
 			{
