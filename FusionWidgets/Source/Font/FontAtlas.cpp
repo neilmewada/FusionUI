@@ -109,10 +109,13 @@ namespace Fusion
                 key.Family, (u32)key.Weight, key.Style == EFontStyle::Italic ? " italic" : "");
         }
 
+        // Heavy text should still stand out.
+        const EFontWeight closestWeight = key.Weight >= EFontWeight::SemiBold ? EFontWeight::Bold : EFontWeight::Regular;
+
         // Not italic is better than not bold, and both are better than another family.
         for (const FName& family : { key.Family, FName(FFont::kDefaultFamilyName) })
         {
-            for (EFontWeight weight : { key.Weight, EFontWeight::Regular })
+            for (EFontWeight weight : { key.Weight, closestWeight, EFontWeight::Regular })
             {
                 const FFontFaceKey fallback = { family, weight, EFontStyle::Normal };
                 if (m_FontFaces.Contains(fallback))

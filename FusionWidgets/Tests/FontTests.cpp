@@ -20,17 +20,33 @@ TEST(FontTests, BoldUsesTheBoldFont)
 	EXPECT_EQ(FTestApp::WarningCount(), warnings);
 }
 
-TEST(FontTests, MissingWeightUsesTheRegularFont)
+TEST(FontTests, MissingLightWeightUsesTheRegularFont)
 {
 	FTestApp app;
 	Ref<FFontAtlas> atlas = app.App->GetFontAtlas();
 
 	const FFont regular = FFont::Regular(FFont::kDefaultFamilyName, 12);
-	const FFont missing = FFont(FFont::kDefaultFamilyName, 12, EFontWeight::Black);
+	const FFont missing = FFont::Light(FFont::kDefaultFamilyName, 12);
 
 	EXPECT_TRUE(atlas->FindOrAddGlyph(missing, 'A').IsValid());
 	EXPECT_EQ(atlas->FindOrAddGlyph(missing, 'A').Advance, atlas->FindOrAddGlyph(regular, 'A').Advance);
 	EXPECT_GT(atlas->GetScaledMetrics(missing).LineHeight, 0.0f);
+}
+
+TEST(FontTests, MissingHeavyWeightUsesTheBoldFont)
+{
+	FTestApp app;
+	Ref<FFontAtlas> atlas = app.App->GetFontAtlas();
+
+	const FGlyph bold = atlas->FindOrAddGlyph(FFont::Bold(FFont::kDefaultFamilyName, 12), 'l');
+
+	for (EFontWeight weight : { EFontWeight::SemiBold, EFontWeight::ExtraBold, EFontWeight::Black })
+	{
+		const FGlyph glyph = atlas->FindOrAddGlyph(FFont(FFont::kDefaultFamilyName, 12, weight), 'l');
+
+		EXPECT_TRUE(glyph.IsValid());
+		EXPECT_EQ(glyph.Width, bold.Width);
+	}
 }
 
 TEST(FontTests, MissingFamilyUsesTheDefaultFont)
