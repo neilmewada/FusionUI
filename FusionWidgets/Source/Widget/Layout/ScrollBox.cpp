@@ -205,10 +205,7 @@ namespace Fusion
             f32 trackX = contentAreaOrigin.x + m_ViewportSize.x + pad;
             f32 trackY = contentAreaOrigin.y + pad;
             f32 trackW = thickness - pad * 2.0f;
-            f32 trackH = m_ViewportSize.y - pad * 2.0f;
-
-            if (m_bShowHorzScrollbar)
-                trackH -= thickness;
+            f32 trackH = m_ViewportSize.y - pad * 2.0f; // The viewport already leaves out the other scrollbar.
 
             m_VertTrackRect = FRect(trackX, trackY, trackX + trackW, trackY + trackH);
 
@@ -231,9 +228,6 @@ namespace Fusion
             f32 trackY = contentAreaOrigin.y + m_ViewportSize.y + pad;
             f32 trackW = m_ViewportSize.x - pad * 2.0f;
             f32 trackH = thickness - pad * 2.0f;
-
-            if (m_bShowVertScrollbar)
-                trackW -= thickness;
 
             m_HorzTrackRect = FRect(trackX, trackY, trackX + trackW, trackY + trackH);
 
