@@ -387,6 +387,11 @@ namespace Fusion
 
 		m_RootTheme = theme;
 
+		if (m_RootTheme)
+		{
+			m_RootTheme->Initialize();
+		}
+
 		RefreshStyleRecursively();
 	}
 

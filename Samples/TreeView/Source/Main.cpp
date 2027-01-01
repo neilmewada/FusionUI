@@ -250,6 +250,10 @@ public:
     }
 };
 
+static bool isDarkTheme = true;
+static void SetDarkTheme(Ref<FApplicationInstance> app);
+static void SetLightTheme(Ref<FApplicationInstance> app);
+
 class SampleWindow : public FWindow
 {
 	FUSION_WIDGET(SampleWindow, FWindow)
@@ -307,7 +311,18 @@ public:
 					.FillRatio(1.0f)
 					.OnTextChanged([this]([[maybe_unused]] const FString& text)
 					{
-					})
+					}),
+
+                    FNew(FComboBox)
+                    .Options({ "Light", "Dark" })
+                    .SelectedItemIndex(isDarkTheme ? 1 : 0)
+                    .OnSelectionChanged([this] (int index)
+                    {
+                        if (index == 0)
+                            SetLightTheme(GetApplication());
+                        else
+                            SetDarkTheme(GetApplication());
+                    })
 				),
 
 				FNew(FSplitBox)
@@ -347,10 +362,35 @@ public:
     Ref<TreeModel> m_TreeModel;
 };
 
-// The window has no panels, so it gets their color itself.
-class TreeSampleTheme : public FHeliumDarkTheme
+class TreeSampleLightTheme : public FHeliumLightTheme
 {
-	FUSION_CLASS(TreeSampleTheme, FHeliumDarkTheme)
+    FUSION_CLASS(TreeSampleLightTheme, FHeliumLightTheme)
+public:
+
+    void InitStyles() override
+    {
+        Super::InitStyles();
+
+        MergeStyleSheet(FUSION_STYLE_SHEET
+            {
+                FUSION_STYLE(SampleWindow, "SampleWindow", Background, Padding)
+                {
+                    Background = theme->Get(PanelColor);
+                    Padding = FMargin(10, 10, 10, 10);
+                }
+
+                FUSION_STYLE(FDecoratedBox, "SidePanel", Background)
+                {
+                    Background = theme->Get(HeaderColor);
+                }
+            });
+    }
+};
+
+// The window has no panels, so it gets their color itself.
+class TreeSampleDarkTheme : public FHeliumDarkTheme
+{
+	FUSION_CLASS(TreeSampleDarkTheme, FHeliumDarkTheme)
 public:
 
 	void InitStyles() override
@@ -373,11 +413,29 @@ public:
 	}
 };
 
+static void SetDarkTheme(Ref<FApplicationInstance> app)
+{
+    if (isDarkTheme)
+        return;
+
+    isDarkTheme = true;
+    app->SetRootTheme(NewObject<TreeSampleDarkTheme>(nullptr));
+}
+
+static void SetLightTheme(Ref<FApplicationInstance> app)
+{
+    if (!isDarkTheme)
+        return;
+
+    isDarkTheme = false;
+    app->SetRootTheme(NewObject<TreeSampleLightTheme>(nullptr));
+}
+
 int main(int argc, char* argv[])
 {
 	FApplication app(argc, argv);
 
-	app.SetTheme<TreeSampleTheme>();
+	app.SetTheme<TreeSampleDarkTheme>();
 
 	app.CreateMainWindow<SampleWindow>();
 

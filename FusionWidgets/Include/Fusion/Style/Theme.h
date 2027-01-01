@@ -75,6 +75,16 @@ namespace Fusion
 
         // - Lifecycle -
 
+        void Initialize()
+        {
+            InitVariables();
+            InitStyles();
+        }
+
+    protected:
+
+        // - Lifecycle -
+
         virtual void InitVariables()
         {
             m_Variables.Clear();
@@ -84,8 +94,6 @@ namespace Fusion
             m_Styles.Clear();
             m_WarnedStyles.Clear();
         }
-
-    protected:
 
     private:
 
