@@ -63,6 +63,8 @@ namespace Fusion
         // - Fusion Properties -
 
         FUSION_STYLE_PROPERTIES(
+            (FColor, TextColor,             Paint),
+            (FFont,  Font,                  Paint),
             (FColor, ChevronColor,          Paint),
             (FColor, ChevronHoverColor,     Paint),
             (FColor, ChevronPressedColor,   Paint)

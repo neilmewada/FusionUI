@@ -7,6 +7,8 @@ namespace Fusion
 {
     FTreeViewRow::FTreeViewRow()
     {
+        m_TextColor.SetDefault(FColors::White);
+        m_Font.SetDefault(FFont::Regular(FFont::kDefaultFamilyName, FFont::kDefaultPointSize));
         m_ChevronColor.SetDefault(FColors::White);
         m_ChevronHoverColor.SetDefault(FColors::White);
         m_ChevronPressedColor.SetDefault(FColors::White);
@@ -134,6 +136,8 @@ namespace Fusion
             paintInfo.IconGap       = treeView->RowIconGap();
             paintInfo.IsExpandable  = treeView->IsExpandable();
             paintInfo.IsExpanded    = treeView->IsExpanded(m_RowIndex);
+            paintInfo.TextColor     = TextColor();
+            paintInfo.Font          = Font();
             paintInfo.ChevronColor  = ChevronColor();
             if ((int)i == m_HoveredCellIndex && m_HoveredCellItem == EHoveredCellItem::Chevron)
                 paintInfo.ChevronColor = m_IsMousePressed ? ChevronPressedColor() : ChevronHoverColor();

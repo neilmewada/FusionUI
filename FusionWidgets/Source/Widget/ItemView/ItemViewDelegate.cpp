@@ -82,8 +82,7 @@ namespace Fusion
 
         if (content.Has<FString>())
         {
-            painter.SetFont(FFont::Regular(FFont::kDefaultFamilyName, 12.0f));
-            painter.SetPen(FColors::White);
+            painter.SetPen(info.TextColor);
             painter.SetFont(info.Font);
 
             FRect textRect = FRect(FVec2(cursorX, info.Rect.top), FVec2(info.Rect.right, info.Rect.bottom));

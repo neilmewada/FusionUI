@@ -16,6 +16,7 @@ namespace Fusion
         f32    ChevronSize  = 14.0f, ChevronGap = 0.0f;
         f32    IconWidth    = 14.0f, IconGap    = 0.0f;
         FColor ChevronColor = FColors::White;
+        FColor TextColor    = FColors::White;
         FFont  Font         = FFont::Regular(FFont::kDefaultFamilyName, FFont::kDefaultPointSize);
     };
 

@@ -404,6 +404,73 @@ namespace Fusion
 				Background = FColor::Lerp(popupColor, textColor, 0.3f);
 			}
 
+			// - Tree View -
+
+			FUSION_STYLE(FTreeView, "FTreeView",
+				RowIndentWidth, RowLeftPadding, RowChevronSize, RowChevronGap, RowIconWidth, RowIconGap)
+			{
+				RowIndentWidth = 14.0f;
+				RowLeftPadding = 10.0f; // As much as the header's texts.
+				RowChevronSize = 10.0f;
+				RowChevronGap  = 6.0f;
+				RowIconWidth   = 16.0f;
+				RowIconGap     = 6.0f;
+			}
+
+			FUSION_STYLE(FTreeViewHeader, "FTreeView/Header", Background)
+			{
+				Background = headerColor;
+			}
+
+			const FColor treeRowColor       = FColor::Lerp(fieldColor, panelColor, 0.3f);
+			const FColor treeRowStripeColor = FColor::Lerp(fieldColor, panelColor, 0.5f);
+
+			FUSION_STYLE(FSplitBox, "FTreeView/Header/Splitter", SplitterColor, SplitterHoverColor)
+			{
+				SplitterColor      = treeRowStripeColor;
+				SplitterHoverColor = accentColor;
+			}
+
+			FUSION_STYLE(FScrollBox, "FTreeView/ScrollBox", Background)
+			{
+				Extends("FScrollBox");
+
+				Background = treeRowColor; // For the empty space below the last row.
+			}
+
+			FUSION_STYLE_MIXIN(TreeRowStyle, const FName& styleName, const FColor& color)
+			{
+				FUSION_STYLE(FTreeViewRow, styleName, Background, TextColor, Font,
+					ChevronColor, ChevronHoverColor, ChevronPressedColor)
+				{
+					Background          = color;
+					TextColor           = textColor;
+					Font                = bodyFont;
+					ChevronColor        = mutedTextColor;
+					ChevronHoverColor   = textColor;
+					ChevronPressedColor = mutedTextColor;
+
+					// Before Selected, so that the selected row stays blue under the mouse.
+					FUSION_ON(Hovered)
+					{
+						Background = rowHoverColor;
+					}
+
+					FUSION_ON(Selected)
+					{
+						Background          = accentColor;
+						TextColor           = accentTextColor;
+						ChevronColor        = accentTextColor;
+						ChevronHoverColor   = accentTextColor;
+						ChevronPressedColor = accentTextColor;
+					}
+				}
+			};
+
+			// The tree switches between the two, which makes the stripes.
+			FUSION_STYLE_INCLUDE(TreeRowStyle, "FTreeView/ScrollBox/Content/Row", treeRowColor);
+			FUSION_STYLE_INCLUDE(TreeRowStyle, "FTreeView/ScrollBox/Content/RowAlternate", treeRowStripeColor);
+
 			// - Expander Box -
 
 			// No background or border: it is a header strip with the content directly on the panel.
