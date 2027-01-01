@@ -223,9 +223,20 @@ namespace Fusion
 
     FEventReply FTreeViewRow::OnMouseButtonDown(FMouseEvent& event)
     {
+        Ref<FTreeView> treeView = GetTreeView();
+
+        if (event.IsRightButton() && treeView)
+        {
+            // A menu for the selection should still find all of it.
+            if (!treeView->SelectionModel()->IsSelected(m_RowIndex))
+                treeView->SelectionModel()->Select(m_RowIndex, FItemSelectionModel::Select_Current | FItemSelectionModel::Select_Clear);
+
+            return FEventReply::Handled().Focus(treeView);
+        }
+
         if (event.IsLeftButton())
         {
-            if (Ref<FTreeView> treeView = GetTreeView())
+            if (treeView)
             {
                 FVec2 localMousePos = GetGlobalTransform().Inverse().TransformPoint(event.MousePosition);
 
@@ -255,7 +266,9 @@ namespace Fusion
                 }
             }
             m_IsMousePressed = true;
-            return FEventReply::Handled();
+
+            // The tree and not this row, which shows another item after scrolling.
+            return FEventReply::Handled().Focus(treeView);
         }
         return Super::OnMouseButtonDown(event);
     }

@@ -32,7 +32,7 @@ namespace Fusion
 
         enum class MouseCaptureOp { None, Capture, Release };
         enum class InputLockOp    { None, Lock, Unlock };
-        enum class FocusOp        { None, Self, Next, Prev };
+        enum class FocusOp        { None, Self, Widget, Next, Prev };
 
         static FEventReply Handled()   { FEventReply r; r.m_Handled = true; return r; }
         static FEventReply Unhandled() { return {}; }
@@ -55,11 +55,13 @@ namespace Fusion
 
         // Keyboard focus
         FEventReply& FocusSelf() { m_FocusOp = FocusOp::Self; return *this; }
+        FEventReply& Focus(Ref<FWidget> widget) { m_FocusOp = FocusOp::Widget; m_FocusWidget = MoveTemp(widget); return *this; }
         FEventReply& FocusNext() { m_FocusOp = FocusOp::Next; return *this; }
         FEventReply& FocusPrev() { m_FocusOp = FocusOp::Prev; return *this; }
 
         bool           IsHandled()         const { return m_Handled; }
         FocusOp        GetFocusOp()        const { return m_FocusOp; }
+        Ref<FWidget>   GetFocusWidget()    const { return m_FocusWidget; }
         MouseCaptureOp GetMouseCaptureOp() const { return m_MouseCaptureOp; }
         FCursor        GetCursorOverride() const { return m_CursorOverride; }
         InputLockOp    GetInputLockOp()    const { return m_InputLockOp; }
@@ -67,6 +69,7 @@ namespace Fusion
     private:
         bool           m_Handled        = false;
         FocusOp        m_FocusOp        = FocusOp::None;
+        Ref<FWidget>   m_FocusWidget    = nullptr;
         MouseCaptureOp m_MouseCaptureOp = MouseCaptureOp::None;
         FCursor        m_CursorOverride = FCursor::Inherit();
         InputLockOp    m_InputLockOp    = InputLockOp::None;

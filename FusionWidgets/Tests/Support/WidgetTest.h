@@ -50,6 +50,7 @@ namespace Fusion::Tests
 		void HoldMouse();
 		void ReleaseMouse();
 		void Click(FVec2 position);
+		void RightClick(FVec2 position);
 		void Scroll(FVec2 delta);
 		void PressKey(EKeyCode key, EKeyModifier modifiers = EKeyModifier::None);
 		void TypeText(const FString& text);

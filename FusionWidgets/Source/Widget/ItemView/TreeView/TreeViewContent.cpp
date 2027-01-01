@@ -266,6 +266,7 @@ namespace Fusion
             row->SubStyle(i % 2 == 0 ? "RowAlternate" : "Row");
             const bool isSelected = treeView->SelectionModel()->IsSelected(index);
             row->SetStyleStateFlag(EStyleState::Selected, isSelected);
+            row->SetStyleStateFlag(EStyleState::Focused, treeView->TestStyleState(EStyleState::Focused));
             if (index.IsValid())
             {
                 const FModelIndex& parentIndex = m_FlatRows[i].parentIndex;
@@ -297,11 +298,28 @@ namespace Fusion
                 if (treeView->BackgroundClickDeselects())
                 {
                     treeView->SelectionModel()->ClearSelection();
-                    return FEventReply::Handled();
+                    return FEventReply::Handled().Focus(treeView);
                 }
+
+                return Super::OnMouseButtonDown(event).Focus(treeView);
             }
         }
         return Super::OnMouseButtonDown(event);
+    }
+
+    void FTreeViewContent::UpdateFocus()
+    {
+        Ref<FTreeView> treeView = GetTreeView();
+        if (!treeView)
+            return;
+
+        const bool isFocused = treeView->TestStyleState(EStyleState::Focused);
+
+        for (const Ref<FTreeViewRow>& row : m_Rows)
+        {
+            if (!row->Excluded())
+                row->SetStyleStateFlag(EStyleState::Focused, isFocused);
+        }
     }
 
     void FTreeViewContent::UpdateSelection()

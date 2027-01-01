@@ -431,13 +431,20 @@ namespace Fusion
         {
             if (application->IsMouseButtonDown(kButtons[i]))
             {
+                Ref<FWidget> target = captured ? captured : hitWidget;
+
                 if (kButtons[i] == EMouseButton::Left || kButtons[i] == EMouseButton::Right)
                 {
-                    // Clear focus on every left/right click. The widget will call FocusSelf() if needed.
-	                m_NextFocusWidget = nullptr;
+                    // A click outside of the focused widget clears the focus. The clicked widget will call FocusSelf() if needed.
+                    // One inside keeps it, such as on a tree's scrollbar.
+                    Ref<FWidget> focused = m_CurFocusedWidget.Lock();
+                    Ref<FWidget> widget = target;
+                    while (widget && widget != focused)
+                        widget = widget->GetParentWidget();
+
+                    m_NextFocusWidget = widget;
                 }
 
-                Ref<FWidget> target = captured ? captured : hitWidget;
                 if (target)
                 {
                     FMouseEvent downEvent{};
@@ -704,6 +711,10 @@ namespace Fusion
         {
         case FEventReply::FocusOp::Self:
             m_NextFocusWidget = sender;
+            m_bNextFocusFromKeyboard = false;
+            break;
+        case FEventReply::FocusOp::Widget:
+            m_NextFocusWidget = reply.GetFocusWidget();
             m_bNextFocusFromKeyboard = false;
             break;
         case FEventReply::FocusOp::Next:

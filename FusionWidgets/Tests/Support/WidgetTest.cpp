@@ -106,6 +106,15 @@ namespace Fusion::Tests
 		ReleaseMouse();
 	}
 
+	void FWidgetTest::RightClick(FVec2 position)
+	{
+		MoveMouse(position);
+		m_App->Platform.Press(EMouseButton::Right);
+		Tick();
+		m_App->Platform.Release(EMouseButton::Right);
+		Tick();
+	}
+
 	void FWidgetTest::Scroll(FVec2 delta)
 	{
 		m_App->Platform.WheelDelta = delta;

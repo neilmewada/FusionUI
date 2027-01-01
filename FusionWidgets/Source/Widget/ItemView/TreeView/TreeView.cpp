@@ -55,6 +55,15 @@ namespace Fusion
         return m_Content->IsExpanded(index);
     }
 
+    void FTreeView::OnFocusChanged(FFocusEvent& event)
+    {
+        Super::OnFocusChanged(event);
+
+        SetStyleStateFlag(EStyleState::Focused, event.GotFocus());
+
+        m_Content->UpdateFocus();
+    }
+
     void FTreeView::OnModelChanged()
     {
         Super::OnModelChanged();

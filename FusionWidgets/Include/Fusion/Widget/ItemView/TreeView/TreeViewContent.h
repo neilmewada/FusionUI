@@ -62,6 +62,9 @@ namespace Fusion
 
         void UpdateSelection();
 
+        //! @brief Rows never have the focus themselves. They are Focused while the tree is, so the theme can gray out the selection.
+        void UpdateFocus();
+
         // Takes the flat row index directly — O(1), no linear search.
         void ToggleExpanded(int flatIdx);
 

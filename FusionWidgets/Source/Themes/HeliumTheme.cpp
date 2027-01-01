@@ -462,13 +462,18 @@ namespace Fusion
 					ChevronHoverColor   = textColor;
 					ChevronPressedColor = mutedTextColor;
 
-					// Before Selected, so that the selected row stays blue under the mouse.
+					// Before Selected, so that the selected row keeps its color under the mouse.
 					FUSION_ON(Hovered)
 					{
 						Background = rowHoverColor;
 					}
 
 					FUSION_ON(Selected)
+					{
+						Background = inactiveSelectionColor;
+					}
+
+					FUSION_ON(Selected, Focused)
 					{
 						Background          = accentColor;
 						TextColor           = accentTextColor;

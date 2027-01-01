@@ -30,6 +30,8 @@ namespace Fusion
 
     protected:
 
+        void OnFocusChanged(FFocusEvent& event) override;
+
         void OnModelChanged() override;
 
         void OnSelectionChanged(const FModelIndexList& added, const FModelIndexList& removed) override;
