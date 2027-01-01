@@ -163,6 +163,236 @@ namespace Fusion
 				}
 			}
 
+			// - Check Box -
+
+			// The mark is blue, not the box. A blue box would disappear in a hovered menu item.
+			FUSION_STYLE(FCheckBox, "FCheckBox", Shape, Background, Border, Padding, CheckMarkColor)
+			{
+				Extends("Focusable");
+
+				Shape          = hasCorners ? FRoundedRectangle(cornerRadius) : FRectangle();
+				Background     = fieldColor;
+				Border         = fieldBorderColor;
+				Padding        = FMargin(2, 2, 2, 2); // Around a mark of 14, so the box is 18 wide.
+				CheckMarkColor = accentColor;
+
+				FUSION_ON(Hovered)
+				{
+					Border = mutedTextColor;
+				}
+
+				FUSION_ON(Pressed, Hovered)
+				{
+					Background = FColor::Lerp(fieldColor, textColor, 0.12f);
+				}
+
+				FUSION_ON(Disabled)
+				{
+					Background     = FColor::Lerp(panelColor, fieldColor, 0.4f);
+					Border         = FColor::Lerp(panelColor, fieldBorderColor, 0.5f);
+					CheckMarkColor = disabledTextColor;
+				}
+			}
+
+			// - Radio Button -
+
+			FUSION_STYLE(FRadioButton, "FRadioButton", Shape, Padding, DotColor)
+			{
+				Extends("FCheckBox");
+
+				Shape    = FCircle();
+				Padding  = FMargin(5, 5, 5, 5); // Around a dot of 8, so it is as large as a check box.
+				DotColor = accentColor;
+
+				FUSION_ON(Disabled)
+				{
+					DotColor = disabledTextColor;
+				}
+			}
+
+			// The box and the circle inside the labeled versions use the styles above.
+			FUSION_STYLE_MIXIN(ToggleLabelStyle, const FName& styleName)
+			{
+				FUSION_STYLE(FLabel, styleName, Color, Font)
+				{
+					Color = textColor;
+					Font  = bodyFont;
+
+					FUSION_ON(Disabled)
+					{
+						Color = disabledTextColor;
+					}
+				}
+			};
+
+			FUSION_STYLE_INCLUDE(ToggleLabelStyle, "FLabeledCheckBox/Label");
+			FUSION_STYLE_INCLUDE(ToggleLabelStyle, "FLabeledRadioButton/Label");
+
+			// - Combo Box -
+
+			// Looks like a text field, not like a button.
+			FUSION_STYLE(FComboBox, "FComboBox", Shape, Background, Border, Padding, TextColor, Font)
+			{
+				Extends("Focusable");
+
+				Shape      = hasCorners ? FRoundedRectangle(cornerRadius) : FRectangle();
+				Background = fieldColor;
+				Border     = fieldBorderColor;
+				Padding    = FMargin(7, 5, 7, 5);
+				TextColor  = textColor; // Also the arrow.
+				Font       = bodyFont;
+
+				FUSION_ON(Hovered)
+				{
+					Border = FColor::Lerp(fieldBorderColor, textColor, 0.3f);
+				}
+
+				FUSION_ON(Disabled)
+				{
+					Background = FColor::Lerp(panelColor, fieldColor, 0.4f);
+					Border     = FColor::Lerp(panelColor, fieldBorderColor, 0.5f);
+					TextColor  = disabledTextColor;
+				}
+			}
+
+			// - List Box -
+
+			// Also the dropdown of a combo box, so it has the same colors. Square, so that the rows fit into the corners.
+			FUSION_STYLE(FListBox, "FListBox", Shape, Background, Border, Padding)
+			{
+				Shape      = FRectangle();
+				Background = fieldColor;
+				Border     = fieldBorderColor;
+				Padding    = FMargin(1, 1, 1, 1);
+			}
+
+			FUSION_STYLE(FScrollBox, "FListBox/ScrollBox", ContentPadding)
+			{
+				Extends("FScrollBox");
+
+				// Or the outline of the selected row would be cut off at the edges.
+				ContentPadding = FMargin(1, 1, 1, 1);
+			}
+
+			FUSION_STYLE(FListBoxItem, "FListBox/ScrollBox/Item", Background, Border, Shape, Padding)
+			{
+				Background = FColors::Clear;
+				Shape      = FRectangle();
+				Padding    = FMargin(5, 3, 5, 3); // Lines the text up with the text of the combo box.
+
+				// Only an outline, because the blue fill follows the mouse.
+				FUSION_ON(Selected)
+				{
+					Border = FColor::Lerp(fieldColor, textColor, 0.4f);
+				}
+
+				FUSION_ON(Hovered)
+				{
+					Background = accentColor;
+				}
+			}
+
+			FUSION_STYLE(FLabel, "FListBox/ScrollBox/Item/Label", Color, Font)
+			{
+				Color = textColor;
+				Font  = bodyFont;
+
+				FUSION_ON(Hovered)
+				{
+					Color = accentTextColor;
+				}
+
+				FUSION_ON(Disabled)
+				{
+					Color = disabledTextColor;
+				}
+			}
+
+			// - Menu -
+
+			FUSION_STYLE(FMenu, "FMenu", Shape, Background, Border, Padding)
+			{
+				Shape      = hasCorners ? FRoundedRectangle(cornerRadius) : FRectangle();
+				Background = popupColor;
+				Border     = borderColor;
+				Padding    = FMargin(1, 4, 1, 4); // Keeps the items off the border and the round corners.
+			}
+
+			FUSION_STYLE(FMenuItem, "FMenuItem", Background, Shape, Padding)
+			{
+				Background = FColors::Clear;
+				Shape      = FRectangle();
+				Padding    = FMargin(8, 5, 8, 5);
+
+				// The submenu is open. Before Hovered, so that the item is blue while the mouse is on it.
+				FUSION_ON(Expanded)
+				{
+					Background = FColor::Lerp(popupColor, textColor, 0.12f);
+				}
+
+				FUSION_ON(Hovered)
+				{
+					Background = accentColor;
+				}
+
+				FUSION_ON(Pressed, Hovered)
+				{
+					Background = FColor::Lerp(accentColor, FColors::Black, 0.2f);
+				}
+
+				FUSION_ON(Disabled)
+				{
+					Background = FColors::Clear;
+				}
+			}
+
+			FUSION_STYLE(FLabel, "FMenuItem/Label", Color, Font)
+			{
+				Color = textColor;
+				Font  = bodyFont;
+
+				FUSION_ON(Hovered)
+				{
+					Color = accentTextColor;
+				}
+
+				FUSION_ON(Disabled)
+				{
+					Color = disabledTextColor;
+				}
+			}
+
+			FUSION_STYLE(FImageBox, "FMenuItem/Arrow", Tint)
+			{
+				Tint = textColor;
+
+				FUSION_ON(Hovered)
+				{
+					Tint = accentTextColor;
+				}
+
+				FUSION_ON(Disabled)
+				{
+					Tint = disabledTextColor;
+				}
+			}
+
+			FUSION_STYLE(FMenuSection, "FMenuSection", Padding)
+			{
+				Padding = FMargin(8, 5, 8, 5);
+			}
+
+			FUSION_STYLE(FLabel, "FMenuSection/Label", Color, Font)
+			{
+				Color = mutedTextColor;
+				Font  = bodyFont;
+			}
+
+			FUSION_STYLE(FDecoratedBox, "FMenuSection/Line", Background)
+			{
+				Background = FColor::Lerp(popupColor, textColor, 0.15f);
+			}
+
 			// - Expander Box -
 
 			// No background or border: it is a header strip with the content directly on the panel.
@@ -216,9 +446,10 @@ namespace Fusion
 				}
 			}
 
-			FUSION_STYLE(FDecoratedBox, "FExpanderBox/Content", Padding)
+			FUSION_STYLE(FDecoratedBox, "FExpanderBox/Content", Padding, Background)
 			{
-				Padding = FMargin(8, 8, 8, 8);
+				Background = panelColor;
+				Padding	   = FMargin(8, 8, 8, 8);
 			}
 		});
 	}

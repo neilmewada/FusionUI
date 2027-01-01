@@ -42,7 +42,7 @@ public:
 			(
 				FNew(FTextButton)
 				.Text("Open nested")
-				.Style("Button/Primary")
+				.Style("Button.Accent")
 				.MinWidth(160)
 				.Height(32)
 				.OnClick([this, policy] (FButton* nestedButton)
@@ -52,7 +52,7 @@ public:
 
 				FNew(FTextButton)
 				.Text("Close")
-				.Style("Button/Secondary")
+				.Style("FButton")
 				.Height(32)
 				.OnClick([] (FButton* closeButton)
 				{
@@ -116,7 +116,7 @@ public:
 				// Only possible from a non-blocking popup: popups inside a blocking one always open as its type.
 				FNew(FTextButton)
 				.Text("Open native from here")
-				.Style("Button/Primary")
+				.Style("Button.Accent")
 				.Height(32)
 				.OnClick([this] (FButton* nestedButton)
 				{
@@ -218,6 +218,8 @@ public:
 
 		Name("Popup Samples");
 
+		Style("Window");
+
 		auto openOverlay = [this] (FButton* button) { OpenPanel(button, EPopupPolicy::PreferOverlay); };
 		auto openNative = [this] (FButton* button) { OpenPanel(button, EPopupPolicy::PreferNative); };
 		auto typeInOverlay = [this] (FButton* button) { OpenTypingPopup(button, EPopupPolicy::PreferOverlay); };
@@ -245,28 +247,28 @@ public:
 				(
 					FNew(FTextButton)
 					.Text("Overlay")
-					.Style("Button/Primary")
+					.Style("Button.Accent")
 					.FillRatio(1.0f)
 					.Height(32)
 					.OnClick(openOverlay),
 
 					FNew(FTextButton)
 					.Text("Native")
-					.Style("Button/Primary")
+					.Style("Button.Accent")
 					.FillRatio(1.0f)
 					.Height(32)
 					.OnClick(openNative),
 
 					FNew(FTextButton)
 					.Text("Type in overlay")
-					.Style("Button/Primary")
+					.Style("Button.Accent")
 					.FillRatio(1.0f)
 					.Height(32)
 					.OnClick(typeInOverlay),
 
 					FNew(FTextButton)
 					.Text("Type in native")
-					.Style("Button/Primary")
+					.Style("Button.Accent")
 					.FillRatio(1.0f)
 					.Height(32)
 					.OnClick(typeInNative)
@@ -281,21 +283,21 @@ public:
 				(
 					FNew(FTextButton)
 					.Text("Toggle overlay")
-					.Style("Button/Secondary")
+					.Style("FButton")
 					.FillRatio(1.0f)
 					.Height(32)
 					.OnClick(toggleOverlay),
 
 					FNew(FTextButton)
 					.Text("Toggle native")
-					.Style("Button/Secondary")
+					.Style("FButton")
 					.FillRatio(1.0f)
 					.Height(32)
 					.OnClick(toggleNative),
 
 					FNew(FTextButton)
 					.Text("Count clicks")
-					.Style("Button/Secondary")
+					.Style("FButton")
 					.FillRatio(1.0f)
 					.Height(32)
 					.OnClick([this]
@@ -352,7 +354,7 @@ public:
 				(
 					FNew(FTextButton)
 					.Text("Overlay")
-					.Style("Button/Secondary")
+					.Style("FButton")
 					.Width(90)
 					.Height(32)
 					.OnClick(openOverlay),
@@ -364,14 +366,14 @@ public:
 
 					FNew(FTextButton)
 					.Text("Native")
-					.Style("Button/Secondary")
+					.Style("FButton")
 					.Width(90)
 					.Height(32)
 					.OnClick(openNative),
 
 					FNew(FTextButton)
 					.Text("Overlay")
-					.Style("Button/Secondary")
+					.Style("FButton")
 					.Width(90)
 					.Height(32)
 					.OnClick(openOverlay)
@@ -381,290 +383,13 @@ public:
 	}
 };
 
+static Ref<FTheme> CreateCustomTheme(FApplication& app);
+
 int main(int argc, char* argv[])
 {
 	FApplication app(argc, argv);
 
-	Ref<FTheme> theme = app.CreateMainTheme();
-
-	theme->MergeStyleSheet(FUSION_STYLE_SHEET
-	{
-		FPen FocusOutline = FPen::Solid(FColor(0.47f, 0.73f, 1.0f, 0.85f)).Thickness(2.0f);
-
-		FUSION_STYLE(PopupSampleWindow, "PopupSampleWindow", Background, Padding)
-		{
-			Background = FColor(0.13f, 0.13f, 0.15f);
-			Padding    = FMargin(1, 1, 1, 1) * 15;
-		}
-
-		FUSION_STYLE(FDecoratedBox, "PopupPanel", Background, Border, Padding)
-		{
-			Background = FColor(0.18f, 0.18f, 0.21f);
-			Border     = FColor(0.38f, 0.38f, 0.43f);
-			Padding    = FMargin(1, 1, 1, 1) * 8;
-		}
-
-		FUSION_STYLE(FLabel, "Label/Text", Color)
-		{
-			Color = FColor(0.75f, 0.75f, 0.80f);
-		}
-
-		FUSION_STYLE(FButton, "Button/Base", Shape, Outline, OutlineOffset)
-		{
-			Shape = FRoundedRectangle(5.0f);
-			OutlineOffset = 0;
-
-			FUSION_ON(FocusVisible)
-			{
-				Outline = FocusOutline;
-				OutlineOffset = 2.5f;
-			}
-		}
-
-		FUSION_STYLE(FButton, "Button/Primary", Background, Border)
-		{
-			Extends("Button/Base");
-			Background = FColor(0.23f, 0.51f, 0.96f);
-			Border     = FColor(0.16f, 0.40f, 0.82f);
-
-			FUSION_ON(Hovered)
-			{
-				Background = FColor(0.38f, 0.65f, 0.98f);
-			}
-			FUSION_ON(Pressed, Hovered)
-			{
-				Background = FColor(0.11f, 0.31f, 0.85f);
-			}
-		}
-
-		FUSION_STYLE(FButton, "Button/Secondary", Background, Border)
-		{
-			Extends("Button/Base");
-			Background = FColor(0.22f, 0.22f, 0.25f);
-			Border     = FColor(0.38f, 0.38f, 0.43f);
-
-			FUSION_ON(Hovered)
-			{
-				Background = FColor(0.29f, 0.29f, 0.33f);
-			}
-			FUSION_ON(Pressed, Hovered)
-			{
-				Background = FColor(0.16f, 0.16f, 0.19f);
-			}
-		}
-
-		FUSION_STYLE(FLabel, "Button/Primary/Label", Color)
-		{
-			Color = FColors::White;
-		}
-
-		FUSION_STYLE(FLabel, "Button/Secondary/Label", Color)
-		{
-			Color = FColors::White;
-		}
-
-		FUSION_STYLE(FTextInput, "TextInput/Base", Shape, Background, Border, Padding, Font,
-			TextColor, PlaceholderColor, SelectionColor, CursorColor)
-		{
-			Shape            = FRoundedRectangle(5.0f);
-			Background       = FColor(0.10f, 0.10f, 0.12f);
-			Border           = FColor(0.30f, 0.30f, 0.34f);
-			Padding          = FMargin(8, 6, 8, 6);
-			Font             = FFont::Regular(FFont::kDefaultFamilyName, 14);
-			TextColor        = FColors::White;
-			PlaceholderColor = FColor(0.45f, 0.45f, 0.50f);
-			SelectionColor   = FColor(0.23f, 0.51f, 0.96f, 0.45f);
-			CursorColor      = FColors::White;
-
-			FUSION_ON(Focused)
-			{
-				Border = FColor(0.47f, 0.73f, 1.0f, 0.85f);
-			}
-		}
-
-		FUSION_STYLE(FCheckBox, "FCheckBox", Background, Border, CheckMarkColor, Padding)
-		{
-			Extends("Button/Base");
-
-			Background     = FColor(0.10f, 0.10f, 0.12f);
-			Border         = FColor(0.38f, 0.38f, 0.43f);
-			CheckMarkColor = FColors::White;
-			Padding        = FMargin(1, 1, 1, 1) * 4.0f;
-
-			FUSION_ON(Hovered)
-			{
-				Background = FColor(0.16f, 0.16f, 0.19f);
-				Border     = FColor(0.50f, 0.50f, 0.56f);
-			}
-
-			FUSION_ON(Pressed, Hovered)
-			{
-				Background = FColor(0.26f, 0.26f, 0.30f);
-				Border     = FColor(0.62f, 0.62f, 0.68f);
-			}
-		}
-
-		FUSION_STYLE(FRadioButton, "FRadioButton", Background, Border, Shape, DotColor, Padding)
-		{
-			Extends("FCheckBox");
-
-			Shape    = FCircle();
-			DotColor = FColors::White;
-			Padding  = FMargin(1, 1, 1, 1) * 7.0f;
-		}
-
-		FUSION_STYLE(FScrollBox, "ScrollBox/Base",
-			Background, Border, Shape,
-			TrackBackground, TrackShape,
-			ThumbBackground, ThumbHoverBackground, ThumbPressedBackground, ThumbDisabledBackground, ThumbShape,
-			ScrollbarThickness, ScrollbarPadding, ContentPadding)
-		{
-			Background = FColor(0.10f, 0.10f, 0.12f);
-			Border = FColor(0.22f, 0.22f, 0.26f);
-			Shape = FRoundedRectangle(5.0f);
-
-			TrackBackground = FColor(0.08f, 0.08f, 0.10f);
-			TrackShape = FRoundedRectangle(4.0f);
-
-			ThumbBackground = FColor(0.28f, 0.28f, 0.33f);
-			ThumbHoverBackground = FColor(0.42f, 0.42f, 0.48f);
-			ThumbPressedBackground = FColor(0.58f, 0.58f, 0.65f);
-			ThumbDisabledBackground = FColor(0.18f, 0.18f, 0.20f);
-			ThumbShape = FRoundedRectangle(4.0f);
-
-			ContentPadding = FMargin(1, 1, 1, 1) * 10;
-			ScrollbarThickness = 15.0f;
-			ScrollbarPadding = 3.0f;
-		}
-
-		FUSION_STYLE(FListBox, "FListBox", Background, Border, Shape, Padding)
-		{
-			Background = FColor(0.18f, 0.18f, 0.21f);
-			Border = FColor(0.38f, 0.38f, 0.43f);
-			Shape = FRoundedRectangle(5.0f);
-			Padding = FMargin(4, 4, 4, 4);
-		}
-
-		FUSION_STYLE(FScrollBox, "FListBox/ScrollBox", ThumbBackground, ThumbShape)
-		{
-			ThumbBackground = FColor(0.38f, 0.38f, 0.43f);
-			ThumbShape = FRoundedRectangle(4.0f);
-		}
-
-		FUSION_STYLE(FListBoxItem, "FListBox/ScrollBox/Item", Background, Shape, Padding)
-		{
-			Background = FColor();
-			Shape = FRoundedRectangle(4.0f);
-			Padding = FMargin(8, 5, 8, 5);
-
-			FUSION_ON(Hovered)
-			{
-				Background = FColor(0.28f, 0.28f, 0.33f);
-			}
-			FUSION_ON(Selected)
-			{
-				Background = FColor(0.23f, 0.51f, 0.96f);
-			}
-		}
-
-		FUSION_STYLE(FLabel, "FListBox/ScrollBox/Item/Label", Color)
-		{
-			Color = FColors::White;
-		}
-
-		FUSION_STYLE(FMenu, "FMenu", Background, Border, Shape, Padding)
-		{
-			Background = FColor(0.18f, 0.18f, 0.21f);
-			Border     = FColor(0.38f, 0.38f, 0.43f);
-			Shape      = FRoundedRectangle(5.0f);
-			Padding    = FMargin(4, 4, 4, 4);
-		}
-
-		FUSION_STYLE(FMenuItem, "FMenuItem", Background, Shape, Padding)
-		{
-			Background = FColor();
-			Shape      = FRoundedRectangle(4.0f);
-			Padding    = FMargin(8, 5, 12, 5);
-
-			// Before Hovered, so that the hover color wins.
-			FUSION_ON(Expanded)
-			{
-				Background = FColor(0.28f, 0.28f, 0.33f);
-			}
-			FUSION_ON(Hovered)
-			{
-				Background = FColor(0.23f, 0.51f, 0.96f);
-			}
-			FUSION_ON(Pressed, Hovered)
-			{
-				Background = FColor(0.16f, 0.40f, 0.82f);
-			}
-			FUSION_ON(Disabled)
-			{
-				Background = FColor();
-			}
-		}
-
-		FUSION_STYLE(FLabel, "FMenuItem/Label", Color)
-		{
-			Color = FColors::White;
-
-			FUSION_ON(Disabled)
-			{
-				Color = FColor(0.45f, 0.45f, 0.50f);
-			}
-		}
-
-		FUSION_STYLE(FMenuSection, "FMenuSection", Padding)
-		{
-			Padding = FMargin(8, 6, 8, 6);
-		}
-
-		FUSION_STYLE(FLabel, "FMenuSection/Label", Color, Font)
-		{
-			Color = FColor(0.60f, 0.60f, 0.66f);
-			Font  = FFont::Regular(FFont::kDefaultFamilyName, 11);
-		}
-
-		FUSION_STYLE(FDecoratedBox, "FMenuSection/Line", Background)
-		{
-			Background = FColor(0.32f, 0.32f, 0.37f);
-		}
-
-		FUSION_STYLE(FComboBox, "FComboBox", Background, Padding, Border, 
-			Shape, Outline, OutlineOffset, 
-			TextColor, Font, TextHAlign, TextTransform)
-		{
-			Background = FColor(0.10f, 0.10f, 0.12f);
-			Border = FColor(0.30f, 0.30f, 0.34f);
-			Shape = FRoundedRectangle(5.0f);
-			TextColor = FColors::White;
-			Font = FFont::Regular(FFont::kDefaultFamilyName, 14);
-			Padding = FMargin(5);
-			TextHAlign = EHAlign::Left;
-			TextTransform = FAffineTransform::Identity();
-
-			FUSION_ON(Hovered)
-			{
-				Border = FColor(0.42f, 0.42f, 0.48f);
-			}
-			FUSION_ON(FocusVisible)
-			{
-				Outline = FocusOutline;
-				OutlineOffset = 2.5f;
-			}
-			FUSION_ON(Pressed)
-			{
-				TextTransform = FAffineTransform::Translation(FVec2(0, 2.5f));
-			}
-			FUSION_ON(Disabled)
-			{
-				Background = FColor(0.13f, 0.13f, 0.15f);
-				Border = FColor(0.22f, 0.22f, 0.26f);
-				TextColor = FColor(0.45f, 0.45f, 0.50f);
-			}
-		}
-	});
+	app.SetTheme<FHeliumDarkTheme>();
 
 	app.CreateMainWindow<PopupSampleWindow>();
 
@@ -675,4 +400,290 @@ int main(int argc, char* argv[])
 #endif
 
 	return app.Run();
+}
+
+Ref<FTheme> CreateCustomTheme(FApplication& app)
+{
+	Ref<FTheme> theme = app.CreateMainTheme();
+
+	theme->MergeStyleSheet(FUSION_STYLE_SHEET
+		{
+			FPen FocusOutline = FPen::Solid(FColor(0.47f, 0.73f, 1.0f, 0.85f)).Thickness(2.0f);
+
+			FUSION_STYLE(PopupSampleWindow, "PopupSampleWindow", Background, Padding)
+			{
+				Background = FColor(0.13f, 0.13f, 0.15f);
+				Padding = FMargin(1, 1, 1, 1) * 15;
+			}
+
+			FUSION_STYLE(FDecoratedBox, "PopupPanel", Background, Border, Padding)
+			{
+				Background = FColor(0.18f, 0.18f, 0.21f);
+				Border = FColor(0.38f, 0.38f, 0.43f);
+				Padding = FMargin(1, 1, 1, 1) * 8;
+			}
+
+			FUSION_STYLE(FLabel, "Label/Text", Color)
+			{
+				Color = FColor(0.75f, 0.75f, 0.80f);
+			}
+
+			FUSION_STYLE(FButton, "Button/Base", Shape, Outline, OutlineOffset)
+			{
+				Shape = FRoundedRectangle(5.0f);
+				OutlineOffset = 0;
+
+				FUSION_ON(FocusVisible)
+				{
+					Outline = FocusOutline;
+					OutlineOffset = 2.5f;
+				}
+			}
+
+			FUSION_STYLE(FButton, "Button.Accent", Background, Border)
+			{
+				Extends("Button/Base");
+				Background = FColor(0.23f, 0.51f, 0.96f);
+				Border = FColor(0.16f, 0.40f, 0.82f);
+
+				FUSION_ON(Hovered)
+				{
+					Background = FColor(0.38f, 0.65f, 0.98f);
+				}
+				FUSION_ON(Pressed, Hovered)
+				{
+					Background = FColor(0.11f, 0.31f, 0.85f);
+				}
+			}
+
+			FUSION_STYLE(FButton, "FButton", Background, Border)
+			{
+				Extends("Button/Base");
+				Background = FColor(0.22f, 0.22f, 0.25f);
+				Border = FColor(0.38f, 0.38f, 0.43f);
+
+				FUSION_ON(Hovered)
+				{
+					Background = FColor(0.29f, 0.29f, 0.33f);
+				}
+				FUSION_ON(Pressed, Hovered)
+				{
+					Background = FColor(0.16f, 0.16f, 0.19f);
+				}
+			}
+
+			FUSION_STYLE(FLabel, "Button.Accent/Label", Color)
+			{
+				Color = FColors::White;
+			}
+
+			FUSION_STYLE(FLabel, "FButton/Label", Color)
+			{
+				Color = FColors::White;
+			}
+
+			FUSION_STYLE(FTextInput, "TextInput/Base", Shape, Background, Border, Padding, Font,
+				TextColor, PlaceholderColor, SelectionColor, CursorColor)
+			{
+				Shape = FRoundedRectangle(5.0f);
+				Background = FColor(0.10f, 0.10f, 0.12f);
+				Border = FColor(0.30f, 0.30f, 0.34f);
+				Padding = FMargin(8, 6, 8, 6);
+				Font = FFont::Regular(FFont::kDefaultFamilyName, 14);
+				TextColor = FColors::White;
+				PlaceholderColor = FColor(0.45f, 0.45f, 0.50f);
+				SelectionColor = FColor(0.23f, 0.51f, 0.96f, 0.45f);
+				CursorColor = FColors::White;
+
+				FUSION_ON(Focused)
+				{
+					Border = FColor(0.47f, 0.73f, 1.0f, 0.85f);
+				}
+			}
+
+			FUSION_STYLE(FCheckBox, "FCheckBox", Background, Border, CheckMarkColor, Padding)
+			{
+				Extends("Button/Base");
+
+				Background = FColor(0.10f, 0.10f, 0.12f);
+				Border = FColor(0.38f, 0.38f, 0.43f);
+				CheckMarkColor = FColors::White;
+				Padding = FMargin(1, 1, 1, 1) * 4.0f;
+
+				FUSION_ON(Hovered)
+				{
+					Background = FColor(0.16f, 0.16f, 0.19f);
+					Border = FColor(0.50f, 0.50f, 0.56f);
+				}
+
+				FUSION_ON(Pressed, Hovered)
+				{
+					Background = FColor(0.26f, 0.26f, 0.30f);
+					Border = FColor(0.62f, 0.62f, 0.68f);
+				}
+			}
+
+			FUSION_STYLE(FRadioButton, "FRadioButton", Background, Border, Shape, DotColor, Padding)
+			{
+				Extends("FCheckBox");
+
+				Shape = FCircle();
+				DotColor = FColors::White;
+				Padding = FMargin(1, 1, 1, 1) * 7.0f;
+			}
+
+			FUSION_STYLE(FScrollBox, "ScrollBox/Base",
+				Background, Border, Shape,
+				TrackBackground, TrackShape,
+				ThumbBackground, ThumbHoverBackground, ThumbPressedBackground, ThumbDisabledBackground, ThumbShape,
+				ScrollbarThickness, ScrollbarPadding, ContentPadding)
+			{
+				Background = FColor(0.10f, 0.10f, 0.12f);
+				Border = FColor(0.22f, 0.22f, 0.26f);
+				Shape = FRoundedRectangle(5.0f);
+
+				TrackBackground = FColor(0.08f, 0.08f, 0.10f);
+				TrackShape = FRoundedRectangle(4.0f);
+
+				ThumbBackground = FColor(0.28f, 0.28f, 0.33f);
+				ThumbHoverBackground = FColor(0.42f, 0.42f, 0.48f);
+				ThumbPressedBackground = FColor(0.58f, 0.58f, 0.65f);
+				ThumbDisabledBackground = FColor(0.18f, 0.18f, 0.20f);
+				ThumbShape = FRoundedRectangle(4.0f);
+
+				ContentPadding = FMargin(1, 1, 1, 1) * 10;
+				ScrollbarThickness = 15.0f;
+				ScrollbarPadding = 3.0f;
+			}
+
+			FUSION_STYLE(FListBox, "FListBox", Background, Border, Shape, Padding)
+			{
+				Background = FColor(0.18f, 0.18f, 0.21f);
+				Border = FColor(0.38f, 0.38f, 0.43f);
+				Shape = FRoundedRectangle(5.0f);
+				Padding = FMargin(4, 4, 4, 4);
+			}
+
+			FUSION_STYLE(FScrollBox, "FListBox/ScrollBox", ThumbBackground, ThumbShape)
+			{
+				ThumbBackground = FColor(0.38f, 0.38f, 0.43f);
+				ThumbShape = FRoundedRectangle(4.0f);
+			}
+
+			FUSION_STYLE(FListBoxItem, "FListBox/ScrollBox/Item", Background, Shape, Padding)
+			{
+				Background = FColor();
+				Shape = FRoundedRectangle(4.0f);
+				Padding = FMargin(8, 5, 8, 5);
+
+				FUSION_ON(Hovered)
+				{
+					Background = FColor(0.28f, 0.28f, 0.33f);
+				}
+				FUSION_ON(Selected)
+				{
+					Background = FColor(0.23f, 0.51f, 0.96f);
+				}
+			}
+
+			FUSION_STYLE(FLabel, "FListBox/ScrollBox/Item/Label", Color)
+			{
+				Color = FColors::White;
+			}
+
+			FUSION_STYLE(FMenu, "FMenu", Background, Border, Shape, Padding)
+			{
+				Background = FColor(0.18f, 0.18f, 0.21f);
+				Border = FColor(0.38f, 0.38f, 0.43f);
+				Shape = FRoundedRectangle(5.0f);
+				Padding = FMargin(4, 4, 4, 4);
+			}
+
+			FUSION_STYLE(FMenuItem, "FMenuItem", Background, Shape, Padding)
+			{
+				Background = FColor();
+				Shape = FRoundedRectangle(4.0f);
+				Padding = FMargin(8, 5, 12, 5);
+
+				// Before Hovered, so that the hover color wins.
+				FUSION_ON(Expanded)
+				{
+					Background = FColor(0.28f, 0.28f, 0.33f);
+				}
+				FUSION_ON(Hovered)
+				{
+					Background = FColor(0.23f, 0.51f, 0.96f);
+				}
+				FUSION_ON(Pressed, Hovered)
+				{
+					Background = FColor(0.16f, 0.40f, 0.82f);
+				}
+				FUSION_ON(Disabled)
+				{
+					Background = FColor();
+				}
+			}
+
+			FUSION_STYLE(FLabel, "FMenuItem/Label", Color)
+			{
+				Color = FColors::White;
+
+				FUSION_ON(Disabled)
+				{
+					Color = FColor(0.45f, 0.45f, 0.50f);
+				}
+			}
+
+			FUSION_STYLE(FMenuSection, "FMenuSection", Padding)
+			{
+				Padding = FMargin(8, 6, 8, 6);
+			}
+
+			FUSION_STYLE(FLabel, "FMenuSection/Label", Color, Font)
+			{
+				Color = FColor(0.60f, 0.60f, 0.66f);
+				Font = FFont::Regular(FFont::kDefaultFamilyName, 11);
+			}
+
+			FUSION_STYLE(FDecoratedBox, "FMenuSection/Line", Background)
+			{
+				Background = FColor(0.32f, 0.32f, 0.37f);
+			}
+
+			FUSION_STYLE(FComboBox, "FComboBox", Background, Padding, Border,
+				Shape, Outline, OutlineOffset,
+				TextColor, Font, TextHAlign, TextTransform)
+			{
+				Background = FColor(0.10f, 0.10f, 0.12f);
+				Border = FColor(0.30f, 0.30f, 0.34f);
+				Shape = FRoundedRectangle(5.0f);
+				TextColor = FColors::White;
+				Font = FFont::Regular(FFont::kDefaultFamilyName, 14);
+				Padding = FMargin(5);
+				TextHAlign = EHAlign::Left;
+				TextTransform = FAffineTransform::Identity();
+
+				FUSION_ON(Hovered)
+				{
+					Border = FColor(0.42f, 0.42f, 0.48f);
+				}
+				FUSION_ON(FocusVisible)
+				{
+					Outline = FocusOutline;
+					OutlineOffset = 2.5f;
+				}
+				FUSION_ON(Pressed)
+				{
+					TextTransform = FAffineTransform::Translation(FVec2(0, 2.5f));
+				}
+				FUSION_ON(Disabled)
+				{
+					Background = FColor(0.13f, 0.13f, 0.15f);
+					Border = FColor(0.22f, 0.22f, 0.26f);
+					TextColor = FColor(0.45f, 0.45f, 0.50f);
+				}
+			}
+		});
+
+	return theme;
 }

@@ -14,10 +14,13 @@ namespace Fusion
 	{
 		Super::Construct();
 
+		// For the label and the arrow, which change color with the background.
+		PropagatedStyleStates(EStyleState::Hovered);
 		StyleScopeBoundary(true);
 
 		Child(
 			FNew(FHorizontalStack)
+			.PropagatedStyleStates(EStyleState::Hovered)
 			.HAlign(EHAlign::Fill)
 			.ContentVAlign(EVAlign::Center)
 			.Spacing(8)
