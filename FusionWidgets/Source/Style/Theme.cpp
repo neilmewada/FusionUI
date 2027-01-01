@@ -38,6 +38,11 @@ namespace Fusion
 		FUSION_LOG_WARNING("Style", "Style '{}' was not found in the theme.", name);
 	}
 
+	void FTheme::WarnMissingVariable(const FName& name) const
+	{
+		FUSION_LOG_WARNING("Style", "Theme variable '{}' has no value in {}.", name, GetClassName());
+	}
+
 	void FTheme::ClearAll()
 	{
 		m_Styles.Clear();

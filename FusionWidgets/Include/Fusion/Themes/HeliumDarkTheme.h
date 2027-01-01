@@ -15,7 +15,7 @@ namespace Fusion
 
     protected:
 
-        void InitStyles() override;
+        void InitVariables() override;
 
     };
 

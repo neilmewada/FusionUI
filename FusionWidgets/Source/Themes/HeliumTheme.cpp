@@ -17,7 +17,11 @@ namespace Fusion
 
         MergeStyleSheet(FUSION_STYLE_SHEET
         {
-            
+            FUSION_STYLE(FLabel, "FLabel", Color, Font)
+	        {
+	            Font = FFont::Regular(FFont::kDefaultFamilyName, 14);
+	            Color = theme->Get<FColor>(TextColor);
+	        }
         });
     }
 

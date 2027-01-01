@@ -13,9 +13,22 @@ namespace Fusion
 
         FHeliumTheme(Ref<FTheme> parent = nullptr);
 
-        // - Tokens -
+        // - Keys -
 
-        static constexpr FStringView Text = "Text";
+        static constexpr TThemeKey<FColor> WindowColor              { "WindowColor" };
+        static constexpr TThemeKey<FColor> PanelColor               { "PanelColor" };
+        static constexpr TThemeKey<FColor> HeaderColor              { "HeaderColor" };
+        static constexpr TThemeKey<FColor> FieldColor               { "FieldColor" };
+        static constexpr TThemeKey<FColor> FieldBorderColor         { "FieldBorderColor" };
+        static constexpr TThemeKey<FColor> BorderColor              { "BorderColor" };
+        static constexpr TThemeKey<FColor> ButtonColor              { "ButtonColor" };
+        static constexpr TThemeKey<FColor> PopupColor               { "PopupColor" };
+        static constexpr TThemeKey<FColor> RowHoverColor            { "RowHoverColor" };
+        static constexpr TThemeKey<FColor> TextColor                { "TextColor" };
+        static constexpr TThemeKey<FColor> MutedTextColor           { "MutedTextColor" };
+        static constexpr TThemeKey<FColor> DisabledTextColor        { "DisabledTextColor" };
+        static constexpr TThemeKey<FColor> AccentColor              { "AccentColor" };
+        static constexpr TThemeKey<FColor> InactiveSelectionColor   { "InactiveSelectionColor" };
 
     protected:
 

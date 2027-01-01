@@ -13,6 +13,9 @@ namespace Fusion
     struct TThemeKey
     {
         const FStringView Name;
+
+        constexpr TThemeKey(const char* str) : Name(str)
+		{}
     };
 
     //! @brief The value of one variable in a theme. Ex: AccentColor, PrimaryBtnColor, etc.

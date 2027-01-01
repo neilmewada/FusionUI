@@ -29,6 +29,34 @@ namespace Fusion
 
         void ClearAll();
 
+        template<typename T>
+        void Set(const TThemeKey<T>& key, const std::type_identity_t<T>& value)
+        {
+            m_Variables[key.Name].Set<T>(value);
+        }
+
+        //! @brief Logs a warning and returns an empty value if the theme does not set this variable.
+        template<typename T>
+        T Get(const TThemeKey<T>& key) const
+        {
+            auto it = m_Variables.Find(key.Name);
+            const T* value = it != m_Variables.End() ? it->second.template Get<T>() : nullptr;
+            if (!value)
+            {
+                WarnMissingVariable(key.Name);
+                return T{};
+            }
+            return *value;
+        }
+
+        template<typename T>
+        bool Has(const TThemeKey<T>& key) const
+        {
+            auto it = m_Variables.Find(key.Name);
+            const T* value = it != m_Variables.End() ? it->second.template Get<T>() : nullptr;
+            return value != nullptr;
+        }
+
         // - Builder API -
 
         FStyle& Style(const FName& name);
@@ -53,6 +81,8 @@ namespace Fusion
     protected:
 
     private:
+
+        void WarnMissingVariable(const FName& name) const;
 
         WeakRef<FTheme> m_Parent;
 
