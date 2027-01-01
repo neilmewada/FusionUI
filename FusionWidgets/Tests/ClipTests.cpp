@@ -162,6 +162,24 @@ namespace Fusion::Tests
 		}
 	};
 
+	TEST_F(ClipTest, CircleIsRoundAndCentered)
+	{
+		for (FVec2 size : { FVec2(200, 100), FVec2(100, 200) })
+		{
+			Ref<TestBox> child = MakeBox("child", 0, 0, size.x, size.y);
+			Ref<TestBox> clip = Clip(MakeBox("clip", 100, 100, size.x, size.y, { child }));
+			clip->ClipShape(FCircle());
+			Show(Root({ clip }));
+
+			// The radius is 50, so these are 45 and 57 away from the center.
+			const FVec2 center = FVec2(100, 100) + size * 0.5f;
+			for (FVec2 inside : { FVec2(0, 0), FVec2(-45, 0), FVec2(45, 0), FVec2(0, -45), FVec2(0, 45) })
+				EXPECT_TRUE(SameColor(ColorAt(center + inside), child->Color)) << "at (" << inside.x << ", " << inside.y << ") from the center";
+			for (FVec2 outside : { FVec2(-40, -40), FVec2(40, -40), FVec2(-40, 40), FVec2(40, 40) })
+				EXPECT_TRUE(SameColor(ColorAt(center + outside), clip->Color)) << "at (" << outside.x << ", " << outside.y << ") from the center";
+		}
+	}
+
 	TEST_F(ChangingClipTest, NewShapeAppliesWithoutRepaintingTheChild)
 	{
 		const int paints = child->PaintCount;

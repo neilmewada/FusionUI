@@ -442,12 +442,12 @@ namespace Fusion
 		}
 		else if (shape.GetShapeType() == EShapeType::Circle)
 		{
-			radii = FVec4();
-			f32 min = halfSize.GetMin();
-			halfSize = FVec2(min, min);
+			const f32 radius = halfSize.GetMin();
+			radii = FVec4(radius);
+			halfSize = FVec2(radius, radius);
 		}
 
-		FVec2 clipCenter = FVec2(rect.left, rect.top) + halfSize;
+		FVec2 clipCenter = rect.GetCenter();
 
 		m_DrawList->clipRectArray.Insert(FUIClipRect{
 			.clipInverseTransform = (GetCurrentTransform() * FAffineTransform::Translation(clipCenter)).ToMat4().GetInverse(),
