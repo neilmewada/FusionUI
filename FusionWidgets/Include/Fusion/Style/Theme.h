@@ -75,8 +75,14 @@ namespace Fusion
 
         // - Lifecycle -
 
+        //! @brief Only works once, so that switching back to a theme keeps what was added to it since.
         void Initialize()
         {
+            if (m_Initialized)
+                return;
+
+            m_Initialized = true;
+
             InitVariables();
             InitStyles();
         }
@@ -85,19 +91,15 @@ namespace Fusion
 
         // - Lifecycle -
 
-        virtual void InitVariables()
-        {
-            m_Variables.Clear();
-        }
-        virtual void InitStyles()
-        {
-            m_Styles.Clear();
-            m_WarnedStyles.Clear();
-        }
+        // These don't clear anything, because styles can be added to a theme before it is used.
+        virtual void InitVariables() {}
+        virtual void InitStyles() {}
 
     private:
 
         void WarnMissingVariable(const FName& name) const;
+
+        bool m_Initialized = false;
 
         WeakRef<FTheme> m_Parent;
 

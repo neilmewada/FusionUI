@@ -158,9 +158,6 @@ namespace Fusion
 
 		if (propertyName == styleProperty || propertyName == subStyleProperty)
 		{
-			m_CachedStyle = nullptr;
-			m_StyleCached = false;
-
 		    RefreshStyleRecursively();
 		}
 		else if (propertyName == opacityProperty)
@@ -298,11 +295,21 @@ namespace Fusion
 
 	void FWidget::RefreshStyle()
 	{
+		const bool hadStyle = m_CachedStyle.IsValid();
+
 		m_CachedStyle = ResolveStyle();
 		m_StyleCached = true;
 
 		if (m_CachedStyle)
+		{
 			ApplyStyle(*m_CachedStyle);
+		}
+		else if (hadStyle)
+		{
+			// Or the widget would keep the old style's values. An empty style brings back the defaults.
+			Ref<FStyle> emptyStyle = NewObject<FStyle>(nullptr);
+			ApplyStyle(*emptyStyle);
+		}
 	}
 
 	void FWidget::ApplyStyle()

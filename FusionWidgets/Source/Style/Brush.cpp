@@ -71,7 +71,7 @@ namespace Fusion
 		case EBrushStyle::Image:
 			return m_Color == rhs.m_Color && m_ImagePath == rhs.m_ImagePath && (m_ImageFit != EImageFit::NineSlice || m_SliceMargins == rhs.m_SliceMargins);
 		case EBrushStyle::None:
-			break;
+			return true; // Nothing is drawn, so the color does not matter.
 		}
 
 		return false;

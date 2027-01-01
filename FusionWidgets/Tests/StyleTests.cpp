@@ -190,6 +190,82 @@ namespace Fusion::Tests
 		EXPECT_EQ(button->Background(), FBrush(FColors::Red));
 	}
 
+	//! @brief Counts how often it was set up.
+	class FCountingTheme : public FTheme
+	{
+		FUSION_CLASS(FCountingTheme, FTheme)
+	public:
+
+		int InitCount = 0;
+
+	protected:
+
+		void InitStyles() override
+		{
+			Super::InitStyles();
+			InitCount++;
+
+			MergeStyleSheet(FUSION_STYLE_SHEET
+			{
+				FUSION_STYLE(FButton, "FButton", Background) { Background = FColors::Red; }
+			});
+		}
+	};
+
+	TEST_F(FWidgetTest, ThemeIsSetUpOnlyOnce)
+	{
+		FTestApp app;
+		Ref<FCountingTheme> first = NewObject<FCountingTheme>(nullptr);
+		first->Style("AddedByHand");
+
+		app.App->SetRootTheme(first);
+		app.App->SetRootTheme(NewObject<FTheme>(nullptr));
+		app.App->SetRootTheme(first);
+
+		EXPECT_EQ(first->InitCount, 1);
+		EXPECT_TRUE(first->FindStyle("AddedByHand").IsValid());
+		EXPECT_TRUE(first->FindStyle("FButton").IsValid());
+	}
+
+	TEST_F(FWidgetTest, SwitchingToAThemeWithoutTheStyleBringsBackTheDefaults)
+	{
+		FTestApp app;
+		app.Platform.MousePosition = FVec2(-10, -10);
+
+		Ref<FButton> button = NewObject<FButton>(nullptr);
+		ASSERT_EQ(button->Background().GetBrushStyle(), EBrushStyle::None);
+		button->OutlineOffset(7);
+
+		Ref<FTheme> theme = NewObject<FCountingTheme>(nullptr);
+		app.App->SetRootTheme(theme);
+		app.Open(button);
+		app.Tick(2);
+		ASSERT_EQ(button->Background(), FBrush(FColors::Red));
+
+		app.App->SetRootTheme(NewObject<FTheme>(nullptr));
+		EXPECT_EQ(button->Background().GetBrushStyle(), EBrushStyle::None);
+		EXPECT_EQ(button->OutlineOffset(), 7); // Set from code, so no theme changes it.
+
+		app.App->SetRootTheme(theme);
+		EXPECT_EQ(button->Background(), FBrush(FColors::Red));
+	}
+
+	TEST_F(FWidgetTest, ChangingToAStyleThatDoesNotExistBringsBackTheDefaults)
+	{
+		FTestApp app;
+		app.Platform.MousePosition = FVec2(-10, -10);
+
+		Ref<FButton> button = NewObject<FButton>(nullptr);
+
+		app.App->SetRootTheme(NewObject<FCountingTheme>(nullptr));
+		app.Open(button);
+		app.Tick(2);
+		ASSERT_EQ(button->Background(), FBrush(FColors::Red));
+
+		button->Style("DoesNotExist");
+		EXPECT_EQ(button->Background().GetBrushStyle(), EBrushStyle::None);
+	}
+
 	//! @brief A button that is black, and red while hovered.
 	class TransitionTest : public FWidgetTest
 	{
@@ -446,6 +522,13 @@ namespace Fusion::Tests
 		TStyleProperty<f32> property;
 		property.SetDefault(8);
 		EXPECT_EQ(property.Get(), 8);
+	}
+
+	TEST(BrushTest, EmptyBrushesAreEqual)
+	{
+		EXPECT_EQ(FBrush(), FBrush());
+		EXPECT_NE(FBrush(), FBrush(FColors::Red));
+		EXPECT_NE(FBrush(FColors::Red), FBrush());
 	}
 
 	TEST(StylePropertyTest, StyleCoversTheDefault)
