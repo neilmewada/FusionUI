@@ -38,6 +38,13 @@ namespace Fusion
 
         Ref<FTheme> CreateMainTheme();
 
+        template<class TTheme> requires TFIsDerivedClass<FTheme, TTheme>::Value
+        [[maybe_unused]] Ref<TTheme> SetTheme()
+        {
+            m_MainTheme = NewObject<TTheme>(nullptr);
+            return m_MainTheme;
+        }
+
     	void SetInitialWindowSize(int width, int height)
     	{
     		m_InitialWindowSize = { width, height };

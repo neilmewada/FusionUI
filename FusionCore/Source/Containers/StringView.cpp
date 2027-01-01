@@ -5,11 +5,6 @@
 namespace Fusion
 {
 
-    FStringView::FStringView(const char* str) noexcept
-        : m_Data(str ? str : "")
-        , m_Size(str ? std::strlen(str) : 0)
-    {}
-
     char FStringView::operator[](size_t byteIndex) const
     {
         FUSION_ASSERT(byteIndex < m_Size, "FStringView index out of bounds");

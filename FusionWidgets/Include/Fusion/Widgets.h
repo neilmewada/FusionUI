@@ -37,8 +37,14 @@
 #include "Style/Transition.h"
 #include "Style/Style.h"
 #include "Style/StyleProperty.h"
+#include "Style/ThemeVariable.h"
 #include "Style/Theme.h"
 #include "Style/FusionCSS.h"
+
+// Themes
+#include "Themes/HeliumTheme.h"
+#include "Themes/HeliumLightTheme.h"
+#include "Themes/HeliumDarkTheme.h"
 
 // Text Rendering
 #include "Font/FontAtlas.h"

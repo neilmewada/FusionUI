@@ -1,5 +1,8 @@
 #pragma once
 
+// Copyright (c) 2026 Neil Mewada
+// SPDX-License-Identifier: MIT
+
 namespace Fusion
 {
     class FTheme;
@@ -35,13 +38,28 @@ namespace Fusion
             styleSheet(this);
         }
 
+        // - Lifecycle -
+
+        virtual void InitVariables()
+        {
+            m_Variables.Clear();
+        }
+        virtual void InitStyles()
+        {
+            m_Styles.Clear();
+            m_WarnedStyles.Clear();
+        }
+
+    protected:
+
     private:
 
         WeakRef<FTheme> m_Parent;
 
         THashMap<FName, Ref<FStyle>> m_Styles;
-
         THashSet<FName> m_WarnedStyles;
+
+        THashMap<FName, FThemeVariable> m_Variables;
     };
 
 } // namespace Fusion

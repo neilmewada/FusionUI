@@ -2,7 +2,7 @@
 
 namespace Fusion
 {
-    FItemViewLayout FItemViewDelegate::Paint(FPainter& painter, FModelIndex index, const FItemViewCellInfo& info)
+    FItemViewLayout FItemViewDelegate::PaintCell(FPainter& painter, FModelIndex index, const FItemViewCellInfo& info)
     {
         Ref<FItemModel> model = index.GetModel();
         if (!model)
@@ -84,6 +84,7 @@ namespace Fusion
         {
             painter.SetFont(FFont::Regular(FFont::kDefaultFamilyName, 12.0f));
             painter.SetPen(FColors::White);
+            painter.SetFont(info.Font);
 
             FRect textRect = FRect(FVec2(cursorX, info.Rect.top), FVec2(info.Rect.right, info.Rect.bottom));
             painter.DrawText(textRect, content.Get<FString>(),

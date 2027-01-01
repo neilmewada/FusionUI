@@ -51,10 +51,15 @@ namespace Fusion
 
 		int returnCode = 0;
 
-		// TODO: FApplication::Run() implementation is subject to change.
+		// TODO: FApplication::Run() implementation is subject to change. It is for samples only for now.
 
 		if (m_MainTheme)
+		{
+			//m_MainTheme->InitVariables();
+			//m_MainTheme->InitStyles();
+
 			m_MainApplication->SetRootTheme(m_MainTheme);
+		}
 
 		const bool initialized = m_MainApplication->Initialize({
 			m_PlatformBackend,

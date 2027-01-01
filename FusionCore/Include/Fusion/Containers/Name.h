@@ -43,6 +43,15 @@ namespace Fusion
 	        }
 	    }
 
+		FName(FStringView str)
+		{
+			if (!str.IsEmpty())
+			{
+				m_Hash = CalculateHash(str.Data(), str.Size());
+				m_String = str.ToString();
+			}
+		}
+
 		FName(const FName& other) = default;
 		FName& operator=(const FName& other) = default;
 

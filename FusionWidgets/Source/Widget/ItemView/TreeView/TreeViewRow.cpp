@@ -138,7 +138,7 @@ namespace Fusion
             if ((int)i == m_HoveredCellIndex && m_HoveredCellItem == EHoveredCellItem::Chevron)
                 paintInfo.ChevronColor = m_IsMousePressed ? ChevronPressedColor() : ChevronHoverColor();
 
-            FItemViewLayout itemViewLayout = delegate->Paint(painter, m_Cells[i], paintInfo);
+            FItemViewLayout itemViewLayout = delegate->PaintCell(painter, m_Cells[i], paintInfo);
             m_CellLayouts.Add(itemViewLayout);
         }
     }

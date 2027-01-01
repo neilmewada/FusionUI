@@ -16,6 +16,7 @@ namespace Fusion
         f32    ChevronSize  = 14.0f, ChevronGap = 0.0f;
         f32    IconWidth    = 14.0f, IconGap    = 0.0f;
         FColor ChevronColor = FColors::White;
+        FFont  Font         = FFont::Regular(FFont::kDefaultFamilyName, FFont::kDefaultPointSize);
     };
 
     struct FItemViewLayout
@@ -33,7 +34,7 @@ namespace Fusion
 
     public:
 
-        virtual FItemViewLayout Paint(FPainter& painter, FModelIndex index, const FItemViewCellInfo& info);
+        virtual FItemViewLayout PaintCell(FPainter& painter, FModelIndex index, const FItemViewCellInfo& info);
 
     private:
 

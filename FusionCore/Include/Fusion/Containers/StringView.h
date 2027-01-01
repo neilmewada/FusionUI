@@ -65,7 +65,8 @@ namespace Fusion
         // ── Constructors ──────────────────────────────────────────────────
 
         FStringView() noexcept : m_Data(""), m_Size(0) {}
-        FStringView(const char* str) noexcept;
+        constexpr FStringView(const char* str) noexcept
+            : m_Data(str ? str : ""), m_Size(str ? std::string_view(str).size() : 0) {}
         constexpr FStringView(const char* str, size_t byteLength) noexcept
             : m_Data(str ? str : ""), m_Size(byteLength) {}
         FStringView(std::string_view sv) noexcept : m_Data(sv.data()), m_Size(sv.size()) {}

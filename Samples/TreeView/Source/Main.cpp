@@ -503,7 +503,7 @@ int main(int argc, char* argv[])
 			Background       = FColor(0.10f, 0.10f, 0.12f);
 			Border           = FColor(0.30f, 0.30f, 0.34f);
 			Padding          = FMargin(8, 6, 8, 6);
-			Font             = FFont::Regular(FFont::kDefaultFamilyName, 14);
+			Font             = FFont::Regular(FFont::kDefaultFamilyName, FFont::kDefaultPointSize);
 			TextColor        = FColors::White;
 			PlaceholderColor = FColor(0.45f, 0.45f, 0.50f);
 			SelectionColor   = FColor(0.23f, 0.51f, 0.96f, 0.45f);
