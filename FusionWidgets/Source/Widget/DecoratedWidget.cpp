@@ -38,10 +38,25 @@ namespace Fusion
 		{
 			painter.SetClipEnabled(false);
 
-			FRect outlineRect = widgetRect.Expand(outline.GetThickness() * 0.5f + OutlineOffset());
+			const f32 expand = outline.GetThickness() * 0.5f + OutlineOffset();
+			FRect outlineRect = widgetRect.Expand(expand);
+			FShape outlineShape = Shape();
+
+			if (outlineShape.GetShapeType() == EShapeType::RoundedRect)
+			{
+				// Rounder than the widget, or the gap would be uneven at the corners. Square corners stay square.
+				FVec4 radii = outlineShape.GetCornerRadius();
+				for (int i = 0; i < 4; i++)
+				{
+					if (radii[i] > 0)
+						radii[i] = FMath::Max(radii[i] + expand, 0.0f);
+				}
+				outlineShape.SetCornerRadius(radii);
+			}
+
 			painter.SetBrush(FBrush());
 			painter.SetPen(outline);
-			painter.StrokeShape(outlineRect, Shape());
+			painter.StrokeShape(outlineRect, outlineShape);
 
 			painter.SetClipEnabled(true);
 		}

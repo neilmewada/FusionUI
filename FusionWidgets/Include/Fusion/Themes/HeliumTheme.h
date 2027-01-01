@@ -28,7 +28,11 @@ namespace Fusion
         static constexpr TThemeKey<FColor> MutedTextColor           { "MutedTextColor" };
         static constexpr TThemeKey<FColor> DisabledTextColor        { "DisabledTextColor" };
         static constexpr TThemeKey<FColor> AccentColor              { "AccentColor" };
+        static constexpr TThemeKey<FColor> AccentTextColor          { "AccentTextColor" };
         static constexpr TThemeKey<FColor> InactiveSelectionColor   { "InactiveSelectionColor" };
+
+        static constexpr TThemeKey<FFont>  BodyFont                 { "BodyFont" };
+        static constexpr TThemeKey<f32>    CornerRadius             { "CornerRadius" };
 
     protected:
 

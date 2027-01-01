@@ -29,7 +29,11 @@ namespace Fusion
 		Set(MutedTextColor, FColor::RGBHex(0x9B9B9B));
 		Set(DisabledTextColor, FColor::RGBHex(0x5F5F5F));
 		Set(AccentColor, FColor::RGBHex(0x0070E0));
+		Set(AccentTextColor, FColor::RGBHex(0xFFFFFF));
 		Set(InactiveSelectionColor, FColor::RGBHex(0x40576F));
+
+		Set(BodyFont, FFont::Regular(FFont::kDefaultFamilyName, 12));
+		Set(CornerRadius, 4.0f);
     }
 
 } // namespace Fusion

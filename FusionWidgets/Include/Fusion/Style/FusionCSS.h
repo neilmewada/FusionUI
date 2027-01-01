@@ -129,3 +129,11 @@ namespace Fusion::CSS
 ///     FUSION_STYLE(FButton, "Button/Primary", Shape, Background, Border) { ... }
 /// });
 #define FUSION_STYLE_SHEET [](FTheme* theme) -> void
+
+/// @brief Declares a reusable group of styles. Use it with FUSION_INCLUDE.
+#define FUSION_STYLE_MIXIN(MixinName, ...) \
+    auto MixinName = [&](__VA_ARGS__) -> void
+
+/// @brief Adds the styles of a mixin. Works in a style sheet and inside another mixin.
+#define FUSION_INCLUDE(MixinName, ...) \
+    MixinName(theme, ##__VA_ARGS__)

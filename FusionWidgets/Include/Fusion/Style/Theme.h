@@ -34,8 +34,7 @@ namespace Fusion
         {
             m_Variables[key.Name].Set<T>(value);
         }
-
-        //! @brief Logs a warning and returns an empty value if the theme does not set this variable.
+        
         template<typename T>
         T Get(const TThemeKey<T>& key) const
         {
@@ -47,6 +46,14 @@ namespace Fusion
                 return T{};
             }
             return *value;
+        }
+
+        template<typename T>
+        T Get(const TThemeKey<T>& key, const T& defaultValue) const
+        {
+            auto it = m_Variables.Find(key.Name);
+            const T* value = it != m_Variables.End() ? it->second.template Get<T>() : nullptr;
+            return value ? *value : defaultValue;
         }
 
         template<typename T>
