@@ -15,6 +15,8 @@ public:
 	{
 		Super::Construct();
 
+		Style("Window");
+
 		Name("Text Samples");
 
 		CanScrollVertical(true);

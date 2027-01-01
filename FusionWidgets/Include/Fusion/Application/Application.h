@@ -41,9 +41,10 @@ namespace Fusion
         template<class TTheme> requires TFIsDerivedClass<FTheme, TTheme>::Value
         [[maybe_unused]] Ref<TTheme> SetTheme()
         {
-            m_MainTheme = NewObject<TTheme>(nullptr);
+            Ref<TTheme> theme = NewObject<TTheme>(nullptr);
             m_bThemeNeedsInit = true;
-            return m_MainTheme;
+            m_MainTheme = theme;
+            return theme;
         }
 
     	void SetInitialWindowSize(int width, int height)

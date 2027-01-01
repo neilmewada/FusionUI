@@ -21,6 +21,7 @@ namespace Fusion
 
 			const f32 cornerRadius = theme->Get<f32>(CornerRadius, 0);
 			const bool hasCorners = cornerRadius > 0.01f;
+			const f32 expanderAnimDuration = 0.1f;
 
 			// All keys are here, even the ones that no style uses yet.
 			[[maybe_unused]] const FColor windowColor            = theme->Get(WindowColor);
@@ -169,7 +170,7 @@ namespace Fusion
 			{
 				ExpandedAmount = 0.0f;
 
-				Transition(ExpandedAmount, FTransition::MakeTween(0.2f));
+				Transition(ExpandedAmount, FTransition::MakeTween(expanderAnimDuration));
 
 				FUSION_ON(Expanded)
 				{
@@ -207,7 +208,7 @@ namespace Fusion
 				Background = FBrush("embed:/Icons/CaretDown.png", textColor);
 				Transform  = FAffineTransform::RotationDegrees(-90);
 
-				Transition(Transform, FTransition::MakeTween(0.2f));
+				Transition(Transform, FTransition::MakeTween(expanderAnimDuration));
 
 				FUSION_ON(Expanded)
 				{
