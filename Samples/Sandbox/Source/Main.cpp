@@ -484,8 +484,9 @@ int main(int argc, char* argv[])
 			}
 		}
 
-		FUSION_STYLE(FDecoratedBox, "FExpanderBox/Header/Chevron", Transform)
+		FUSION_STYLE(FDecoratedBox, "FExpanderBox/Header/Chevron", Background, Transform)
 		{
+			Background = FBrush::Image("embed:/Icons/CaretDown.png");
 			Transform = FAffineTransform::RotationDegrees(-90);
 
 			Transition(Transform, FTransition::MakeTween(0.2f));

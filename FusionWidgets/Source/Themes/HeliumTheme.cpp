@@ -161,6 +161,64 @@ namespace Fusion
 					PlaceholderColor = disabledTextColor;
 				}
 			}
+
+			// - Expander Box -
+
+			// No background or border: it is a header strip with the content directly on the panel.
+			FUSION_STYLE(FExpanderBox, "FExpanderBox", ExpandedAmount)
+			{
+				ExpandedAmount = 0.0f;
+
+				Transition(ExpandedAmount, FTransition::MakeTween(0.2f));
+
+				FUSION_ON(Expanded)
+				{
+					ExpandedAmount = 1.0f;
+				}
+			}
+
+			FUSION_STYLE(FButton, "FExpanderBox/Header", Background, Shape, Padding, OutlineOffset)
+			{
+				Extends("Focusable");
+
+				Background = headerColor;
+				Shape      = FRectangle();
+				Padding    = FMargin(8, 5, 8, 5);
+
+				FUSION_ON(Hovered)
+				{
+					Background = FColor::Lerp(headerColor, textColor, 0.12f);
+				}
+
+				FUSION_ON(Pressed, Hovered)
+				{
+					Background = FColor::Lerp(headerColor, FColors::Black, 0.2f);
+				}
+
+				FUSION_ON(FocusVisible)
+				{
+					// Inside the header, because it usually touches its neighbors and the panel's edges.
+					OutlineOffset = -2.0f;
+				}
+			}
+
+			FUSION_STYLE(FDecoratedBox, "FExpanderBox/Header/Chevron", Background, Transform)
+			{
+				Background = FBrush("embed:/Icons/CaretDown.png", textColor);
+				Transform  = FAffineTransform::RotationDegrees(-90);
+
+				Transition(Transform, FTransition::MakeTween(0.2f));
+
+				FUSION_ON(Expanded)
+				{
+					Transform = FAffineTransform::RotationDegrees(0);
+				}
+			}
+
+			FUSION_STYLE(FDecoratedBox, "FExpanderBox/Content", Padding)
+			{
+				Padding = FMargin(8, 8, 8, 8);
+			}
 		});
 	}
 

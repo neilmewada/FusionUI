@@ -28,6 +28,9 @@ public:
 			.Spacing(10)
 			.Name("RootStack")
 			(
+				FNew(FWidget)
+				.Height(120),
+
 				FNew(FExpanderBox)
 				.Title("Expander Box")
 				.Child(

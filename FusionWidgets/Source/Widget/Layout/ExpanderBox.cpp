@@ -28,7 +28,6 @@ namespace Fusion
 				.VAlign(EVAlign::Fill)
 				(
 					FNew(FDecoratedBox)
-					.Background(FBrush::Image("embed:/Icons/CaretDown.png"))
 					.SubStyle("Chevron")
 					.Width(10)
 					.Height(10),
