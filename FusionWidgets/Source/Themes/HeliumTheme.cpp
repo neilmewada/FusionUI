@@ -396,7 +396,7 @@ namespace Fusion
 			FUSION_STYLE(FLabel, "FMenuSection/Label", Color, Font)
 			{
 				Color = mutedTextColor;
-				Font  = FFont(bodyFont).PointSize(bodyFont.GetPointSize() - 2);
+				Font  = FFont(bodyFont).PointSize(bodyFont.GetPointSize() - 2).Weight(EFontWeight::Bold);
 			}
 
 			FUSION_STYLE(FDecoratedBox, "FMenuSection/Line", Background)

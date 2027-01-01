@@ -127,14 +127,16 @@ namespace Fusion
             bool TryInsertGlyph(FVec2i glyphSize, int& outX, int& outY);
         };
 
+        //! @brief The face to draw a font with. If it isn't loaded, the closest one that is, so that text never disappears.
+        FFontFaceKey ResolveFace(const FFont& font);
+
         void LoadGlyphs(FFontFaceKey key, const u32* codePoints, SizeT numCodePoints);
 
         WeakRef<FApplicationInstance> m_ApplicationInstance;
         FT_Library m_FtLibrary = nullptr;
 
-        FFontFace m_DefaultFace{};
-
         THashMap<FFontFaceKey, FFontFace> m_FontFaces;
+        THashSet<FFontFaceKey> m_WarnedFaces;
 
         TArray<IPtr<FAtlasImageLayer>> m_AtlasImageLayers;
         int m_CurLayerIndex = -1;

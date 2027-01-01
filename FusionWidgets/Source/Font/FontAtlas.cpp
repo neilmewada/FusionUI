@@ -36,14 +36,19 @@ namespace Fusion
 
     void FFontAtlas::Initialize()
     {
-        const Resources::FResource* resource = Resources::Find("embed:/Fonts/Roboto-Regular.ttf");
-        FUSION_ASSERT(resource != nullptr, "Failed to find required resource: /Fonts/Roboto-Regular.ttf");
+        const Resources::FResource* regular = Resources::Find("embed:/Fonts/Roboto-Regular.ttf");
+        FUSION_ASSERT(regular != nullptr, "Failed to find required resource: /Fonts/Roboto-Regular.ttf");
+
+        const Resources::FResource* bold = Resources::Find("embed:/Fonts/Roboto-Bold.ttf");
+        FUSION_ASSERT(bold != nullptr, "Failed to find required resource: /Fonts/Roboto-Bold.ttf");
 
         m_AtlasImageLayers.Add(new FAtlasImageLayer);
         m_CurLayerIndex = 0;
 
         LoadFace(FFont::kDefaultFamilyName, EFontWeight::Regular, EFontStyle::Normal,
-                 resource->Data, resource->Size);
+                 regular->Data, regular->Size);
+        LoadFace(FFont::kDefaultFamilyName, EFontWeight::Bold, EFontStyle::Normal,
+                 bold->Data, bold->Size);
 
         LoadGlyphs({.Family = FFont::kDefaultFamilyName, .Weight = EFontWeight::Regular, .Style = EFontStyle::Normal},
             kEnglishCodePoints, FUSION_COUNT(kEnglishCodePoints));
@@ -90,15 +95,37 @@ namespace Fusion
         m_FontFaces[key] = face;
     }
 
+    FFontAtlas::FFontFaceKey FFontAtlas::ResolveFace(const FFont& font)
+    {
+        const FFontFaceKey key = { font.GetFamily(), font.GetWeight(), font.GetStyle() };
+
+        if (m_FontFaces.Contains(key) || !key.Family.IsValid())
+            return key;
+
+        if (!m_WarnedFaces.Contains(key))
+        {
+            m_WarnedFaces.Add(key);
+            FUSION_LOG_WARNING("FontAtlas", "Font '{}' with weight {}{} is not loaded. Using another one instead.",
+                key.Family, (u32)key.Weight, key.Style == EFontStyle::Italic ? " italic" : "");
+        }
+
+        // Not italic is better than not bold, and both are better than another family.
+        for (const FName& family : { key.Family, FName(FFont::kDefaultFamilyName) })
+        {
+            for (EFontWeight weight : { key.Weight, EFontWeight::Regular })
+            {
+                const FFontFaceKey fallback = { family, weight, EFontStyle::Normal };
+                if (m_FontFaces.Contains(fallback))
+                    return fallback;
+            }
+        }
+
+        return key;
+    }
+
     FFontMetrics FFontAtlas::GetScaledMetrics(const FFont& font)
     {
-        FFontFaceKey key{
-            .Family = font.GetFamily(),
-            .Weight = font.GetWeight(),
-            .Style = font.GetStyle()
-        };
-
-        auto it = m_FontFaces.Find(key);
+        auto it = m_FontFaces.Find(ResolveFace(font));
 
         if (it == m_FontFaces.End())
             return {};
@@ -110,27 +137,16 @@ namespace Fusion
     {
         ZoneScoped;
 
-        auto it = m_Glyphs.Find({
-            .Family = font.GetFamily(),
-            .Weight = font.GetWeight(),
-            .Style = font.GetStyle(),
-            .CodePoint = codePoint
-        });
+        const FFontFaceKey face = ResolveFace(font);
+        const FFontGlyphKey glyphKey = { .Family = face.Family, .Weight = face.Weight, .Style = face.Style, .CodePoint = codePoint };
+
+        auto it = m_Glyphs.Find(glyphKey);
 
         if (it == m_Glyphs.End())
         {
-            LoadGlyphs({
-                .Family = font.GetFamily(),
-                .Weight = font.GetWeight(),
-                .Style = font.GetStyle()
-            }, &codePoint, 1);
+            LoadGlyphs(face, &codePoint, 1);
 
-            it = m_Glyphs.Find({
-	            .Family = font.GetFamily(),
-	            .Weight = font.GetWeight(),
-	            .Style = font.GetStyle(),
-	            .CodePoint = codePoint
-            });
+            it = m_Glyphs.Find(glyphKey);
 
             return it != m_Glyphs.End() ? it->second : FGlyph();
         }
