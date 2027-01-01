@@ -36,7 +36,6 @@ namespace Fusion
 
         f32 GetDpiScale();
 
-        bool NeedsCompositing() { return m_NeedsCompositing; }
 
         bool NeedsRepaint();
 
@@ -75,7 +74,6 @@ namespace Fusion
 
         FAffineTransform m_CachedTransformInParentLayerSpace;
 
-        bool m_NeedsCompositing = false;
         FUIDrawList m_DrawList;
         TArray<FLayerSplitPoint> m_SplitPoints;
 

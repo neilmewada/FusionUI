@@ -16,6 +16,7 @@ namespace Fusion::Tests
 		FInstanceHandle Instance;
 		FWindowHandle Window;
 		int Resizes = 0;
+		FWindowHandle Exposed;
 
 		void SetUp() override
 		{
@@ -40,6 +41,7 @@ namespace Fusion::Tests
 		}
 
 		void OnWindowResized(FWindowHandle, u32, u32) override { Resizes++; }
+		void OnWindowExposed(FWindowHandle window) override { Exposed = window; }
 	};
 
 	// No PumpEvents(): Windows doesn't return from it while the user drags a window to another monitor.
@@ -51,6 +53,17 @@ namespace Fusion::Tests
 		SDL_PushEvent(&event);
 
 		EXPECT_EQ(Resizes, 1);
+	}
+
+	TEST_F(WindowTest, ExposedIsReported)
+	{
+		SDL_Event event{};
+		event.type = SDL_EVENT_WINDOW_EXPOSED;
+		event.window.windowID = Window.Get();
+		SDL_PushEvent(&event);
+		Backend.PumpEvents();
+
+		EXPECT_EQ(Exposed, Window);
 	}
 
 	TEST_F(WindowTest, MinimumSizeGrowsASmallerWindow)

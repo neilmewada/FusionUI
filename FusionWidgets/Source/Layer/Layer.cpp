@@ -90,6 +90,9 @@ namespace Fusion
 			m_DrawList.Finalize();
 
 			GrowAncestorHitBoxes();
+
+			if (Ref<FSurface> surface = widget->GetParentSurface())
+				surface->MarkCompositeNeeded();
 		}
 	}
 
@@ -144,15 +147,12 @@ namespace Fusion
 
 					layer->m_CachedTransformInParentLayerSpace = painter.GetCurrentTransform();
 
-					layer->m_NeedsCompositing = true;
 					layer->DoPaintIfNeeded();
 				}
 			}
 
 			return;
 		}
-
-		m_NeedsCompositing = true;
 
 		FVec2 pivot = widget->Pivot() * widget->GetLayoutSize();
 

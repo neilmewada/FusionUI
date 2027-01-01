@@ -430,6 +430,11 @@ int main(int argc, char* argv[])
 			SelectionColor   = FColor(0.23f, 0.51f, 0.96f, 0.45f);
 			CursorColor      = FColors::White;
 
+			FUSION_ON(Hovered)
+			{
+				Border = FColor(0.45f, 0.45f, 0.50f);
+			}
+
 			FUSION_ON(Focused)
 			{
 				Border = FColor(0.47f, 0.73f, 1.0f, 0.85f);
@@ -437,13 +442,8 @@ int main(int argc, char* argv[])
 
 			FUSION_ON(FocusVisible)
 			{
-				Outline		  = FocusOutline;
+				Outline = FocusOutline;
 				OutlineOffset = FocusOutlineOffset;
-			}
-
-			FUSION_ON(Hovered)
-			{
-				Border = FColor(0.45f, 0.45f, 0.50f);
 			}
 
 			FUSION_ON(Disabled)

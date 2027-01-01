@@ -808,6 +808,21 @@ namespace Fusion
 				sink->OnWindowShown(event.window.windowID);
 			}
 		}
+		else if (event.window.type == SDL_EVENT_WINDOW_EXPOSED)
+		{
+			for (const auto& [instanceHandle, instanceData] : m_Instances)
+			{
+				if (instanceData.eventSink != nullptr)
+				{
+					instanceData.eventSink->OnWindowExposed(event.window.windowID);
+				}
+			}
+
+			for (auto sink : m_RegisteredSinks)
+			{
+				sink->OnWindowExposed(event.window.windowID);
+			}
+		}
 		else if (event.window.type == SDL_EVENT_WINDOW_RESTORED)
 		{
 			for (const auto& [instanceHandle, instanceData] : m_Instances)

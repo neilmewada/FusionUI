@@ -345,6 +345,8 @@ namespace Fusion::Vulkan
 			return;
 
 		it->second->Snapshot = snapshot;
+
+		m_NeedsRender = true;
 	}
 
 	FAtlasHandle FVulkanRenderBackend::CreateLayeredAtlas(bool grayscale, u32 resolution, u32 numLayers)
@@ -402,6 +404,8 @@ namespace Fusion::Vulkan
 			.DataOffset = byteOffset,
 			.DataSize = byteCount
 		});
+
+		m_NeedsRender = true;
 	}
 
 	void FVulkanRenderBackend::GrowLayeredAtlas(FAtlasHandle handle, u32 numLayers)
@@ -504,6 +508,13 @@ namespace Fusion::Vulkan
 
 	bool FVulkanRenderBackend::RenderTick()
 	{
+		// Old resources wait for a few frames before they are destroyed, so keep going until they are gone.
+		// Return before the fence below is reset: without a submit, nothing would signal it again.
+		if (!m_NeedsRender && m_DeferredDestruction.IsEmpty())
+			return false;
+
+		m_NeedsRender = false;
+
 		if (m_SwapChainsByWindowHandle.IsEmpty())
 			return false;
 
@@ -1352,7 +1363,7 @@ namespace Fusion::Vulkan
 			candidates.Add({ .Type = properties.deviceType, .CanShowWindow = CanShowWindow(device, tempSurfaceData.tempSurface) });
 		}
 
-		//for (FDeviceCandidate& c : candidates) c.CanShowWindow &= c.Type != VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU; // TEMP: test on the integrated GPU
+		for (FDeviceCandidate& c : candidates) c.CanShowWindow &= c.Type != VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU; // TEMP: test on the integrated GPU
 
 		const int deviceIndex = PickDevice(candidates);
 		if (deviceIndex >= 0)
@@ -2553,6 +2564,8 @@ namespace Fusion::Vulkan
 				vkDestroySwapchainKHR(m_Device, oldSwapChain, VULKAN_CPU_ALLOCATOR);
 			});
 		}
+
+		m_NeedsRender = true;
 	}
 
 	void FVulkanRenderBackend::DestroySwapChain(FWindowHandle window)
@@ -2604,6 +2617,17 @@ namespace Fusion::Vulkan
 	void FVulkanRenderBackend::OnWindowRestored(FWindowHandle window)
 	{
 		CreateOrUpdateSwapChain(window);
+	}
+
+	void FVulkanRenderBackend::OnWindowShown([[maybe_unused]] FWindowHandle window)
+	{
+		m_NeedsRender = true;
+	}
+
+	void FVulkanRenderBackend::OnWindowExposed([[maybe_unused]] FWindowHandle window)
+	{
+		// Some systems forget what a window looked like while it was covered.
+		m_NeedsRender = true;
 	}
 
 }

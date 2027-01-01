@@ -181,6 +181,8 @@ namespace Fusion
             return false;
         }
 
+        surface->MarkCompositeNeeded();
+
         return true;
 	}
 
@@ -201,6 +203,8 @@ namespace Fusion
         {
             surface->m_ParentSurface = nullptr;
         }
+
+        MarkCompositeNeeded();
 
         m_ChildSurfaces.Remove(surface); // Just in case the parent does not match. should never happen tho.
 
@@ -993,8 +997,10 @@ namespace Fusion
 
 		// - Composite -
 
-        if (m_RenderTarget.IsValid())
+        if (m_RenderTarget.IsValid() && m_NeedsComposite)
 		{
+            m_NeedsComposite = false;
+
             IPtr<FRenderSnapshot> snapshot = new FRenderSnapshot();
 
             CompositeSurface(snapshot);
@@ -1153,10 +1159,21 @@ namespace Fusion
 		m_RootWidget->MarkPaintDirty();
 	}
 
+	void FSurface::MarkCompositeNeeded()
+	{
+		m_NeedsComposite = true;
+
+		// Without a render target, this is drawn as part of the parent.
+		if (Ref<FSurface> parent = GetParentSurface(); parent.IsValid() && !HasRenderTarget())
+			parent->MarkCompositeNeeded();
+	}
+
 	void FSurface::MarkLayerTreeSyncNeeded()
 	{
 		if (m_LayerTree)
 			m_LayerTree->MarkSyncNeeded();
+
+		MarkCompositeNeeded();
 	}
 
 	static void WarnIfClipsTooDeep(const FRenderSnapshot& snapshot, SizeT clipBase, SizeT clipCount, FLayer& layer)
@@ -1186,8 +1203,6 @@ namespace Fusion
 		const TArray<FUIClipRect>& inheritedClips)
 	{
 		ZoneScoped;
-
-		layer->m_NeedsCompositing = false;
 
 		FUIDrawList* drawList = layer->GetDrawList();
 

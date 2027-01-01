@@ -65,6 +65,9 @@ namespace Fusion::Tests
 		FVec2i MinimumWindowSize() const { return m_App->Platform.MinimumSizeOf(m_App->Window); }
 		IPtr<FRenderSnapshot> LastFrame() const { return m_App->Renderer.LastFrame(m_App->Window); }
 
+		//! @brief How many frames the next ticks send to the renderer.
+		int FramesIn(int ticks);
+
 		//! @brief Fails the test if the colour can't be worked out, such as on text.
 		FColor ColorAt(FVec2 position) const;
 

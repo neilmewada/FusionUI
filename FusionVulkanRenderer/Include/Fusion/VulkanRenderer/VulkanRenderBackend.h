@@ -274,6 +274,8 @@ namespace Fusion::Vulkan
         void OnWindowMinimized(FWindowHandle window) override;
 
         void OnWindowRestored(FWindowHandle window) override;
+        void OnWindowShown(FWindowHandle window) override;
+        void OnWindowExposed(FWindowHandle window) override;
 
     private:
 
@@ -281,6 +283,10 @@ namespace Fusion::Vulkan
         using FBufferImageCopyArray = TStableGrowthArray<VkBufferImageCopy, 128>;
 
         THashMap<FInstanceHandle, IntrusivePtr<FRenderInstance>> m_Instances;
+
+        // - States -
+
+        bool m_NeedsRender = true;
 
         // - Vulkan Data -
 		
@@ -296,7 +302,7 @@ namespace Fusion::Vulkan
 
         TArray<VkQueueFamilyProperties> m_QueueFamilyProperties;
 
-        // - Properties -
+        // - Memory Capabilities -
 
 		bool m_IsUnifiedMemory = false;
         bool m_IsResizableBAR = false;

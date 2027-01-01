@@ -19,6 +19,9 @@ namespace Fusion::Tests
 		//! @brief Null if the window hasn't drawn yet.
 		IPtr<FRenderSnapshot> LastFrame(FWindowHandle window) const;
 
+		//! @brief How many frames were sent, for all windows together.
+		int FrameCount = 0;
+
 		// - IFRenderBackend -
 
 		FRenderBackendCapabilities GetRenderCapabilities() override { return {}; }
@@ -37,7 +40,7 @@ namespace Fusion::Tests
 		FRenderTargetHandle AcquireWindowRenderTarget(FInstanceHandle, FWindowHandle window) override { return FRenderTargetHandle(window.Get()); }
 		void ReleaseRenderTarget(FInstanceHandle, FRenderTargetHandle target) override { m_Frames.erase(target.Get()); }
 		bool RenderTick() override { return true; }
-		void SubmitSnapshot(FRenderTargetHandle target, IPtr<FRenderSnapshot> snapshot) override { m_Frames[target.Get()] = snapshot; }
+		void SubmitSnapshot(FRenderTargetHandle target, IPtr<FRenderSnapshot> snapshot) override { m_Frames[target.Get()] = snapshot; FrameCount++; }
 
 	private:
 

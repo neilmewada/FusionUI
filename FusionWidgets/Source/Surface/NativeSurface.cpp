@@ -203,6 +203,7 @@ namespace Fusion
 
 			// Outside the check below: a new scale can change this and leave the available size the same.
 			m_PixelSize = pixelSize.ToVec2();
+			MarkCompositeNeeded();
 
 			FVec2 availableSize = FVec2((f32)pixelSize.x, (f32)pixelSize.y) / m_DpiScale;
 

@@ -37,6 +37,16 @@ namespace Fusion
         return m_PositionInParent;
     }
 
+    void FOverlaySurface::SetPositionInParent(FVec2 position)
+    {
+        if (m_PositionInParent == position)
+            return;
+
+        m_PositionInParent = position;
+
+        MarkCompositeNeeded();
+    }
+
     void FOverlaySurface::SetSize(FVec2 size)
     {
         if (m_AvailableSize == size)

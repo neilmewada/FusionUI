@@ -81,6 +81,13 @@ namespace Fusion::Tests
 		Tick();
 	}
 
+	int FWidgetTest::FramesIn(int ticks)
+	{
+		const int before = m_App->Renderer.FrameCount;
+		Tick(ticks);
+		return m_App->Renderer.FrameCount - before;
+	}
+
 	void FWidgetTest::MoveMouse(FVec2 position)
 	{
 		m_App->Platform.MousePosition = position;

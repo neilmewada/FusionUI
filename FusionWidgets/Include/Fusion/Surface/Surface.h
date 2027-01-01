@@ -157,6 +157,10 @@ namespace Fusion
 
         void MarkLayerTreeSyncNeeded();
 
+        //! @brief Draws the window again in the next tick. Repainting already does this; only call it when
+        //! something else changes how the window looks, such as moving an overlay.
+        void MarkCompositeNeeded();
+
         //! @param inheritedClips Clips around this layer in its parents, innermost first and in this layer's space.
         static void CompositeLayer(IPtr<FRenderSnapshot> snapshot, Ref<FLayer> layer, int layerIndex, FMat4 surfaceTransform,
             const TArray<FUIClipRect>& inheritedClips = {});
@@ -221,6 +225,7 @@ namespace Fusion
         WeakRef<FWidget> m_CapturedWidget;
         bool             m_CapturedWidgetCursorOverride = false;
         bool             m_bIsClosing = false;
+        bool             m_NeedsComposite = true;
 
         friend class FApplicationInstance;
     };
