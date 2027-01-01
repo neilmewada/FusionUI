@@ -5,11 +5,11 @@
 
 namespace Fusion
 {
-	static constexpr f32 kTickSize = 14.0f;
+	static constexpr f32 kTickSize = 10.0f;
 
 	FCheckBox::FCheckBox()
 	{
-		m_Padding.SetDefault(FMargin(4.0f));
+		m_Padding.SetDefault(FMargin(6.0f));
 
 		m_MinWidth = m_MaxWidth = kTickSize;
 		m_MinHeight = m_MaxHeight = kTickSize;

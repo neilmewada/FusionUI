@@ -173,7 +173,7 @@ namespace Fusion
 				Shape          = hasCorners ? FRoundedRectangle(cornerRadius) : FRectangle();
 				Background     = fieldColor;
 				Border         = fieldBorderColor;
-				Padding        = FMargin(2, 2, 2, 2); // Around a mark of 14, so the box is 18 wide.
+				Padding        = FMargin(3, 3, 3, 3); // Around a mark of 10, so the box is 16 wide.
 				CheckMarkColor = accentColor;
 
 				FUSION_ON(Hovered)
@@ -201,7 +201,7 @@ namespace Fusion
 				Extends("FCheckBox");
 
 				Shape    = FCircle();
-				Padding  = FMargin(5, 5, 5, 5); // Around a dot of 8, so it is as large as a check box.
+				Padding  = FMargin(4, 4, 4, 4); // Around a dot of 8, so it is as large as a check box.
 				DotColor = accentColor;
 
 				FUSION_ON(Disabled)
@@ -332,7 +332,7 @@ namespace Fusion
 			{
 				Background = FColors::Clear;
 				Shape      = FRectangle();
-				Padding    = FMargin(8, 5, 8, 5);
+				Padding    = FMargin(12, 4, 12, 4);
 
 				// The submenu is open. Before Hovered, so that the item is blue while the mouse is on it.
 				FUSION_ON(Expanded)
@@ -389,18 +389,18 @@ namespace Fusion
 
 			FUSION_STYLE(FMenuSection, "FMenuSection", Padding)
 			{
-				Padding = FMargin(8, 5, 8, 5);
+				Padding = FMargin(12, 4, 12, 4);
 			}
 
 			FUSION_STYLE(FLabel, "FMenuSection/Label", Color, Font)
 			{
 				Color = mutedTextColor;
-				Font  = bodyFont;
+				Font  = FFont(bodyFont).PointSize(bodyFont.GetPointSize() - 2);
 			}
 
 			FUSION_STYLE(FDecoratedBox, "FMenuSection/Line", Background)
 			{
-				Background = FColor::Lerp(popupColor, textColor, 0.15f);
+				Background = FColor::Lerp(popupColor, textColor, 0.3f);
 			}
 
 			// - Expander Box -
