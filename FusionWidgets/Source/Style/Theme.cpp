@@ -4,7 +4,7 @@ namespace Fusion
 {
 	FTheme::FTheme(Ref<FTheme> parent) : m_Parent(parent)
 	{
-
+		m_EmptyStyle = NewObject<FStyle>(nullptr);
 	}
 
 	void FTheme::SetParent(Ref<FTheme> parent)

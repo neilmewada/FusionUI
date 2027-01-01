@@ -24,6 +24,9 @@ namespace Fusion
 
         Ref<FStyle> FindStyle(const FName& name) const;
 
+        //! @brief Has no values, so a widget that uses it gets its defaults.
+        Ref<FStyle> GetEmptyStyle() const { return m_EmptyStyle; }
+
         //! @brief Logs a warning, but only once per name, because many widgets can share a style.
         void WarnMissingStyle(const FName& name);
 
@@ -103,6 +106,7 @@ namespace Fusion
 
         WeakRef<FTheme> m_Parent;
 
+        Ref<FStyle> m_EmptyStyle;
         THashMap<FName, Ref<FStyle>> m_Styles;
         THashSet<FName> m_WarnedStyles;
 

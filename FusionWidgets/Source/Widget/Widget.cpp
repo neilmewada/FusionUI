@@ -295,21 +295,11 @@ namespace Fusion
 
 	void FWidget::RefreshStyle()
 	{
-		const bool hadStyle = m_CachedStyle.IsValid();
-
 		m_CachedStyle = ResolveStyle();
 		m_StyleCached = true;
 
 		if (m_CachedStyle)
-		{
 			ApplyStyle(*m_CachedStyle);
-		}
-		else if (hadStyle)
-		{
-			// Or the widget would keep the old style's values. An empty style brings back the defaults.
-			Ref<FStyle> emptyStyle = NewObject<FStyle>(nullptr);
-			ApplyStyle(*emptyStyle);
-		}
 	}
 
 	void FWidget::ApplyStyle()
@@ -376,7 +366,8 @@ namespace Fusion
 				if (!style && m_Style.IsValid())
 					theme->WarnMissingStyle(styleName);
 
-				return style;
+				// Not null, or the widget would keep the values of its previous style.
+				return style ? style : theme->GetEmptyStyle();
 			}
 		}
 
