@@ -38,6 +38,7 @@ namespace Fusion
 			[[maybe_unused]] const FColor disabledTextColor      = theme->Get(DisabledTextColor);
 			[[maybe_unused]] const FColor accentColor            = theme->Get(AccentColor);
 			[[maybe_unused]] const FColor accentTextColor        = theme->Get(AccentTextColor);
+			[[maybe_unused]] const FColor destructiveColor       = theme->Get(DestructiveColor);
 			[[maybe_unused]] const FColor inactiveSelectionColor = theme->Get(InactiveSelectionColor);
 
 			FUSION_STYLE(FDecoratedWidget, "Window", Background)
@@ -109,6 +110,7 @@ namespace Fusion
 			FUSION_STYLE_INCLUDE(ButtonStyle, "FButton", buttonColor, textColor);
 			FUSION_STYLE_INCLUDE(ButtonStyle, "FTextButton", buttonColor, textColor);
 			FUSION_STYLE_INCLUDE(ButtonStyle, "Button.Accent", accentColor, accentTextColor);
+			FUSION_STYLE_INCLUDE(ButtonStyle, "Button.Destructive", destructiveColor, accentTextColor);
 
 			// - ScrollBox -
 

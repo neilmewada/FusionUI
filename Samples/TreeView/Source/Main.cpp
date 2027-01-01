@@ -294,6 +294,14 @@ public:
 					{
 					}),
 
+					FNew(FTextButton)
+					.FillRatio(1.0f)
+					.Style("Button.Destructive")
+					.Text("Destructive")
+					.OnClick([this]
+					{
+					}),
+
 					FNew(FTextInput)
 					.Placeholder("Type here...")
 					.FillRatio(1.0f)

@@ -30,6 +30,7 @@ namespace Fusion
 		Set(DisabledTextColor, FColor::RGBHex(0x5F5F5F));
 		Set(AccentColor, FColor::RGBHex(0x0070E0));
 		Set(AccentTextColor, FColor::RGBHex(0xFFFFFF));
+		Set(DestructiveColor, FColor::RGBHex(0xBF2626));
 		Set(InactiveSelectionColor, FColor::RGBHex(0x40576F));
 
 		Set(BodyFont, FFont::Regular(FFont::kDefaultFamilyName, 12));
