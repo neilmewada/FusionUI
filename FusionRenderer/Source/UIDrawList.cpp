@@ -130,7 +130,9 @@ namespace Fusion
             return FVec2(size.x > 0 ? offset.x / size.x : 0.0f, size.y > 0 ? offset.y / size.y : 0.0f);
         };
 
-        const int count = closed ? numPoints : numPoints - 1; // The number of line segments we need to draw
+        // The last point is then a copy of the first, so the line doesn't have to go back to the first one.
+        const bool repeatsFirstPoint = closed && uvXValues;
+        const int count = closed && !repeatsFirstPoint ? numPoints : numPoints - 1; // The number of line segments we need to draw
         const bool thickLine = (thickness > fringeScale);
 
         FUIDrawCmd& drawCmd = AcquireDrawCmd();
@@ -167,7 +169,9 @@ namespace Fusion
                 tempNormals[i1].y = -dx;
             }
 
-            if (!closed)
+            if (repeatsFirstPoint)
+                tempNormals[numPoints - 1] = tempNormals[0];
+            else if (!closed)
                 tempNormals[numPoints - 1] = tempNormals[numPoints - 2];
 
             if (!thickLine)
@@ -217,6 +221,10 @@ namespace Fusion
 
                     idx1 = idx2;
                 }
+
+                if (repeatsFirstPoint)
+                    for (int k = 0; k < 2; k++)
+                        tempPoints[k] = tempPoints[(numPoints - 1) * 2 + k];
 
                 {
                     // If we're not using a texture, we need the center vertex as well
@@ -289,6 +297,10 @@ namespace Fusion
 
                     idx1 = idx2;
                 }
+
+                if (repeatsFirstPoint)
+                    for (int k = 0; k < 4; k++)
+                        tempPoints[k] = tempPoints[(numPoints - 1) * 4 + k];
 
                 // Add vertices
                 for (int i = 0; i < numPoints; i++)

@@ -33,6 +33,7 @@ namespace Fusion
 
         u32 AddDrawItem(const FUIDrawItem& item);
 
+        //! @param uvXValues One value per point. A closed line then has to repeat its first point at the end, which needs both a start and an end value.
         void AddPolyLine(const FVec2* points, int numPoints, u32 color, f32 thickness, bool closed, bool antiAliased, u32 drawItemIndex = 0, const f32* uvXValues = nullptr, const FRect* minMaxPos = nullptr);
 
         void AddConvexPolyFilled(const FVec2* points, int numPoints, u32 color, bool antiAliased, u32 drawItemIndex = 0, const FDelegate<FVec2(FVec2 point)>& pointToUV = {});

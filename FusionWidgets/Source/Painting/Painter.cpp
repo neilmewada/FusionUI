@@ -654,7 +654,8 @@ namespace Fusion
 
 		u32 drawItemIndex = m_DrawList->AddDrawItem(drawItem);
 
-		if (m_CurrentPen.GetStyle() == EPenStyle::Solid && closed && hasGradient)
+		// The gradient both starts and ends at the first point, so that point is needed twice.
+		if (m_CurrentPen.GetStyle() == EPenStyle::Solid && closed && isGradientArcLength)
 		{
 			m_Path.Insert(m_Path[0]);
 		}
@@ -687,8 +688,7 @@ namespace Fusion
 		case EPenStyle::None:
 			return true;
 		case EPenStyle::Solid:
-			// Only do closed line if we are not rendering a gradient
-			m_DrawList->AddPolyLine(m_Path.Data(), (int)m_Path.Size(), color, thickness, closed && !hasGradient, m_AntiAliased, drawItemIndex,
+			m_DrawList->AddPolyLine(m_Path.Data(), (int)m_Path.Size(), color, thickness, closed, m_AntiAliased, drawItemIndex,
 				isGradientArcLength ? m_TempPoints.Data() : nullptr, isGradientWorldSpace ? &minMax : nullptr);
 			break;
 		case EPenStyle::Dashed:

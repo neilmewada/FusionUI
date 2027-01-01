@@ -115,4 +115,18 @@ namespace Fusion::Tests
 			EXPECT_GT(PositionsDrawn().right, 0.95f) << "style " << (int)style;
 		}
 	}
+
+	// The outline starts and ends in the top left corner.
+	TEST_F(GradientPenTest, OutlineHasNoGapWhereItStartsAndEnds)
+	{
+		for (EGradientSpace space : { EGradientSpace::ArcLength, EGradientSpace::WorldSpace })
+		{
+			Stroke(EPenStyle::Solid, space);
+
+			const FFrameReader frame(LastFrame());
+			// Just beside the seam on both sides, since a point right on it belongs to the start and the end.
+			for (FVec2 point : { FVec2(9, 8.8f), FVec2(8.8f, 9), FVec2(11, 10.8f), FVec2(10.8f, 11) })
+				EXPECT_EQ(frame.CoversAt(point).size(), 1u) << "at (" << point.x << ", " << point.y << "), space " << (int)space;
+		}
+	}
 }
