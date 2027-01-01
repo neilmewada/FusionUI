@@ -109,7 +109,8 @@ namespace Fusion
         indexWritePtr = indexArray.Data() + curIndexCount;
     }
 
-    void FUIDrawList::AddPolyLine(const FVec2* points, int numPoints, u32 color, f32 thickness, bool closed, bool antiAliased, u32 drawItemIndex, const f32* uvXValues, const FRect* minMaxPos)
+    void FUIDrawList::AddPolyLine(const FVec2* points, int numPoints, u32 color, f32 thickness, bool closed, bool antiAliased, u32 drawItemIndex, const f32* uvXValues, const FRect* minMaxPos,
+        const FVec2* pointBefore, const FVec2* pointAfter)
     {
         ZoneScoped;
 
@@ -130,9 +131,7 @@ namespace Fusion
             return FVec2(size.x > 0 ? offset.x / size.x : 0.0f, size.y > 0 ? offset.y / size.y : 0.0f);
         };
 
-        // The last point is then a copy of the first, so the line doesn't have to go back to the first one.
-        const bool repeatsFirstPoint = closed && uvXValues;
-        const int count = closed && !repeatsFirstPoint ? numPoints : numPoints - 1; // The number of line segments we need to draw
+        const int count = closed ? numPoints : numPoints - 1; // The number of line segments we need to draw
         const bool thickLine = (thickness > fringeScale);
 
         FUIDrawCmd& drawCmd = AcquireDrawCmd();
@@ -169,22 +168,39 @@ namespace Fusion
                 tempNormals[i1].y = -dx;
             }
 
-            if (repeatsFirstPoint)
-                tempNormals[numPoints - 1] = tempNormals[0];
-            else if (!closed)
+            FVec2 startNormal = tempNormals[0];
+
+            if (!closed)
+            {
                 tempNormals[numPoints - 1] = tempNormals[numPoints - 2];
+
+                if (pointAfter && *pointAfter != points[numPoints - 1])
+                {
+                    float dx = pointAfter->x - points[numPoints - 1].x;
+                    float dy = pointAfter->y - points[numPoints - 1].y;
+                    IM_NORMALIZE2F_OVER_ZERO(dx, dy);
+                    tempNormals[numPoints - 1] = FVec2(dy, -dx); // The loops below blend it into the last point.
+                }
+
+                if (pointBefore && *pointBefore != points[0])
+                {
+                    float dx = points[0].x - pointBefore->x;
+                    float dy = points[0].y - pointBefore->y;
+                    IM_NORMALIZE2F_OVER_ZERO(dx, dy);
+                    startNormal = (startNormal + FVec2(dy, -dx)) * 0.5f;
+                    IM_FIXNORMAL2F(startNormal.x, startNormal.y);
+                }
+            }
 
             if (!thickLine)
             {
                 const float half_draw_size = AA_SIZE;
 
-                // If line is not closed, the first and last points need to be generated differently as there are no normals to blend
+                // If line is not closed, the loop below doesn't get to the first point
                 if (!closed)
                 {
-                    tempPoints[0] = points[0] + tempNormals[0] * half_draw_size;
-                    tempPoints[1] = points[0] - tempNormals[0] * half_draw_size;
-                    tempPoints[(numPoints - 1) * 2 + 0] = points[numPoints - 1] + tempNormals[numPoints - 1] * half_draw_size;
-                    tempPoints[(numPoints - 1) * 2 + 1] = points[numPoints - 1] - tempNormals[numPoints - 1] * half_draw_size;
+                    tempPoints[0] = points[0] + startNormal * half_draw_size;
+                    tempPoints[1] = points[0] - startNormal * half_draw_size;
                 }
 
                 // Generate the indices to form a number of triangles for each line segment, and the vertices for the line edges
@@ -222,10 +238,6 @@ namespace Fusion
                     idx1 = idx2;
                 }
 
-                if (repeatsFirstPoint)
-                    for (int k = 0; k < 2; k++)
-                        tempPoints[k] = tempPoints[(numPoints - 1) * 2 + k];
-
                 {
                     // If we're not using a texture, we need the center vertex as well
                     for (int i = 0; i < numPoints; i++)
@@ -243,18 +255,13 @@ namespace Fusion
                 // [PATH 2] Non texture-based lines (thick): we need to draw the solid line core and thus require four vertices per point
                 const float half_inner_thickness = (thickness - AA_SIZE) * 0.5f;
 
-                // If line is not closed, the first and last points need to be generated differently as there are no normals to blend
+                // If line is not closed, the loop below doesn't get to the first point
                 if (!closed)
                 {
-                    const int points_last = numPoints - 1;
-                    tempPoints[0] = points[0] + tempNormals[0] * (half_inner_thickness + AA_SIZE);
-                    tempPoints[1] = points[0] + tempNormals[0] * (half_inner_thickness);
-                    tempPoints[2] = points[0] - tempNormals[0] * (half_inner_thickness);
-                    tempPoints[3] = points[0] - tempNormals[0] * (half_inner_thickness + AA_SIZE);
-                    tempPoints[points_last * 4 + 0] = points[points_last] + tempNormals[points_last] * (half_inner_thickness + AA_SIZE);
-                    tempPoints[points_last * 4 + 1] = points[points_last] + tempNormals[points_last] * (half_inner_thickness);
-                    tempPoints[points_last * 4 + 2] = points[points_last] - tempNormals[points_last] * (half_inner_thickness);
-                    tempPoints[points_last * 4 + 3] = points[points_last] - tempNormals[points_last] * (half_inner_thickness + AA_SIZE);
+                    tempPoints[0] = points[0] + startNormal * (half_inner_thickness + AA_SIZE);
+                    tempPoints[1] = points[0] + startNormal * (half_inner_thickness);
+                    tempPoints[2] = points[0] - startNormal * (half_inner_thickness);
+                    tempPoints[3] = points[0] - startNormal * (half_inner_thickness + AA_SIZE);
                 }
 
                 // Generate the indices to form a number of triangles for each line segment, and the vertices for the line edges
@@ -297,10 +304,6 @@ namespace Fusion
 
                     idx1 = idx2;
                 }
-
-                if (repeatsFirstPoint)
-                    for (int k = 0; k < 4; k++)
-                        tempPoints[k] = tempPoints[(numPoints - 1) * 4 + k];
 
                 // Add vertices
                 for (int i = 0; i < numPoints; i++)

@@ -111,6 +111,7 @@ namespace Fusion
         void PathArcToFastInternal(const FVec2& center, float radius, int sampleMin, int sampleMax, int step);
 
         bool PathStrokeInternal(bool closed);
+        void StrokeDashes(bool closed, u32 color, u32 drawItemIndex, bool isGradientArcLength, const FRect* gradientRect);
         bool PathFillInternal();
 
         using FPathArray = TStableGrowthArray<FVec2, 128>;
@@ -135,6 +136,9 @@ namespace Fusion
         FVec2 m_LocalPathMin, m_LocalPathMax;
 
         FFloatArray m_TempPoints;
+        FPathArray m_DashPoints;
+        FFloatArray m_DashGradientPositions;
+        TStableGrowthArray<int, 32> m_DashStarts;
 
         FOpacityStack m_OpacityStack;
         FTransformStack m_TransformStack;

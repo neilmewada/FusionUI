@@ -110,6 +110,17 @@ float4 PSMain(VSOutput input) : SV_Target
             }
         }
     }
+    else if (item.shaderType == FUIShaderType::RadialGradient)
+    {
+        const float2 center = float2(item.data[1], item.data[2]);
+        const float radius = item.data[3];
+        
+        
+    }
+    else if (item.shaderType == FUIShaderType::ConicGradient)
+    {
+
+    }
     else if (item.shaderType == FUIShaderType::SDFText)
     {
         float pxRange = item.data[0];

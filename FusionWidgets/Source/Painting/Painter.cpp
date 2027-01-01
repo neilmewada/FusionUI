@@ -688,152 +688,108 @@ namespace Fusion
 		case EPenStyle::None:
 			return true;
 		case EPenStyle::Solid:
-			m_DrawList->AddPolyLine(m_Path.Data(), (int)m_Path.Size(), color, thickness, closed, m_AntiAliased, drawItemIndex,
-				isGradientArcLength ? m_TempPoints.Data() : nullptr, isGradientWorldSpace ? &minMax : nullptr);
-			break;
+		{
+			const int numPoints = (int)m_Path.Size();
+			const bool repeatsFirstPoint = closed && isGradientArcLength;
+
+			m_DrawList->AddPolyLine(m_Path.Data(), numPoints, color, thickness, closed && !repeatsFirstPoint, m_AntiAliased, drawItemIndex,
+				isGradientArcLength ? m_TempPoints.Data() : nullptr, isGradientWorldSpace ? &minMax : nullptr,
+				repeatsFirstPoint ? &m_Path[numPoints - 2] : nullptr, repeatsFirstPoint ? &m_Path[1] : nullptr);
+		}
+		break;
 		case EPenStyle::Dashed:
-		{
-			const f32 dashLen = m_CurrentPen.GetDashLength();
-			const f32 gapLen = m_CurrentPen.GetDashGap();
-
-			f32  dashOffset = 0.0f;
-			bool inDash = true;
-			m_CurrentPen.InitDashState(dashOffset, inDash);
-
-			const int numPoints = (int)m_Path.Size();
-
-			for (int i = 0; i < numPoints; ++i)
-			{
-				if (!closed && i == numPoints - 1)
-					break;
-
-				const int  nextIdx = (i + 1) % numPoints;
-				const FVec2 p0 = m_Path[i];
-				const FVec2 p1 = m_Path[nextIdx];
-				const f32  segLen = FVec2::Distance(p0, p1);
-
-				if (segLen < 0.001f)
-					continue;
-
-				const FVec2 dir = (p1 - p0) / segLen;
-				const f32  t0 = isGradientArcLength ? m_TempPoints[i] : 0.0f;
-				const f32  t1 = !isGradientArcLength ? 0.0f : nextIdx == 0 ? 1.0f : m_TempPoints[nextIdx]; // back at the first point, the line has gone all the way round
-
-				f32 segPos = 0.0f;
-				while (segPos < segLen - 0.001f)
-				{
-					const f32 remaining = segLen - segPos;
-
-					if (inDash)
-					{
-						const f32 drawLen = FMath::Min(remaining, dashLen - dashOffset);
-						const f32 aFrac = segPos / segLen;
-						const f32 bFrac = (segPos + drawLen) / segLen;
-
-						FVec2 pts[2] = { p0 + dir * segPos, p0 + dir * (segPos + drawLen) };
-						f32  uvs[2] = { t0 + (t1 - t0) * aFrac, t0 + (t1 - t0) * bFrac };
-
-						m_DrawList->AddPolyLine(pts, 2, color, thickness, false, m_AntiAliased, drawItemIndex,
-							isGradientArcLength ? uvs : nullptr, isGradientWorldSpace ? &minMax : nullptr);
-
-						dashOffset += drawLen;
-						segPos += drawLen;
-
-						if (dashOffset >= dashLen - 0.001f)
-						{
-							dashOffset = 0.0f;
-							inDash = false;
-						}
-					}
-					else
-					{
-						const f32 skipLen = FMath::Min(remaining, gapLen - dashOffset);
-						dashOffset += skipLen;
-						segPos += skipLen;
-
-						if (dashOffset >= gapLen - 0.001f)
-						{
-							dashOffset = 0.0f;
-							inDash = true;
-						}
-					}
-				}
-			}
-		}
-		break;
 		case EPenStyle::Dotted:
-		{
-			constexpr f32 dotLen = 2.0f;
-			const f32     gapLen = m_CurrentPen.GetDashGap();
-
-			f32  dashOffset = 0.0f;
-			bool inDash = true;
-			m_CurrentPen.InitDashState(dashOffset, inDash);
-
-			const int numPoints = (int)m_Path.Size();
-
-			for (int i = 0; i < numPoints; ++i)
-			{
-				if (!closed && i == numPoints - 1)
-					break;
-
-				const int  nextIdx = (i + 1) % numPoints;
-				const FVec2 p0 = m_Path[i];
-				const FVec2 p1 = m_Path[nextIdx];
-				const f32  segLen = FVec2::Distance(p0, p1);
-
-				if (segLen < 0.001f)
-					continue;
-
-				const FVec2 dir = (p1 - p0) / segLen;
-				const f32  t0 = isGradientArcLength ? m_TempPoints[i] : 0.0f;
-				const f32  t1 = !isGradientArcLength ? 0.0f : nextIdx == 0 ? 1.0f : m_TempPoints[nextIdx]; // back at the first point, the line has gone all the way round
-
-				f32 segPos = 0.0f;
-				while (segPos < segLen - 0.001f)
-				{
-					const f32 remaining = segLen - segPos;
-
-					if (inDash)
-					{
-						const f32 drawLen = FMath::Min(remaining, dotLen - dashOffset);
-						const f32 aFrac = segPos / segLen;
-						const f32 bFrac = (segPos + drawLen) / segLen;
-
-						FVec2 pts[2] = { p0 + dir * segPos, p0 + dir * (segPos + drawLen) };
-						f32  uvs[2] = { t0 + (t1 - t0) * aFrac, t0 + (t1 - t0) * bFrac };
-
-						m_DrawList->AddPolyLine(pts, 2, color, thickness, false, m_AntiAliased, drawItemIndex,
-							isGradientArcLength ? uvs : nullptr, isGradientWorldSpace ? &minMax : nullptr);
-
-						dashOffset += drawLen;
-						segPos += drawLen;
-
-						if (dashOffset >= dotLen - 0.001f)
-						{
-							dashOffset = 0.0f;
-							inDash = false;
-						}
-					}
-					else
-					{
-						const f32 skipLen = FMath::Min(remaining, gapLen - dashOffset);
-						dashOffset += skipLen;
-						segPos += skipLen;
-
-						if (dashOffset >= gapLen - 0.001f)
-						{
-							dashOffset = 0.0f;
-							inDash = true;
-						}
-					}
-				}
-			}
-		}
-		break;
+			StrokeDashes(closed, color, drawItemIndex, isGradientArcLength, isGradientWorldSpace ? &minMax : nullptr);
+			break;
 		}
 
 		return true;
+	}
+
+	void FPainter::StrokeDashes(bool closed, u32 color, u32 drawItemIndex, bool isGradientArcLength, const FRect* gradientRect)
+	{
+		constexpr f32 dotLen = 2.0f;
+		const f32 dashLen = m_CurrentPen.GetStyle() == EPenStyle::Dotted ? dotLen : m_CurrentPen.GetDashLength();
+		const f32 gapLen = m_CurrentPen.GetDashGap();
+
+		f32  dashOffset = 0.0f;
+		bool inDash = true;
+		m_CurrentPen.InitDashState(dashOffset, inDash);
+
+		const bool startsInDash = inDash;
+
+		// Each dash is one line with all the path's points inside it, so that it bends around corners without gaps.
+		m_DashPoints.Clear();
+		m_DashGradientPositions.Clear();
+		m_DashStarts.Clear();
+		bool isNewDash = true;
+
+		const int numPoints = (int)m_Path.Size();
+		const int segCount = closed ? numPoints : numPoints - 1;
+
+		for (int i = 0; i < segCount; ++i)
+		{
+			const int  nextIdx = (i + 1) % numPoints;
+			const FVec2 p0 = m_Path[i];
+			const FVec2 p1 = m_Path[nextIdx];
+			const f32  segLen = FVec2::Distance(p0, p1);
+
+			if (segLen < 0.001f)
+				continue;
+
+			const f32  t0 = isGradientArcLength ? m_TempPoints[i] : 0.0f;
+			const f32  t1 = !isGradientArcLength ? 0.0f : nextIdx == 0 ? 1.0f : m_TempPoints[nextIdx]; // back at the first point, the line has gone all the way round
+
+			auto addPoint = [&] (f32 segPos)
+			{
+				m_DashPoints.Insert(p0 + (p1 - p0) * (segPos / segLen));
+				m_DashGradientPositions.Insert(t0 + (t1 - t0) * (segPos / segLen));
+			};
+
+			f32 segPos = 0.0f;
+			while (segPos < segLen - 0.001f)
+			{
+				const f32 partLen = FMath::Min(segLen - segPos, (inDash ? dashLen : gapLen) - dashOffset);
+
+				if (inDash)
+				{
+					if (isNewDash)
+					{
+						m_DashStarts.Insert((int)m_DashPoints.Size());
+						addPoint(segPos);
+						isNewDash = false;
+					}
+					addPoint(segPos + partLen);
+				}
+
+				dashOffset += partLen;
+				segPos += partLen;
+
+				if (dashOffset >= (inDash ? dashLen : gapLen) - 0.001f)
+				{
+					dashOffset = 0.0f;
+					inDash = !inDash;
+					isNewDash = true;
+				}
+			}
+		}
+
+		const int dashCount = (int)m_DashStarts.Size();
+		const int dashPointCount = (int)m_DashPoints.Size();
+
+		// The last dash then goes on as the first one. They stay two lines, because the gradient jumps from 1 to 0 between them.
+		const bool joinsAround = closed && startsInDash && !isNewDash;
+
+		for (int i = 0; i < dashCount; i++)
+		{
+			const int start = m_DashStarts[i];
+			const int end = i + 1 < dashCount ? m_DashStarts[i + 1] : dashPointCount;
+
+			m_DrawList->AddPolyLine(m_DashPoints.Data() + start, end - start, color, m_CurrentPen.GetThickness(), false, m_AntiAliased, drawItemIndex,
+				isGradientArcLength ? m_DashGradientPositions.Data() + start : nullptr, gradientRect,
+				joinsAround && i == 0 ? &m_DashPoints[dashPointCount - 2] : nullptr,
+				joinsAround && i == dashCount - 1 ? &m_DashPoints[1] : nullptr);
+		}
 	}
 
 	bool FPainter::PathFillInternal()

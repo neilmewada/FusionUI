@@ -34,10 +34,15 @@ namespace Fusion::Tests
 
 		void Stroke(EPenStyle style, EGradientSpace space, f32 offset = 0, std::vector<FVec2> line = {})
 		{
+			FPen pen = FPen::Gradient(FGradient::Linear().AddStop(FColor(1, 0, 0), 0).AddStop(FColor(0, 0, 1), 1), 4);
+			Stroke(pen.Style(style).GradientSpace(space).GradientOffset(offset), std::move(line));
+		}
+
+		void Stroke(const FPen& pen, std::vector<FVec2> line = {})
+		{
 			Ref<StrokedBox> box = NewObject<StrokedBox>(nullptr);
 			box->Size = FVec2(100, 100);
-			box->Pen = FPen::Gradient(FGradient::Linear().AddStop(FColor(1, 0, 0), 0).AddStop(FColor(0, 0, 1), 1), 4);
-			box->Pen.Style(style).GradientSpace(space).GradientOffset(offset);
+			box->Pen = pen;
 			box->Line = std::move(line);
 			Show(box);
 		}
@@ -127,6 +132,40 @@ namespace Fusion::Tests
 			// Just beside the seam on both sides, since a point right on it belongs to the start and the end.
 			for (FVec2 point : { FVec2(9, 8.8f), FVec2(8.8f, 9), FVec2(11, 10.8f), FVec2(10.8f, 11) })
 				EXPECT_EQ(frame.CoversAt(point).size(), 1u) << "at (" << point.x << ", " << point.y << "), space " << (int)space;
+		}
+	}
+
+	// Each side is 80 long, a multiple of both patterns, so every corner is at the same place in the pattern.
+	TEST_F(GradientPenTest, DashesAndDotsGoAroundCorners)
+	{
+		const FGradient gradient = FGradient::Linear().AddStop(FColor(1, 0, 0), 0).AddStop(FColor(0, 0, 1), 1);
+		const FPen dashed = FPen::Dashed(FColors::White, 4, 30, 10).DashPhase(15);
+		const FPen dotted = FPen::Dotted(FColors::White, 4, 8).DashPhase(1);
+
+		FPen pens[] = { dashed, dotted, FPen::Gradient(gradient, 4), FPen::Gradient(gradient, 4) };
+		pens[2].Style(EPenStyle::Dashed).DashLength(30).DashGap(10).DashPhase(15).GradientSpace(EGradientSpace::ArcLength);
+		pens[3].Style(EPenStyle::Dashed).DashLength(30).DashGap(10).DashPhase(15).GradientSpace(EGradientSpace::WorldSpace);
+
+		for (int i = 0; i < 4; i++)
+		{
+			Stroke(pens[i]);
+
+			const FFrameReader frame(LastFrame());
+			for (FVec2 point : { FVec2(9, 8.8f), FVec2(8.8f, 9), FVec2(91, 8.8f), FVec2(91.2f, 9), FVec2(91, 91.2f), FVec2(91.2f, 91), FVec2(9, 91.2f), FVec2(8.8f, 91) })
+				EXPECT_EQ(frame.CoversAt(point).size(), 1u) << "pen " << i << " at (" << point.x << ", " << point.y << ")";
+		}
+	}
+
+	TEST_F(GradientPenTest, CornersInAGapStayEmpty)
+	{
+		// The second one ends its dash exactly at the corner.
+		for (f32 phase : { 35.0f, 30.0f })
+		{
+			Stroke(FPen::Dashed(FColors::White, 4, 30, 10).DashPhase(phase));
+
+			const FFrameReader frame(LastFrame());
+			for (FVec2 point : { FVec2(9, 8.8f), FVec2(8.8f, 9), FVec2(91, 8.8f), FVec2(91.2f, 9), FVec2(91, 91.2f), FVec2(91.2f, 91), FVec2(9, 91.2f), FVec2(8.8f, 91) })
+				EXPECT_TRUE(frame.CoversAt(point).empty()) << "phase " << phase << " at (" << point.x << ", " << point.y << ")";
 		}
 	}
 }
