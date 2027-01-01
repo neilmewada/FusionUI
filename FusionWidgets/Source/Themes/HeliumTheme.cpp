@@ -308,6 +308,16 @@ namespace Fusion
 				}
 			}
 
+			// - Popup -
+
+			FUSION_STYLE(FPopup, "FPopup", Shape, Background, Border, Padding)
+			{
+				Shape      = hasCorners ? FRoundedRectangle(cornerRadius) : FRectangle();
+				Background = popupColor;
+				Border     = borderColor;
+				Padding    = FMargin(8, 8, 8, 8);
+			}
+
 			// - Menu -
 
 			FUSION_STYLE(FMenu, "FMenu", Shape, Background, Border, Padding)

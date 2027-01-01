@@ -33,7 +33,6 @@ public:
 		Ref<FPopup> popup;
 
 		FAssignNew(FPopup, popup)
-		.Style("PopupPanel")
 		.Policy(policy)
 		.Child(
 			FNew(FVerticalStack)
@@ -44,7 +43,6 @@ public:
 				.Text("Open nested")
 				.Style("Button.Accent")
 				.MinWidth(160)
-				.Height(32)
 				.OnClick([this, policy] (FButton* nestedButton)
 				{
 					OpenPanel(nestedButton, policy);
@@ -53,7 +51,6 @@ public:
 				FNew(FTextButton)
 				.Text("Close")
 				.Style("FButton")
-				.Height(32)
 				.OnClick([] (FButton* closeButton)
 				{
 					closeButton->GetParentSurface()->Close();
@@ -69,13 +66,11 @@ public:
 		Ref<FPopup> popup;
 
 		FAssignNew(FPopup, popup)
-		.Style("PopupPanel")
 		.Policy(policy)
 		.AcceptsKeyboard(true)
 		.Width(240) // A text input takes all the width it can get.
 		.Child(
 			FNew(FTextInput)
-			.Style("TextInput/Base")
 			.Placeholder("Click and type...")
 			.OnTextSubmitted([this] (const FString& text)
 			{
@@ -101,7 +96,6 @@ public:
 		Ref<FPopup> popup;
 
 		FAssignNew(FPopup, popup)
-		.Style("PopupPanel")
 		.Policy(policy)
 		.BlocksBackground(false)
 		.Child(
@@ -110,14 +104,12 @@ public:
 			.Spacing(6)
 			(
 				FNew(FLabel)
-				.Text("The window still works. Click the button again to close.")
-				.Style("Label/Text"),
+				.Text("The window still works. Click the button again to close."),
 
 				// Only possible from a non-blocking popup: popups inside a blocking one always open as its type.
 				FNew(FTextButton)
 				.Text("Open native from here")
 				.Style("Button.Accent")
-				.Height(32)
 				.OnClick([this] (FButton* nestedButton)
 				{
 					OpenPanel(nestedButton, EPopupPolicy::PreferNative);
@@ -219,6 +211,7 @@ public:
 		Name("Popup Samples");
 
 		Style("Window");
+		Padding(FMargin(15, 15, 15, 15));
 
 		auto openOverlay = [this] (FButton* button) { OpenPanel(button, EPopupPolicy::PreferOverlay); };
 		auto openNative = [this] (FButton* button) { OpenPanel(button, EPopupPolicy::PreferNative); };
@@ -235,12 +228,10 @@ public:
 			.Spacing(10)
 			(
 				FNew(FTextInput)
-				.Style("TextInput/Base")
 				.Placeholder("Type here, then open a popup: this keeps the focus"),
 
 				FNew(FLabel)
-				.Text("Blocking: click outside or press Escape to close")
-				.Style("Label/Text"),
+				.Text("Blocking: click outside or press Escape to close"),
 
 				FNew(FHorizontalStack)
 				.Spacing(10)
@@ -249,34 +240,29 @@ public:
 					.Text("Overlay")
 					.Style("Button.Accent")
 					.FillRatio(1.0f)
-					.Height(32)
 					.OnClick(openOverlay),
 
 					FNew(FTextButton)
 					.Text("Native")
 					.Style("Button.Accent")
 					.FillRatio(1.0f)
-					.Height(32)
 					.OnClick(openNative),
 
 					FNew(FTextButton)
 					.Text("Type in overlay")
 					.Style("Button.Accent")
 					.FillRatio(1.0f)
-					.Height(32)
 					.OnClick(typeInOverlay),
 
 					FNew(FTextButton)
 					.Text("Type in native")
 					.Style("Button.Accent")
 					.FillRatio(1.0f)
-					.Height(32)
 					.OnClick(typeInNative)
 				),
 
 				FNew(FLabel)
-				.Text("Non-blocking: only its button closes it")
-				.Style("Label/Text"),
+				.Text("Non-blocking: only its button closes it"),
 
 				FNew(FHorizontalStack)
 				.Spacing(10)
@@ -285,21 +271,18 @@ public:
 					.Text("Toggle overlay")
 					.Style("FButton")
 					.FillRatio(1.0f)
-					.Height(32)
 					.OnClick(toggleOverlay),
 
 					FNew(FTextButton)
 					.Text("Toggle native")
 					.Style("FButton")
 					.FillRatio(1.0f)
-					.Height(32)
 					.OnClick(toggleNative),
 
 					FNew(FTextButton)
 					.Text("Count clicks")
 					.Style("FButton")
 					.FillRatio(1.0f)
-					.Height(32)
 					.OnClick([this]
 					{
 						clicks++;
@@ -309,15 +292,13 @@ public:
 
 				FNew(FLabel)
 				.Assign(status)
-				.Text("Ready")
-				.Style("Label/Text"),
+				.Text("Ready"),
 
 				FNew(FLabel)
-				.Text("At a point: right-click the empty area below")
-				.Style("Label/Text"),
+				.Text("At a point: right-click the empty area below"),
 
 				FNew(FHorizontalStack)
-				.Spacing(5)
+				.Spacing(16)
 				.HAlign(EHAlign::Left)
 				(
 					FNew(FComboBox)
@@ -329,7 +310,7 @@ public:
 
 					FNew(FRadioGroup)
 					.Direction(EStackDirection::Horizontal)
-					.Spacing(5)
+					.Spacing(16)
 					.SelectedValue(0)
 					.OnSelectionChanged([this] (i64 value)
 					{
@@ -346,8 +327,7 @@ public:
 				.FillRatio(1.0f),
 
 				FNew(FLabel)
-				.Text("Placement: overlays flip and slide to stay in the window, native popups may leave it")
-				.Style("Label/Text"),
+				.Text("Placement: overlays flip and slide to stay in the window, native popups may leave it"),
 
 				FNew(FHorizontalStack)
 				.Spacing(10)
@@ -356,7 +336,6 @@ public:
 					.Text("Overlay")
 					.Style("FButton")
 					.Width(90)
-					.Height(32)
 					.OnClick(openOverlay),
 
 					FNew(FWidget)
@@ -368,14 +347,12 @@ public:
 					.Text("Native")
 					.Style("FButton")
 					.Width(90)
-					.Height(32)
 					.OnClick(openNative),
 
 					FNew(FTextButton)
 					.Text("Overlay")
 					.Style("FButton")
 					.Width(90)
-					.Height(32)
 					.OnClick(openOverlay)
 				)
 			)

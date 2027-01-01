@@ -213,7 +213,11 @@ namespace Fusion
 
 		Ref<FPopup> popup;
 
+		// The list draws its own background and border, so the theme's popup style would only add a frame around it.
 		FAssignNew(FPopup, popup)
+		.Background(FBrush())
+		.Border(FPen())
+		.Padding(FMargin())
 		.Width(GetLayoutSize().width)
 		.Child(
 			FNew(FListBox)
