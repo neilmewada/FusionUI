@@ -202,4 +202,75 @@ namespace Fusion::Tests
 			[](Scene& s) { s.Get<FScrollBox>("scroll").ScrollOffset(FVec2(0, 35)); },
 		});
 	}
+
+	class MinimumWindowSizeTest : public FWidgetTest
+	{
+	protected:
+
+		Ref<FDecoratedBox> box = NewObject<FDecoratedBox>(nullptr);
+
+		void SetUp() override
+		{
+			FWidgetTest::SetUp();
+			box->MinWidth(300);
+			box->MinHeight(200);
+		}
+	};
+
+	TEST_F(MinimumWindowSizeTest, IsTheRootWidgets)
+	{
+		Show(box);
+
+		EXPECT_EQ(MinimumWindowSize(), FVec2i(300, 200));
+	}
+
+	TEST_F(MinimumWindowSizeTest, IncludesPaddingAndMargin)
+	{
+		box->Padding(FMargin(1, 2, 3, 4));
+		box->Margin(FMargin(10, 20, 30, 40));
+		Show(box);
+
+		EXPECT_EQ(MinimumWindowSize(), FVec2i(344, 266));
+	}
+
+	TEST_F(MinimumWindowSizeTest, FollowsChanges)
+	{
+		Show(box);
+
+		box->MinWidth(500);
+		box->Padding(FMargin(5, 5, 5, 5));
+		Tick();
+		EXPECT_EQ(MinimumWindowSize(), FVec2i(510, 210));
+
+		box->MinWidth(0);
+		box->MinHeight(0);
+		box->Padding(FMargin());
+		Tick();
+		EXPECT_EQ(MinimumWindowSize(), FVec2i(0, 0));
+	}
+
+	TEST_F(MinimumWindowSizeTest, IsInTheUnitsOfTheOS)
+	{
+		Show(box, { 800, 600 }, 2.0f);
+		EXPECT_EQ(MinimumWindowSize(), FVec2i(300, 200));
+
+		GetPlatform().UsesPixels = true;
+		Tick();
+		EXPECT_EQ(MinimumWindowSize(), FVec2i(600, 400));
+
+		ChangeScale(1.5f, { 800, 600 });
+		Tick();
+		EXPECT_EQ(MinimumWindowSize(), FVec2i(450, 300));
+	}
+
+	// Otherwise a long text could keep the user from making the window smaller.
+	TEST_F(MinimumWindowSizeTest, IgnoresTheContent)
+	{
+		Ref<FDecoratedBox> child = NewObject<FDecoratedBox>(nullptr);
+		child->MinWidth(700);
+		box->Child(*child);
+		Show(box);
+
+		EXPECT_EQ(MinimumWindowSize(), FVec2i(300, 200));
+	}
 }

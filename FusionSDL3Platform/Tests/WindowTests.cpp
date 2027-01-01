@@ -52,4 +52,17 @@ namespace Fusion::Tests
 
 		EXPECT_EQ(Resizes, 1);
 	}
+
+	TEST_F(WindowTest, MinimumSizeGrowsASmallerWindow)
+	{
+		Backend.SetWindowMinimumSize(Window, FVec2i(500, 200));
+		Backend.PumpEvents();
+
+		EXPECT_EQ(Backend.GetWindowSize(Window), FVec2i(500, 300));
+
+		Backend.SetWindowSize(Window, FVec2i(100, 100));
+		Backend.PumpEvents();
+
+		EXPECT_EQ(Backend.GetWindowSize(Window), FVec2i(500, 200));
+	}
 }

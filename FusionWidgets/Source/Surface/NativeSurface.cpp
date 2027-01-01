@@ -157,6 +157,42 @@ namespace Fusion
 			app->GetPlatformBackend()->StopTextInput(m_WindowHandle);
 	}
 
+	void FNativeSurface::TickSurface()
+	{
+		// Before the layout, because the window may grow.
+		UpdateMinimumWindowSize();
+
+		Super::TickSurface();
+	}
+
+	void FNativeSurface::UpdateMinimumWindowSize()
+	{
+		// Popups are sized to fit their content, and the user can't resize them.
+		const bool isPopup = FEnumHasFlag(m_WindowInfo.WindowFlags, EPlatformWindowFlags::PopupMenu) ||
+			FEnumHasFlag(m_WindowInfo.WindowFlags, EPlatformWindowFlags::ToolTip);
+
+		Ref<FApplicationInstance> application = GetApplication();
+		if (isPopup || !application || m_WindowHandle.IsNull() || !GetRootWidget())
+			return;
+
+		// Checked each time instead of on changes, because it also depends on the style and the scale.
+		FVec2 size;
+		if (Ref<FWidget> widget = GetRootWidget()->GetChild(); widget && !widget->IsExcluded())
+		{
+			const FMargin margin = widget->Margin();
+			size = widget->GetMinimumContentSize() + FVec2(margin.left + margin.right, margin.top + margin.bottom);
+		}
+
+		size = size * GetWindowUnitScale();
+
+		const FVec2i minimumSize(FMath::CeilToInt(size.x), FMath::CeilToInt(size.y));
+		if (minimumSize == m_MinimumWindowSize)
+			return;
+
+		m_MinimumWindowSize = minimumSize;
+		application->GetPlatformBackend()->SetWindowMinimumSize(m_WindowHandle, minimumSize);
+	}
+
 	void FNativeSurface::OnWindowResized()
 	{
 		if (Ref<FApplicationInstance> application = GetApplication())

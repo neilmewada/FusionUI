@@ -123,6 +123,8 @@ namespace Fusion
 
         void SetWindowSize(FWindowHandle window, FVec2i size) override;
 
+        void SetWindowMinimumSize(FWindowHandle window, FVec2i size) override;
+
         void ShowWindow(FWindowHandle window) override;
 
 		f32 GetDpiScaleForWindow(FWindowHandle window) override;

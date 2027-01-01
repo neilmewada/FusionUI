@@ -61,6 +61,8 @@ namespace Fusion::Tests
 		FVec2 CenterOf(FWidget& widget) const;
 		FWidget* WidgetAt(FVec2 position) const { return m_Surface->HitTestWidget(position); }
 		Ref<FNativeSurface> GetSurface() const { return m_Surface; }
+		FFakePlatform& GetPlatform() const { return m_App->Platform; }
+		FVec2i MinimumWindowSize() const { return m_App->Platform.MinimumSizeOf(m_App->Window); }
 		IPtr<FRenderSnapshot> LastFrame() const { return m_App->Renderer.LastFrame(m_App->Window); }
 
 		//! @brief Fails the test if the colour can't be worked out, such as on text.

@@ -178,6 +178,9 @@ namespace Fusion
         //! @brief Resizes a window. The size is in OS units, not pixels.
         virtual void SetWindowSize(FWindowHandle window, FVec2i size) = 0;
 
+        //! @brief The smallest size the user can give a window, in OS units. A window that is smaller grows.
+        virtual void SetWindowMinimumSize(FWindowHandle window, FVec2i size) = 0;
+
         virtual void ShowWindow(FWindowHandle window) = 0;
 
         virtual f32 GetDpiScaleForWindow(FWindowHandle window) = 0;

@@ -49,6 +49,8 @@ namespace Fusion
 
         void OnWindowResized();
 
+        void TickSurface() override;
+
     protected:
 
         FWindowHandle m_WindowHandle = FWindowHandle::NullValue;
@@ -56,6 +58,11 @@ namespace Fusion
         WeakRef<FSurface> m_FocusedSurface;
 
     private:
+
+        //! @brief Keeps the user from making the window smaller than the MinWidth and MinHeight of its widget.
+        void UpdateMinimumWindowSize();
+
+        FVec2i m_MinimumWindowSize;
 
         FString m_InitialTitle;
         FVec2i m_InitialSize;

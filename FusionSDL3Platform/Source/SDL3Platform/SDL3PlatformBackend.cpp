@@ -600,6 +600,22 @@ namespace Fusion
 		sdlWindow->SetPosition(position - parentPosition);
 	}
 
+	void FSDL3PlatformBackend::SetWindowMinimumSize(FWindowHandle window, FVec2i size)
+	{
+		if (!m_WindowsByHandle.Contains(window))
+		{
+			return;
+		}
+
+		FSDL3PlatformWindow* sdlWindow = m_WindowsByHandle[window];
+		if (!sdlWindow)
+		{
+			return;
+		}
+
+		sdlWindow->SetMinimumSize(size);
+	}
+
 	void FSDL3PlatformBackend::SetWindowSize(FWindowHandle window, FVec2i size)
 	{
 		if (!m_WindowsByHandle.Contains(window))

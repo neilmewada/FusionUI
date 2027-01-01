@@ -26,6 +26,8 @@ namespace Fusion
 		FVec2i GetPosition();
 		void SetPosition(FVec2i position);
 		void SetSize(FVec2i size);
+
+		void SetMinimumSize(FVec2i size);
 		void Show();
 
 		f32 GetDpiScale();

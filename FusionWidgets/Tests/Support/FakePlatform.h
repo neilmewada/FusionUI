@@ -33,6 +33,11 @@ namespace Fusion::Tests
 
 		//! @brief Scale of the next window that opens.
 		void SetNextWindowScale(f32 scale) { m_NextScale = scale; }
+
+		//! @brief True as on Windows, where OS units are pixels. False as on macOS, where they are UI units.
+		bool UsesPixels = false;
+		FVec2i MinimumSizeOf(FWindowHandle window) const { return m_Windows.at(window.Get()).MinimumSize; }
+
 		void ResizeWindow(FWindowHandle window, FVec2i size);
 
 		//! @brief As if moved to another monitor. `size` is the new size in UI units.
@@ -76,11 +81,12 @@ namespace Fusion::Tests
 		void DestroyWindow(FWindowHandle window) override;
 		ETitleBarStyle GetWindowTitleBarStyle(FWindowHandle) override { return ETitleBarStyle::Default; }
 		FVec2i GetWindowSizeInPixels(FWindowHandle window) override;
-		FVec2i GetWindowSize(FWindowHandle window) override { return m_Windows.at(window.Get()).Size; }
+		FVec2i GetWindowSize(FWindowHandle window) override { return UsesPixels ? GetWindowSizeInPixels(window) : m_Windows.at(window.Get()).Size; }
 		FVec2i GetWindowPosition(FWindowHandle) override { return {}; }
 		FRect GetMonitorWorkArea(FVec2i) override { return {}; }
 		void SetWindowPosition(FWindowHandle, FVec2i) override {}
 		void SetWindowSize(FWindowHandle, FVec2i) override {}
+		void SetWindowMinimumSize(FWindowHandle window, FVec2i size) override { m_Windows.at(window.Get()).MinimumSize = size; }
 		void ShowWindow(FWindowHandle) override {}
 		FVec2 GetMousePosition(FWindowHandle) override { return GetGlobalMousePosition(); }
 		f32 GetDpiScaleForWindow(FWindowHandle window) override { return m_Windows.at(window.Get()).Scale; }
@@ -92,6 +98,7 @@ namespace Fusion::Tests
 		{
 			FVec2i Size;
 			f32 Scale = 1.0f;
+			FVec2i MinimumSize;
 		};
 
 		IFPlatformEventSink* m_Sink = nullptr;

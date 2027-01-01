@@ -100,7 +100,7 @@ namespace Fusion
 			FSDL3Platform::SetupWindow(m_SdlWindow, info);
 
 		    SDL_SetWindowPosition(m_SdlWindow, x, y);
-			SDL_SetWindowMinimumSize(m_SdlWindow, 32, 32);
+			SetMinimumSize(FVec2i());
 
 			if (parentWindow != nullptr)
 			{
@@ -161,6 +161,14 @@ namespace Fusion
 	void FSDL3PlatformWindow::SetSize(FVec2i size)
 	{
 		SDL_SetWindowSize(m_SdlWindow, size.width, size.height);
+	}
+
+	void FSDL3PlatformWindow::SetMinimumSize(FVec2i size)
+	{
+		// Below this, a window is too small to grab and make larger again.
+		constexpr int smallest = 32;
+
+		SDL_SetWindowMinimumSize(m_SdlWindow, FMath::Max(size.width, smallest), FMath::Max(size.height, smallest));
 	}
 
 	void FSDL3PlatformWindow::Show()
