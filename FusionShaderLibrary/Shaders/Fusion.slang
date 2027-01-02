@@ -55,6 +55,7 @@ float ClipAlpha(FUIDrawItem item, float2 layerPos)
 // ---------------------------------------------------------
 // - Images -
 
+//! Images share one big atlas texture, so the sampler can't tile them or stop at their edges. This does both by hand.
 float4 ImageColor(FUIDrawItem item, float2 uv)
 {
     const bool tileX = item.drawItemFlags & EUIDrawItemFlags::TextureTileX;
@@ -63,6 +64,7 @@ float4 ImageColor(FUIDrawItem item, float2 uv)
     // 0 to 1 across one copy of the image
     float2 imageUV = (uv - item.imageFitOffset) / item.imageFitSize;
 
+    // The step to the next pixel, which tells the sampler how much of the image this pixel covers.
     // Must come before frac(): its jump from 1 to 0 would blur the edges between tiles.
     const float2 dx = ddx(imageUV);
     const float2 dy = ddy(imageUV);
@@ -70,12 +72,15 @@ float4 ImageColor(FUIDrawItem item, float2 uv)
     if (tileX) imageUV.x = frac(imageUV.x);
     if (tileY) imageUV.y = frac(imageUV.y);
 
+    // Past the edges of this image, the atlas holds other images.
     const bool outsideX = imageUV.x < 0 || imageUV.x > 1;
     const bool outsideY = imageUV.y < 0 || imageUV.y > 1;
     if (outsideX || outsideY)
         return float4(0, 0, 0, 0);
 
     const float2 atlasUV = lerp(item.imageUVMin, item.imageUVMax, imageUV);
+
+    // dx and dy are steps across the image, but SampleGrad needs steps across the whole atlas.
     const float2 atlasScale = item.imageUVMax - item.imageUVMin;
     return _TextureArray.SampleGrad(_Sampler, float3(atlasUV, item.textureIndex), dx * atlasScale, dy * atlasScale);
 }
