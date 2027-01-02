@@ -182,7 +182,7 @@ namespace Fusion
                     out.GetStops()[i].Color = FColor::Lerp(a.GetStops()[i].Color, b.GetStops()[i].Color, t);
                     out.GetStops()[i].Position = a.GetStops()[i].Position + (b.GetStops()[i].Position - a.GetStops()[i].Position) * t;
                 }
-                out.SetAngle(a.GetAngle() + (b.GetAngle() - a.GetAngle()) * t);
+                LerpShape(out, a, b, t);
                 return out;
             }
 
@@ -190,7 +190,7 @@ namespace Fusion
             // sample each gradient at every Position, then lerp the sampled colors.
             FGradient out;
             out.SetType(t < 0.5f ? a.GetType() : b.GetType());
-            out.SetAngle(a.GetAngle() + (b.GetAngle() - a.GetAngle()) * t);
+            LerpShape(out, a, b, t);
 
             int ai = 0, bi = 0;
             const int na = (int)a.GetStops().Size();
@@ -235,14 +235,14 @@ namespace Fusion
                     out.GetStops()[i].Color = FAnimatable<FColor>::Add(a.GetStops()[i].Color, b.GetStops()[i].Color);
                     out.GetStops()[i].Position = a.GetStops()[i].Position + b.GetStops()[i].Position;
                 }
-                out.SetAngle(a.GetAngle() + b.GetAngle());
+                AddShape(out, a, b);
                 return out;
             }
 
             // Different counts: union merge
             FGradient out;
             out.SetType(a.GetType());
-            out.SetAngle(a.GetAngle() + b.GetAngle());
+            AddShape(out, a, b);
 
             int ai = 0, bi = 0;
             const int na = (int)a.GetStops().Size();
@@ -277,6 +277,8 @@ namespace Fusion
                 out.GetStops()[i].Position = a.GetStops()[i].Position * s;
             }
             out.SetAngle(a.GetAngle() * s);
+            out.SetCenter(a.GetCenter() * s);
+            out.SetRadius(a.GetRadius() * s);
             return out;
         }
 
@@ -284,10 +286,28 @@ namespace Fusion
         {
             ZoneScoped;
 
-            f32 mag = v.GetAngle() * v.GetAngle();
-            for (int i = 0; i < (int)v.GetStops().Size(); i++)
-                mag += FAnimatable<FColor>::SquaredMagnitude(v.GetStops()[i].Color);
+            f32 mag = v.GetAngle() * v.GetAngle() + v.GetCenter().GetSqrMagnitude() + v.GetRadius() * v.GetRadius();
+            for (const FGradientStop& stop : v.GetStops())
+                mag += FAnimatable<FColor>::SquaredMagnitude(stop.Color) + stop.Position * stop.Position;
             return mag;
+        }
+
+    private:
+
+        // - Everything but the stops -
+
+        static void LerpShape(FGradient& out, const FGradient& a, const FGradient& b, f32 t)
+        {
+            out.SetAngle(a.GetAngle() + (b.GetAngle() - a.GetAngle()) * t);
+            out.SetCenter(a.GetCenter() + (b.GetCenter() - a.GetCenter()) * t);
+            out.SetRadius(a.GetRadius() + (b.GetRadius() - a.GetRadius()) * t);
+        }
+
+        static void AddShape(FGradient& out, const FGradient& a, const FGradient& b)
+        {
+            out.SetAngle(a.GetAngle() + b.GetAngle());
+            out.SetCenter(a.GetCenter() + b.GetCenter());
+            out.SetRadius(a.GetRadius() + b.GetRadius());
         }
     };
 
@@ -416,10 +436,7 @@ namespace Fusion
 
             if (v.HasGradient())
             {
-                const FGradient& g = v.GetGradient();
-                for (int i = 0; i < (int)g.GetStops().Size(); i++)
-                    mag += FAnimatable<FColor>::SquaredMagnitude(g.GetStops()[i].Color);
-                mag += g.GetAngle() * g.GetAngle();
+                mag += FAnimatable<FGradient>::SquaredMagnitude(v.GetGradient());
             }
 
             return mag;
@@ -615,10 +632,7 @@ namespace Fusion
 
             if (v.GetBrushStyle() == EBrushStyle::Gradient)
             {
-                const FGradient& g = v.GetGradient();
-                for (int i = 0; i < (int)g.GetStops().Size(); i++)
-                    mag += FAnimatable<FColor>::SquaredMagnitude(g.GetStops()[i].Color);
-                mag += g.GetAngle() * g.GetAngle();
+                mag += FAnimatable<FGradient>::SquaredMagnitude(v.GetGradient());
             }
 
             return mag;

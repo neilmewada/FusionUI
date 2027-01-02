@@ -65,6 +65,8 @@ namespace Fusion
 
         void SetType(EGradientType type) { m_Type = type; }
         void SetAngle(f32 angle)         { m_Angle = angle; }
+        void SetCenter(FVec2 center)     { m_Center = center; }
+        void SetRadius(f32 radius)       { m_Radius = radius; }
 
     private:
 
