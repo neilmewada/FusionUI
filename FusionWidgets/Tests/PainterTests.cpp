@@ -501,6 +501,141 @@ namespace Fusion::Tests
 		EXPECT_EQ(FAnimatable<FPen>::Lerp(flat, round, 0.7f).GetCap(), EPenCap::Round);
 	}
 
+	class FlatEndTest : public PenCapTest
+	{
+	protected:
+
+		//! @brief The alpha at a point, or 0 if nothing is drawn there. Fails if something is drawn twice.
+		static f32 AlphaAt(const FFrameReader& frame, FVec2 point)
+		{
+			const std::vector<FCover> covers = frame.CoversAt(point);
+			EXPECT_LE(covers.size(), 1u) << "at (" << point.x << ", " << point.y << ")";
+			return covers.empty() ? 0.0f : covers[0].Color.w;
+		}
+
+		//! @brief How much of the line there is along y = 50.1, which is its length if nothing gets lost.
+		static f32 LengthDrawn(const FFrameReader& frame)
+		{
+			f32 sum = 0;
+			for (f32 x = 5.013f; x < 95; x += 0.05f)
+				for (const FCover& cover : frame.CoversAt(FVec2(x, 50.1f)))
+					sum += cover.Color.w * 0.05f;
+			return sum;
+		}
+	};
+
+	TEST_F(FlatEndTest, FadesOverOnePixel)
+	{
+		for (int degrees = 0; degrees < 360; degrees += 35)
+		{
+			const f32 angle = (f32)degrees * FMath::PI / 180.0f;
+			const FVec2 along(std::cos(angle), std::sin(angle)), side(-along.y, along.x), start(50, 50), end = start + along * 30;
+			const FFrameReader frame = Stroke(FPen(FColors::White, 20), { start, end });
+
+			for (f32 across : { -7.3f, 0.2f, 6.1f })
+			{
+				for (f32 beyond : { -0.7f, -0.3f, 0.0f, 0.3f, 0.7f })
+				{
+					const f32 expected = std::clamp(0.5f - beyond, 0.0f, 1.0f);
+					EXPECT_NEAR(AlphaAt(frame, end + along * beyond + side * across), expected, 0.01f) << degrees << " degrees, " << beyond << " beyond the end";
+					EXPECT_NEAR(AlphaAt(frame, start - along * beyond + side * across), expected, 0.01f) << degrees << " degrees, " << beyond << " before the start";
+				}
+			}
+		}
+	}
+
+	TEST_F(FlatEndTest, StaysSharpOnAPixelEdge)
+	{
+		const FFrameReader frame = Stroke(FPen(FColors::White, 20), { { 30, 50 }, { 70, 50 } });
+
+		// The centers of the pixels on both sides of each end.
+		EXPECT_NEAR(AlphaAt(frame, FVec2(69.499f, 51)), 1, 0.01f);
+		EXPECT_NEAR(AlphaAt(frame, FVec2(70.501f, 51)), 0, 0.01f);
+		EXPECT_NEAR(AlphaAt(frame, FVec2(30.501f, 51)), 1, 0.01f);
+		EXPECT_NEAR(AlphaAt(frame, FVec2(29.499f, 51)), 0, 0.01f);
+	}
+
+	TEST_F(FlatEndTest, ThinLine)
+	{
+		const FFrameReader frame = Stroke(FPen(FColors::White, 1), { { 30, 50 }, { 70, 50 } });
+
+		EXPECT_NEAR(AlphaAt(frame, FVec2(69, 50.01f)), 1, 0.02f);
+		EXPECT_NEAR(AlphaAt(frame, FVec2(70.2f, 50.01f)), 0.3f, 0.02f);
+		EXPECT_NEAR(AlphaAt(frame, FVec2(29.8f, 50.01f)), 0.3f, 0.02f);
+	}
+
+	TEST_F(FlatEndTest, IsHardWithoutAntiAliasing)
+	{
+		box->AntiAliased = false;
+		const FFrameReader frame = Stroke(FPen(FColors::White, 20), { { 30, 50 }, { 70, 50 } });
+
+		EXPECT_EQ(AlphaAt(frame, FVec2(69.9f, 51)), 1);
+		EXPECT_EQ(AlphaAt(frame, FVec2(70.1f, 51)), 0);
+	}
+
+	TEST_F(FlatEndTest, EveryDashFades)
+	{
+		const FFrameReader frame = Stroke(FPen::Dashed(FColors::White, 7, 3, 3), { { 20, 50 }, { 80, 50 } });
+
+		for (f32 x = 20; x < 80; x += 6)
+		{
+			EXPECT_NEAR(AlphaAt(frame, FVec2(x - 0.25f, 50.1f)), 0.25f, 0.01f) << x;
+			EXPECT_NEAR(AlphaAt(frame, FVec2(x + 0.25f, 50.1f)), 0.75f, 0.01f) << x;
+			EXPECT_NEAR(AlphaAt(frame, FVec2(x + 1.4f, 50.1f)), 1, 0.01f) << x;
+			EXPECT_NEAR(AlphaAt(frame, FVec2(x + 3.25f, 50.1f)), 0.25f, 0.01f) << x;
+			EXPECT_NEAR(AlphaAt(frame, FVec2(x + 4.5f, 50.1f)), 0, 0.01f) << x;
+		}
+	}
+
+	// Too short for a fade at both ends, so it gets fainter instead.
+	TEST_F(FlatEndTest, KeepsItsLength)
+	{
+		for (f32 length : { 0.1f, 0.4f, 0.9f, 1.0f, 1.03f, 1.5f, 3.0f, 20.0f })
+			EXPECT_NEAR(LengthDrawn(Stroke(FPen(FColors::White, 20), { { 50, 50 }, { 50 + length, 50 } })), length, 0.06f) << length;
+	}
+
+	// The fade can be longer than the last part of the line.
+	TEST_F(FlatEndTest, ManyPointsNearTheEnd)
+	{
+		FLine line;
+		for (int i = 0; i <= 100; i++)
+			line.push_back(FVec2(50 + (f32)i * 0.05f, 50));
+		line.push_back(line.back());
+		const FFrameReader frame = Stroke(FPen(FColors::White, 20), line);
+
+		EXPECT_NEAR(AlphaAt(frame, FVec2(55.25f, 51)), 0.25f, 0.02f);
+		EXPECT_NEAR(AlphaAt(frame, FVec2(54.75f, 51)), 0.75f, 0.02f);
+		EXPECT_NEAR(AlphaAt(frame, FVec2(49.75f, 51)), 0.25f, 0.02f);
+		EXPECT_NEAR(LengthDrawn(frame), 5, 0.06f);
+	}
+
+	// The first dash starts halfway, and the last one goes on into it.
+	TEST_F(FlatEndTest, DashWhereAnOutlineStartsIsWhole)
+	{
+		box->IsClosed = true;
+		const FFrameReader frame = Stroke(FPen::Dashed(FColors::White, 8, 10, 10).DashPhase(5), { { 50, 20 }, { 80, 20 }, { 80, 80 }, { 20, 80 }, { 20, 20 } });
+
+		for (f32 x : { 49.3f, 49.8f, 50.2f, 50.7f })
+			EXPECT_NEAR(AlphaAt(frame, FVec2(x, 20.1f)), 1, 0.01f) << x;
+		EXPECT_NEAR(AlphaAt(frame, FVec2(55.25f, 20.1f)), 0.25f, 0.01f);
+		EXPECT_NEAR(AlphaAt(frame, FVec2(44.75f, 20.1f)), 0.25f, 0.01f);
+	}
+
+	TEST_F(FlatEndTest, FullRingHasNoSeam)
+	{
+		FLine ring;
+		for (int i = 0; i <= 90; i++)
+		{
+			const f32 angle = FMath::PI * 2.0f * (f32)i / 90.0f;
+			ring.push_back(FVec2(50, 50) + FVec2(std::cos(angle), std::sin(angle)) * 30);
+		}
+		const FFrameReader frame = Stroke(FPen(FColors::White, 20), ring);
+
+		for (f32 x = 71.5f; x < 89; x += 0.7f)
+			for (f32 y : { 49.3f, 49.7f, 49.9f, 50.1f, 50.3f, 50.7f })
+				EXPECT_NEAR(AlphaAt(frame, FVec2(x, y)), 1, 0.01f) << "at (" << x << ", " << y << ")";
+	}
+
 	class FilledBox : public TestBox
 	{
 		FUSION_CLASS(FilledBox, TestBox)

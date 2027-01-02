@@ -71,6 +71,13 @@ namespace Fusion
         void AddRoundCap(const FVec2& center, const FVec2& sideNormal, const FVec2& direction, const FVec2& otherDirection, const FVec2* otherEnd, bool endsMeet, f32 innerRadius, f32 outerRadius,
             const FCapCorners& corners, u32 color, u32 drawItemIndex, const FDelegate<FVec2(FVec2 point)>& pointToUV);
 
+        //! @brief Fades a flat end to transparent over `fadeLength`.
+        void AddFlatEnd(const FVec2& center, const FVec2& sideNormal, const FVec2& direction, f32 fadeLength, f32 innerRadius, f32 outerRadius,
+            const FCapCorners& corners, u32 color, u32 drawItemIndex, const FDelegate<FVec2(FVec2 point)>& pointToUV);
+
+        //! @brief Copies a line into `shortenedPoints`, without the given lengths at its ends. Together they must be shorter than the line.
+        void ShortenLine(const FVec2* points, int numPoints, const f32* uvXValues, f32 length, f32 atStart, f32 atEnd);
+
     public:
 
         // - Types & Constants -
@@ -88,6 +95,8 @@ namespace Fusion
         FUIDrawCmdArray drawCmdArray;
 
         FTempPointsArray temporaryPoints;
+        FTempPointsArray shortenedPoints;
+        TStableGrowthArray<f32, 128> shortenedUVXValues;
         FUIVertex* vertexWritePtr = nullptr;
         FUIIndex* indexWritePtr = nullptr;
 

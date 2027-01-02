@@ -716,11 +716,11 @@ namespace Fusion
 
 			// An open line can still be a whole ring, such as an arc at 100%. Its ends then go on into each other.
 			bool joinsAround = repeatsFirstPoint;
-			if (!closed && isRound && numPoints > 3 && FVec2::Distance(m_Path[0], m_Path[numPoints - 1]) < 0.01f)
+			if (!closed && numPoints > 3 && FVec2::Distance(m_Path[0], m_Path[numPoints - 1]) < 0.01f)
 			{
 				const FVec2 out = (m_Path[1] - m_Path[0]).GetNormalized();
 				const FVec2 in = (m_Path[numPoints - 1] - m_Path[numPoints - 2]).GetNormalized();
-				joinsAround = out.x * in.x + out.y * in.y > 0.7f; // a sharper corner looks better round
+				joinsAround = out.x * in.x + out.y * in.y > 0.7f; // at a sharper corner, they stay two ends
 			}
 
 			m_DrawList->AddPolyLine(m_Path.Data(), numPoints, color, thickness, closed && !repeatsFirstPoint, m_AntiAliased, drawItemIndex,

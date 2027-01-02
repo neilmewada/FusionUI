@@ -119,6 +119,50 @@ namespace Fusion
         if ((color & ColorAlphaMask) == 0)
             return;
 
+        // A flat end fades over one pixel, half of it inside the line. So the solid part has to stop earlier.
+        bool fadesAtStart = antiAliased && !closed && !start.IsRound && !start.JoinsTo;
+        bool fadesAtEnd = antiAliased && !closed && !end.IsRound && !end.JoinsTo;
+        f32 fadeLength = fringeScale;
+
+        if (fadesAtStart || fadesAtEnd)
+        {
+            f32 length = 0.0f;
+            for (int i = 1; i < numPoints; i++)
+                length += FVec2::Distance(points[i - 1], points[i]);
+
+            if (length <= 0.0f)
+            {
+                fadesAtStart = fadesAtEnd = false;
+            }
+            else
+            {
+                f32 inside;
+                if (fadesAtStart && fadesAtEnd)
+                {
+                    // Something has to be left, because the line gets its direction from it.
+                    const f32 solidLength = FMath::Max(length - fringeScale, FMath::Min(length, 0.05f));
+                    inside = (length - solidLength) * 0.5f;
+
+                    // Too short for both fades, so it gets fainter instead of longer.
+                    if (length < fringeScale)
+                    {
+                        const u32 alpha = (u32)((f32)(color >> 24) * length / fringeScale + 0.5f);
+                        color = (color & ~ColorAlphaMask) | (alpha << 24);
+                    }
+                }
+                else
+                {
+                    inside = FMath::Min(fringeScale, length) * 0.5f;
+                    fadeLength = inside + fringeScale * 0.5f;
+                }
+
+                ShortenLine(points, numPoints, uvXValues, length, fadesAtStart ? inside : 0.0f, fadesAtEnd ? inside : 0.0f);
+                points = shortenedPoints.Data();
+                numPoints = (int)shortenedPoints.Size();
+                uvXValues = uvXValues ? shortenedUVXValues.Data() : nullptr;
+            }
+        }
+
         auto getUV = [&](int i, FVec2 pos) -> FVec2 {
             if (uvXValues)
                 return FVec2(uvXValues[i], 0.5f);
@@ -371,7 +415,7 @@ namespace Fusion
 
         const bool hasStartCap = !closed && start.IsRound && !start.JoinsTo;
         const bool hasEndCap = !closed && end.IsRound && !end.JoinsTo;
-        if (!hasStartCap && !hasEndCap)
+        if (!hasStartCap && !hasEndCap && !fadesAtStart && !fadesAtEnd)
             return;
 
         // The ends may repeat a point, so look for the first and last parts that have a length.
@@ -427,6 +471,101 @@ namespace Fusion
             AddRoundCap(points[numPoints - 1], FVec2(endDirection.y, -endDirection.x), endDirection, startDirection, end.OtherEnd, endsMeet, innerRadius, outerRadius, endCorners, color, drawItemIndex,
                 [&] (FVec2 point) { return getUV(numPoints - 1, point); });
         }
+
+        if (fadesAtStart)
+        {
+            AddFlatEnd(points[0], FVec2(-startDirection.y, startDirection.x), startDirection, fadeLength, innerRadius, outerRadius, startCorners, color, drawItemIndex,
+                [&] (FVec2 point) { return getUV(0, point); });
+        }
+        if (fadesAtEnd)
+        {
+            AddFlatEnd(points[numPoints - 1], FVec2(endDirection.y, -endDirection.x), endDirection, fadeLength, innerRadius, outerRadius, endCorners, color, drawItemIndex,
+                [&] (FVec2 point) { return getUV(numPoints - 1, point); });
+        }
+    }
+
+    void FUIDrawList::ShortenLine(const FVec2* points, int numPoints, const f32* uvXValues, f32 length, f32 atStart, f32 atEnd)
+    {
+        shortenedPoints.Clear();
+        shortenedUVXValues.Clear();
+
+        auto add = [&] (const FVec2& point, f32 uvX)
+        {
+            shortenedPoints.Insert(point);
+            shortenedUVXValues.Insert(uvX);
+        };
+        auto addPoint = [&] (int i) { add(points[i], uvXValues ? uvXValues[i] : 0.0f); };
+
+        const f32 from = atStart, to = length - atEnd;
+
+        // Points right next to a new end are left out. Rounding errors would turn the line in a wrong direction there.
+        constexpr f32 minDistance = 0.01f;
+
+        if (atStart <= 0.0f)
+            addPoint(0);
+
+        f32 passed = 0.0f;
+        for (int i = 1; i < numPoints; i++)
+        {
+            const f32 segmentLength = FVec2::Distance(points[i - 1], points[i]);
+            const f32 segmentEnd = passed + segmentLength;
+
+            auto addIfInside = [&] (f32 position)
+            {
+                if (position <= passed || position > segmentEnd)
+                    return;
+
+                const f32 t = (position - passed) / segmentLength;
+                add(points[i - 1] + (points[i] - points[i - 1]) * t, uvXValues ? uvXValues[i - 1] + (uvXValues[i] - uvXValues[i - 1]) * t : 0.0f);
+            };
+
+            if (atStart > 0.0f)
+                addIfInside(from);
+            if (segmentLength > 0.0f && segmentEnd > from + minDistance && segmentEnd < to - minDistance)
+                addPoint(i);
+            if (atEnd > 0.0f)
+                addIfInside(to);
+
+            passed = segmentEnd;
+        }
+
+        if (atEnd <= 0.0f)
+            addPoint(numPoints - 1);
+    }
+
+    void FUIDrawList::AddFlatEnd(const FVec2& center, const FVec2& sideNormal, const FVec2& direction, f32 fadeLength, f32 innerRadius, f32 outerRadius,
+        const FCapCorners& corners, u32 color, u32 drawItemIndex, const FDelegate<FVec2(FVec2 point)>& pointToUV)
+    {
+        ZoneScoped;
+
+        FUIDrawCmd& drawCmd = AcquireDrawCmd();
+
+        constexpr int indexCount = 18;
+        PrimReserve(4, indexCount);
+
+        auto add = [&] (f32 side) -> FUIIndex
+        {
+            const FVec2 position = center + sideNormal * side + direction * fadeLength;
+
+            vertexWritePtr->pos = position;
+            vertexWritePtr->uv = pointToUV(position);
+            vertexWritePtr->color = color & ~ColorAlphaMask;
+            vertexWritePtr->drawItemIndex = drawItemIndex;
+            vertexWritePtr++;
+            return vertexCurrentIdx++;
+        };
+
+        const FUIIndex outerA = add(outerRadius), innerA = add(innerRadius), innerB = add(-innerRadius), outerB = add(-outerRadius);
+
+        const FUIIndex indices[indexCount] = {
+            corners.InnerA, innerA, innerB,         innerB, corners.InnerB, corners.InnerA,
+            corners.InnerA, corners.OuterA, outerA, outerA, innerA, corners.InnerA,
+            corners.InnerB, innerB, outerB,         outerB, corners.OuterB, corners.InnerB
+        };
+        for (FUIIndex index : indices)
+            *indexWritePtr++ = index;
+
+        drawCmd.IndexCount += indexCount;
     }
 
     void FUIDrawList::AddRoundCap(const FVec2& center, const FVec2& sideNormal, const FVec2& direction, const FVec2& otherDirection, const FVec2* otherEnd, bool endsMeet, f32 innerRadius, f32 outerRadius,
