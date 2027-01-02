@@ -9,6 +9,7 @@ namespace Fusion
     public:
         virtual void Tick(f32 dt) = 0;
         virtual bool HasSettled() const = 0;
+        virtual void JumpToTarget() = 0;
         virtual ~IFSpringState() = default;
     };
 
@@ -21,18 +22,40 @@ namespace Fusion
                     std::function<void(const T&)> setter)
             : current(MoveTemp(current))
             , velocity(FAnimatable<T>::Identity())
-            , target(MoveTemp(target))
             , stiffness(stiffness)
             , damping(damping)
             , settleEpsilon(settleEpsilon)
             , setter(MoveTemp(setter))
-        {}
+        {
+            SetTarget(MoveTemp(target));
+        }
 
-        void SetTarget(T newTarget) { target = MoveTemp(newTarget); }
+        void SetTarget(T newTarget)
+        {
+            finalTarget = MoveTemp(newTarget);
+            target = finalTarget;
 
-        const T& GetTarget() const { return target; }
+            if constexpr (requires { FAnimatable<T>::PrepareSpring(current, target); })
+            {
+                FAnimatable<T>::PrepareSpring(current, target);
+                SetVelocity(velocity);
+            }
+        }
 
-        void SetVelocity(T value) { velocity = MoveTemp(value); }
+        const T& GetTarget() const { return finalTarget; }
+
+        //! @brief Starts from rest instead if the speed doesn't fit, such as a solid color's speed for a gradient.
+        void SetVelocity(T value)
+        {
+            if constexpr (requires { FAnimatable<T>::CanAdd(value, current); })
+            {
+                if (!FAnimatable<T>::CanAdd(value, current))
+                    value = FAnimatable<T>::Identity();
+            }
+            velocity = MoveTemp(value);
+        }
+
+        void JumpToTarget() override { setter(finalTarget); }
 
         const T& GetVelocity() const { return velocity; }
 
@@ -74,7 +97,8 @@ namespace Fusion
     private:
         T current;
         T velocity;
-        T target;
+        T target;      // in a form that can be mixed with current
+        T finalTarget; // as it was given
         f32 stiffness;
         f32 damping;
         f32 settleEpsilon;

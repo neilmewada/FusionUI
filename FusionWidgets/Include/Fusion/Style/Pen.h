@@ -81,6 +81,7 @@ namespace Fusion
 		// - Fluent setters -
 
 		FPen& Color(const FColor& color)       { m_Color = color;           return *this; }
+		FPen& SetGradient(const FGradient& gradient) { m_Gradient = gradient; return *this; } // not Gradient(), which makes a new pen
 		FPen& Thickness(f32 thickness)         { m_Thickness = thickness;   return *this; }
 		FPen& Style(EPenStyle style)           { m_Style = style;           return *this; }
 		FPen& DashLength(f32 length)           { m_DashLength = length;     return *this; }

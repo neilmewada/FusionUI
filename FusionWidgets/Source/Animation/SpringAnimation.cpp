@@ -38,6 +38,7 @@ namespace Fusion
 
         if (springState->HasSettled())
         {
+            springState->JumpToTarget(); // it only got very close
             m_State = EAnimationState::Completed;
             m_OnComplete.Broadcast();
         }

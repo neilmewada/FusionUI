@@ -335,6 +335,19 @@ namespace Fusion
         // Identity/zero value — needed for spring initial velocity
         static FPen Identity() { return FPen(); }
 
+        //! @brief Makes both pens gradients with the same stops if one is, without changing how they look. Add needs that.
+        static void PrepareSpring(FPen& current, FPen& target)
+        {
+            const FPen from = current;
+            current = LerpUnclamped(from, target, 0.0f);
+            target = LerpUnclamped(from, target, 1.0f);
+        }
+
+        static bool CanAdd(const FPen& a, const FPen& b)
+        {
+            return a.GetGradient().GetStops().Size() == b.GetGradient().GetStops().Size();
+        }
+
         // Spring arithmetic helpers
         static FPen Add(const FPen& a, const FPen& b)
         {
@@ -364,7 +377,7 @@ namespace Fusion
 
             if (a.HasGradient() && b.HasGradient())
             {
-                out.Gradient(FAnimatable<FGradient>::Add(a.GetGradient(), b.GetGradient()));
+                out.SetGradient(FAnimatable<FGradient>::Add(a.GetGradient(), b.GetGradient()));
             }
 
             return out;
@@ -384,7 +397,7 @@ namespace Fusion
 
             if (a.HasGradient())
             {
-                out.Gradient(FAnimatable<FGradient>::Scale(a.GetGradient(), s));
+                out.SetGradient(FAnimatable<FGradient>::Scale(a.GetGradient(), s));
             }
 
             return out;
@@ -505,6 +518,30 @@ namespace Fusion
         }
 
         static FBrush Identity() { return FBrush(); }
+
+        //! @brief Makes both brushes gradients with the same stops if one is, without changing how they look. Add needs that.
+        static void PrepareSpring(FBrush& current, FBrush& target)
+        {
+            const EBrushStyle from = current.GetBrushStyle();
+            const EBrushStyle to = target.GetBrushStyle();
+
+            // Nothing lies between an image and a color, so jump.
+            if (from != to && from != EBrushStyle::None && (from == EBrushStyle::Image || to == EBrushStyle::Image))
+            {
+                current = target;
+                return;
+            }
+
+            const FBrush start = current;
+            current = LerpUnclamped(start, target, 0.0f);
+            target = LerpUnclamped(start, target, 1.0f);
+        }
+
+        static bool CanAdd(const FBrush& a, const FBrush& b)
+        {
+            return a.GetBrushStyle() == b.GetBrushStyle() &&
+                a.GetGradient().GetStops().Size() == b.GetGradient().GetStops().Size();
+        }
 
         // Spring arithmetic helpers
         static FBrush Add(const FBrush& a, const FBrush& b)
