@@ -694,4 +694,31 @@ namespace Fusion::Tests
 		EXPECT_FLOAT_EQ(item.gradientRectSize.x, 80);
 		EXPECT_FLOAT_EQ(item.gradientRectSize.y, 40);
 	}
+
+	TEST(GradientTest, GlowFadesSmoothlyToTransparent)
+	{
+		const FGradient glow = FGradient::Glow(FColor(1, 0.5f, 0, 0.8f), FVec2(0.2f, 0.3f), 0.4f);
+		const auto& stops = glow.GetStops();
+
+		EXPECT_TRUE(glow.IsRadial());
+		EXPECT_EQ(glow.GetCenter(), FVec2(0.2f, 0.3f));
+		EXPECT_FLOAT_EQ(glow.GetRadius(), 0.4f);
+
+		ASSERT_GE(stops.Size(), 4);
+		EXPECT_FLOAT_EQ(stops[0].Position, 0);
+		EXPECT_FLOAT_EQ(stops[0].Color.a, 0.8f); // keeps the color's own alpha
+		EXPECT_FLOAT_EQ(stops.Last().Position, 1);
+		EXPECT_NEAR(stops.Last().Color.a, 0, 0.0001f);
+
+		// Only the alpha fades. A transparent black at the end would make the edge dirty.
+		EXPECT_EQ(stops.Last().Color.WithAlpha(1), FColor(1, 0.5f, 0));
+
+		for (SizeT i = 1; i < stops.Size(); ++i)
+			EXPECT_LT(stops[i].Color.a, stops[i - 1].Color.a);
+
+		// An even fade would lose the same amount at every stop.
+		const f32 firstDrop = stops[0].Color.a - stops[1].Color.a;
+		const f32 middleDrop = stops[stops.Size() / 2 - 1].Color.a - stops[stops.Size() / 2].Color.a;
+		EXPECT_LT(firstDrop, middleDrop * 0.5f);
+	}
 }

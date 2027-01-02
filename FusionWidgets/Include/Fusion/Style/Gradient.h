@@ -35,6 +35,9 @@ namespace Fusion
         static FGradient Radial(FVec2 center, f32 radius);
         static FGradient Conical(FVec2 center, f32 angle);
 
+        //! @brief A soft light: a radial gradient that fades from the color to transparent.
+        static FGradient Glow(const FColor& color, FVec2 center = FVec2(0.5f, 0.5f), f32 radius = 0.5f);
+
         // - Builder -
 
         FGradient& AddStop(FColor color, f32 position);

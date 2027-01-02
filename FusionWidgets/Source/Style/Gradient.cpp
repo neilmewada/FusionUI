@@ -30,6 +30,22 @@ namespace Fusion
         return g;
     }
 
+    FGradient FGradient::Glow(const FColor& color, FVec2 center, f32 radius)
+    {
+        constexpr int stopCount = 8;
+        FGradient g = Radial(center, radius);
+
+        // Fading at an even speed would leave a visible peak and edge, so this starts and ends slowly.
+        for (int i = 0; i < stopCount; i++)
+        {
+            const f32 position = (f32)i / (f32)(stopCount - 1);
+            const f32 fade = 0.5f + 0.5f * FMath::Cos(position * FMath::PI);
+            g.AddStop(color.WithAlpha(color.a * fade), position);
+        }
+
+        return g;
+    }
+
     FGradient& FGradient::AddStop(FColor color, f32 position)
     {
         m_Stops.Add({ color, position });
