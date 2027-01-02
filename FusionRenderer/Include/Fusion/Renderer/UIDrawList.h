@@ -51,6 +51,9 @@ namespace Fusion
 
         void AddConvexPolyFilled(const FVec2* points, int numPoints, u32 color, bool antiAliased, u32 drawItemIndex = 0, const FDelegate<FVec2(FVec2 point)>& pointToUV = {});
 
+        //! @brief Fills the space between two lines that don't cross. Point i of both lines makes one column.
+        void AddStripFilled(const FVec2* pointsA, const FVec2* pointsB, int numPoints, u32 color, bool antiAliased, u32 drawItemIndex = 0, const FDelegate<FVec2(FVec2 point)>& pointToUV = {});
+
         void AddQuad(const FRect& rect, FVec2 uvMin, FVec2 uvMax, u32 color, u32 drawItemIndex = 0);
 
         void AddQuadPoints(FVec2 tl, FVec2 tr, FVec2 br, FVec2 bl, FVec2 uvMin, FVec2 uvMax, u32 color, u32 drawItemIndex = 0);
@@ -82,6 +85,12 @@ namespace Fusion
 
         // - Types & Constants -
 
+        struct FStripColumn
+        {
+            FVec2 A, B;
+            f32 Coverage; // below 1 where the strip is thinner than a pixel
+        };
+
         using FTempPointsArray = TStableGrowthArray<FVec2, 128>;
         static constexpr u32 ColorAlphaMask = 0xff000000;
 
@@ -96,6 +105,7 @@ namespace Fusion
 
         FTempPointsArray temporaryPoints;
         FTempPointsArray shortenedPoints;
+        TStableGrowthArray<FStripColumn, 128> stripColumns;
         TStableGrowthArray<f32, 128> shortenedUVXValues;
         FUIVertex* vertexWritePtr = nullptr;
         FUIIndex* indexWritePtr = nullptr;

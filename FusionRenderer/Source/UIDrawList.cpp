@@ -780,6 +780,153 @@ namespace Fusion
         }
     }
 
+    void FUIDrawList::AddStripFilled(const FVec2* pointsA, const FVec2* pointsB, int numPoints, u32 color, bool antiAliased, u32 drawItemIndex, const FDelegate<FVec2(FVec2 point)>& pointToUV)
+    {
+        ZoneScoped;
+
+        if (pointsA == nullptr || pointsB == nullptr || numPoints < 2)
+            return;
+        if ((color & ColorAlphaMask) == 0)
+            return;
+
+        auto cross = [] (FVec2 a, FVec2 b) { return a.x * b.y - a.y * b.x; };
+
+        // Its sign tells which side of line A the strip is on.
+        f32 area = 0.0f;
+        for (int i = 1; i < numPoints; i++)
+        {
+            const FVec2 diagonal = pointsB[i] - pointsA[i - 1];
+            area += cross(pointsA[i] - pointsA[i - 1], diagonal) + cross(diagonal, pointsB[i - 1] - pointsA[i - 1]);
+        }
+        if (area == 0.0f)
+            return;
+
+        // - Columns -
+
+        stripColumns.Clear();
+        stripColumns.Insert({ pointsA[0], pointsB[0], antiAliased ? 0.0f : 1.0f });
+
+        for (int i = 1; i < numPoints; i++)
+        {
+            const FVec2 a0 = pointsA[i - 1], a1 = pointsA[i], b0 = pointsB[i - 1], b1 = pointsB[i];
+
+            if (!antiAliased)
+            {
+                stripColumns.Insert({ a1, b1, 1.0f });
+                continue;
+            }
+
+            // Measured straight across, since a steep strip is much thinner than it is tall.
+            const FVec2 directionA = a1 == a0 ? FVec2() : (a1 - a0).GetNormalized();
+            const FVec2 directionB = b1 == b0 ? FVec2() : (b1 - b0).GetNormalized();
+            auto getThickness = [&] (FVec2 gap)
+            {
+                const f32 across = FMath::Max(FMath::Abs(cross(directionA, gap)), FMath::Abs(cross(directionB, gap)));
+                const f32 height = FMath::Sqrt(FVec2::Dot(gap, gap));
+                return (across > height * 0.0001f ? across : height) / fringeScale; // nothing is across a jump straight up or down
+            };
+
+            const f32 thickness0 = getThickness(b0 - a0), thickness1 = getThickness(b1 - a1);
+
+            FStripColumn& previous = stripColumns.Last();
+            previous.Coverage = FMath::Max(previous.Coverage, FMath::Min(thickness0, 1.0f));
+
+            // Without a column where the strip gets a pixel thick, it would fade all the way to the next point.
+            if ((thickness0 < 1.0f && thickness1 > 1.0f) || (thickness0 > 1.0f && thickness1 < 1.0f))
+            {
+                const f32 t = (1.0f - thickness0) / (thickness1 - thickness0);
+                stripColumns.Insert({ FVec2::Lerp(a0, a1, t), FVec2::Lerp(b0, b1, t), 1.0f });
+            }
+
+            stripColumns.Insert({ a1, b1, FMath::Min(thickness1, 1.0f) });
+        }
+
+        const int numColumns = (int)stripColumns.Size();
+        const int numOutline = numColumns * 2;
+
+        // The outline goes along line A, then back along line B.
+        auto getOutlineB = [&] (int column) { return numOutline - 1 - column; };
+        auto getOutlinePoint = [&] (int i) { return i < numColumns ? stripColumns[i].A : stripColumns[getOutlineB(i)].B; };
+        auto getUV = [&] (FVec2 point) { return pointToUV.IsBound() ? pointToUV(point) : FVec2(0, 0); };
+
+        // Each outline point has an inner vertex, and with anti-aliasing a transparent outer one after it.
+        const int perPoint = antiAliased ? 2 : 1;
+        const int vertexCount = numOutline * perPoint;
+        const int indexCount = (numColumns - 1) * 6 + (antiAliased ? numOutline * 6 : 0);
+
+        FUIDrawCmd& drawCmd = AcquireDrawCmd();
+        PrimReserve(vertexCount, indexCount);
+
+        auto addQuad = [&] (int a, int b, int c, int d)
+        {
+            for (int corner : { a, b, c, a, c, d })
+                *indexWritePtr++ = vertexCurrentIdx + (FUIIndex)corner;
+        };
+        auto addVertex = [&] (FVec2 pos, FVec2 uv, u32 vertexColor)
+        {
+            vertexWritePtr->pos = pos;
+            vertexWritePtr->uv = uv;
+            vertexWritePtr->color = vertexColor;
+            vertexWritePtr->drawItemIndex = drawItemIndex;
+            vertexWritePtr++;
+        };
+
+        for (int i = 1; i < numColumns; i++)
+            addQuad((i - 1) * perPoint, i * perPoint, getOutlineB(i) * perPoint, getOutlineB(i - 1) * perPoint);
+
+        if (!antiAliased)
+        {
+            for (int i = 0; i < numOutline; i++)
+                addVertex(getOutlinePoint(i), getUV(getOutlinePoint(i)), color);
+        }
+        else
+        {
+            // Normals of the outline's sides, pointing out of the strip. Side i goes from point i to the next one.
+            temporaryPoints.Clear();
+            temporaryPoints.Insert(numOutline, FVec2());
+            FVec2* normals = temporaryPoints.Data();
+
+            FVec2 lastNormal;
+            for (int i = 0; i < numOutline * 2; i++) // twice, so that the first sides can also copy from the last ones
+            {
+                const int side = i % numOutline;
+                const FVec2 from = getOutlinePoint(side), to = getOutlinePoint((side + 1) % numOutline);
+                if (from != to)
+                {
+                    const FVec2 direction = (to - from).GetNormalized();
+                    lastNormal = area > 0.0f ? FVec2(direction.y, -direction.x) : FVec2(-direction.y, direction.x);
+                }
+                normals[side] = lastNormal;
+            }
+
+            const u32 transparentColor = color & ~ColorAlphaMask;
+
+            for (int i = 0; i < numOutline; i++)
+            {
+                const int previous = i == 0 ? numOutline - 1 : i - 1;
+
+                // Longer at a corner, to keep the soft edge equally wide. Limited, or a sharp spike would get a long soft tip.
+                FVec2 outwards = (normals[previous] + normals[i]) * 0.5f;
+                outwards = outwards / FMath::Max(FVec2::Dot(outwards, outwards), 0.25f) * (fringeScale * 0.5f);
+
+                // A thinner strip is fainter instead, and its two sides must not pass each other.
+                const f32 coverage = stripColumns[i < numColumns ? i : getOutlineB(i)].Coverage;
+                const u32 alpha = (u32)((f32)(color >> 24) * coverage + 0.5f);
+
+                const FVec2 point = getOutlinePoint(i);
+                const FVec2 uv = getUV(point);
+                addVertex(point - outwards * coverage, uv, transparentColor | (alpha << 24));
+                addVertex(point + outwards, uv, transparentColor);
+
+                const int next = (i + 1) % numOutline;
+                addQuad(i * 2, next * 2, next * 2 + 1, i * 2 + 1);
+            }
+        }
+
+        vertexCurrentIdx += vertexCount;
+        drawCmd.IndexCount += indexCount;
+    }
+
     void FUIDrawList::AddQuad(const FRect& rect, FVec2 uvMin, FVec2 uvMax, u32 color, u32 drawItemIndex)
     {
         ZoneScoped;

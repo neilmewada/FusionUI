@@ -326,6 +326,25 @@ namespace Fusion
 		PathStroke(false);
 	}
 
+	void FPainter::FillBetween(const TArray<FVec2>& pointsA, const TArray<FVec2>& pointsB)
+	{
+#ifndef NDEBUG
+		static bool warned = false;
+		if (!warned && pointsA.Size() != pointsB.Size())
+		{
+			FUSION_LOG_WARNING("Painter", "FillBetween() got lines with {} and {} points. The extra points are ignored.", pointsA.Size(), pointsB.Size());
+			warned = true;
+		}
+#endif
+
+		FillBetweenInternal(pointsA.Data(), pointsB.Data(), 0.0f, (int)FMath::Min(pointsA.Size(), pointsB.Size()));
+	}
+
+	void FPainter::FillBetween(const TArray<FVec2>& points, f32 baselineY)
+	{
+		FillBetweenInternal(points.Data(), nullptr, baselineY, (int)points.Size());
+	}
+
 	void FPainter::StrokeShape(const FRect& rect, const FShape& shape)
 	{
 		switch (shape.GetShapeType())
@@ -704,6 +723,25 @@ namespace Fusion
 		return true;
 	}
 
+	bool FPainter::MakeBrushItem(FUIDrawItem& item, FVec2 rectSize)
+	{
+		switch (m_CurrentBrush.GetBrushStyle())
+		{
+		case EBrushStyle::SolidFill:
+			item = MakeDrawItem(EUIShaderType::SolidColor);
+			return true;
+		case EBrushStyle::Image:
+			return MakeImageItem(item, rectSize);
+		case EBrushStyle::Gradient:
+			if (m_CurrentBrush.GetGradient().GetStops().Size() < 2)
+				return false;
+			item = MakeGradientItem(m_CurrentBrush.GetGradient(), rectSize);
+			return true;
+		default:
+			return false;
+		}
+	}
+
 	FUIDrawItem FPainter::MakeTextItem() const
 	{
 		FUIDrawItem item = MakeDrawItem(EUIShaderType::SDFText);
@@ -957,30 +995,117 @@ namespace Fusion
 			};
 
 		FUIDrawItem drawItem;
-
-		switch (m_CurrentBrush.GetBrushStyle())
-		{
-		case EBrushStyle::SolidFill:
-			drawItem = MakeDrawItem(EUIShaderType::SolidColor);
-			break;
-		case EBrushStyle::Image:
-			if (!MakeImageItem(drawItem, localRectSize))
-				return true;
-			break;
-		case EBrushStyle::Gradient:
-			if (m_CurrentBrush.GetGradient().GetStops().Size() < 2)
-				return true;
-			drawItem = MakeGradientItem(m_CurrentBrush.GetGradient(), localRectSize);
-			break;
-		default:
+		if (!MakeBrushItem(drawItem, localRectSize))
 			return true;
-		}
 
 		const u32 drawItemIndex = m_DrawList->AddDrawItem(drawItem);
 
 		m_DrawList->AddConvexPolyFilled(m_Path.Data(), (int)m_Path.Size(), color, m_AntiAliased, drawItemIndex, uvDelegate);
 
 		return true;
+	}
+
+	void FPainter::FillBetweenInternal(const FVec2* pointsA, const FVec2* pointsB, f32 baselineY, int numPoints)
+	{
+		if (numPoints < 2 || m_CurrentBrush.GetBrushStyle() == EBrushStyle::None)
+			return;
+
+		ZoneScoped;
+
+		auto getB = [&] (int i) { return pointsB ? pointsB[i] : FVec2(pointsA[i].x, baselineY); };
+
+#ifndef NDEBUG
+		static bool warned = false;
+		for (int i = 0; i < numPoints && !warned; i++)
+		{
+			if (i > 0 && pointsA[i].x < pointsA[i - 1].x)
+			{
+				FUSION_LOG_WARNING("Painter", "FillBetween() needs points that go left to right, but point {} goes back. A see-through fill gets darker there.", i);
+				warned = true;
+			}
+			else if (FMath::Abs(pointsA[i].x - getB(i).x) > 0.01f)
+			{
+				FUSION_LOG_WARNING("Painter", "FillBetween() needs two lines with the same x positions, but point {} differs.", i);
+				warned = true;
+			}
+		}
+#endif
+
+		FVec2 min = pointsA[0], max = pointsA[0];
+		for (int i = 0; i < numPoints; i++)
+		{
+			for (FVec2 point : { pointsA[i], getB(i) })
+			{
+				min = FVec2(FMath::Min(min.x, point.x), FMath::Min(min.y, point.y));
+				max = FVec2(FMath::Max(max.x, point.x), FMath::Max(max.y, point.y));
+			}
+		}
+
+		const FVec2 size = max - min;
+		if (size.x <= 0 || size.y <= 0 || IsRectClipped(FRect(min, max)))
+			return;
+
+		FUIDrawItem drawItem;
+		if (!MakeBrushItem(drawItem, size))
+			return;
+
+		const u32 drawItemIndex = m_DrawList->AddDrawItem(drawItem);
+
+		FColor brushColor = m_CurrentBrush.GetColor();
+		brushColor.a *= GetCurrentOpacity();
+		const u32 color = brushColor.ToU32();
+
+		const FAffineTransform transform = GetCurrentTransform();
+		const FAffineTransform inverseTransform = transform.Inverse();
+
+		FDelegate<FVec2(FVec2)> pointToUV = [inverseTransform, min, size](FVec2 point)
+			{
+				return (inverseTransform.TransformPoint(point) - min) / size;
+			};
+
+		m_FillPointsA.Clear();
+		m_FillPointsB.Clear();
+
+		auto addColumn = [&] (FVec2 a, FVec2 b)
+		{
+			m_FillPointsA.Insert(transform.TransformPoint(a));
+			m_FillPointsB.Insert(transform.TransformPoint(b));
+		};
+		auto drawStrip = [&]
+		{
+			m_DrawList->AddStripFilled(m_FillPointsA.Data(), m_FillPointsB.Data(), (int)m_FillPointsA.Size(), color, m_AntiAliased, drawItemIndex, pointToUV);
+			m_FillPointsA.Clear();
+			m_FillPointsB.Clear();
+		};
+
+		f32 previousGap = 0.0f;
+		bool isBelow = false, hasSide = false;
+
+		for (int i = 0; i < numPoints; i++)
+		{
+			const FVec2 a = pointsA[i], b = getB(i);
+			const f32 gap = b.y - a.y;
+
+			// Where the lines cross, one strip has to end and the next one start, or it would be twisted.
+			if (hasSide && gap != 0.0f && (gap > 0.0f) != isBelow)
+			{
+				const FVec2 crossing = FVec2::Lerp(pointsA[i - 1], a, previousGap / (previousGap - gap));
+				addColumn(crossing, crossing);
+				drawStrip();
+				addColumn(crossing, crossing);
+			}
+
+			if (gap != 0.0f)
+			{
+				isBelow = gap > 0.0f;
+				hasSide = true;
+			}
+
+			addColumn(a, b);
+			previousGap = gap;
+		}
+
+		drawStrip();
 	}
 
 	void FPainter::DrawText(const FVec2& pos, const FString& text)

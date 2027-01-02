@@ -721,4 +721,259 @@ namespace Fusion::Tests
 		const f32 middleDrop = stops[stops.Size() / 2 - 1].Color.a - stops[stops.Size() / 2].Color.a;
 		EXPECT_LT(firstDrop, middleDrop * 0.5f);
 	}
+
+	class FilledLines : public TestBox
+	{
+		FUSION_CLASS(FilledLines, TestBox)
+	public:
+
+		FBrush Brush;
+		TArray<FVec2> A, B;	// without B, fills down or up to the baseline
+		f32 Baseline = 0;
+		bool AntiAliased = true;
+		FAffineTransform Transform = FAffineTransform::Identity();
+
+		void Paint(FPainter& painter) override
+		{
+			painter.SetBrush(Brush);
+			painter.SetAntiAliasing(AntiAliased);
+			painter.PushTransform(Transform);
+			if (B.IsEmpty())
+				painter.FillBetween(A, Baseline);
+			else
+				painter.FillBetween(A, B);
+			painter.PopTransform();
+		}
+	};
+
+	class FillBetweenTest : public FWidgetTest
+	{
+	protected:
+
+		using FLine = TArray<FVec2>;
+
+		Ref<FilledLines> box = NewObject<FilledLines>(nullptr);
+
+		void SetUp() override
+		{
+			FWidgetTest::SetUp();
+			box->Size = FVec2(100, 100);
+			box->Brush = FColor(1, 1, 1, 0.5f);
+		}
+
+		FFrameReader Fill(FLine a, FLine b, f32 baseline = 0)
+		{
+			box->A = std::move(a);
+			box->B = std::move(b);
+			box->Baseline = baseline;
+			Show(box);
+			return FFrameReader(LastFrame());
+		}
+
+		FFrameReader Fill(FLine line, f32 baseline) { return Fill(std::move(line), {}, baseline); }
+
+		static f32 AlphaAt(const FFrameReader& frame, FVec2 point)
+		{
+			f32 alpha = 0;
+			for (const FCover& cover : frame.CoversAt(point))
+				alpha += cover.Color.w;
+			return alpha;
+		}
+
+		static f32 HeightAt(const FLine& line, f32 x)
+		{
+			for (SizeT i = 1; i < line.Size(); i++)
+				if (x <= line[i].x && line[i].x > line[i - 1].x)
+					return line[i - 1].y + (line[i].y - line[i - 1].y) * (x - line[i - 1].x) / (line[i].x - line[i - 1].x);
+			return line.Last().y;
+		}
+
+		//! @brief Every point between the lines has to be drawn exactly once, and every other point not at all.
+		void ExpectFilledOnce(const FLine& a, const FLine& b, const std::string& what)
+		{
+			const FFrameReader frame(LastFrame());
+			const FAffineTransform toLocal = box->Transform.Inverse();
+			int wrong = 0, filled = 0;
+
+			for (f32 y = 1.137f; y < 100; y += 0.917f)
+			{
+				for (f32 x = 1.093f; x < 100; x += 0.917f)
+				{
+					// The soft edges are only a pixel wide, so a point counts if everything around it agrees.
+					int inside = 0;
+					for (int i = 0; i < 32; i++)
+					{
+						const f32 angle = FMath::PI * (f32)i / 16.0f;
+						const FVec2 near = toLocal.TransformPoint(FVec2(x, y) + FVec2(std::cos(angle), std::sin(angle)) * 1.2f);
+						const f32 yA = HeightAt(a, near.x), yB = HeightAt(b, near.x);
+						inside += near.x > a[0].x && near.x < a.Last().x && near.y > std::min(yA, yB) && near.y < std::max(yA, yB);
+					}
+					if (inside != 0 && inside != 32)
+						continue;
+
+					const std::vector<FCover> covers = frame.CoversAt(FVec2(x, y));
+					const bool isRight = inside == 0 ? covers.empty() : covers.size() == 1 && std::abs(covers[0].Color.w - 0.5f) < 0.01f;
+					filled += inside == 32;
+					if (!isRight && wrong++ == 0)
+						ADD_FAILURE() << what << ": drawn " << covers.size() << " times at (" << x << ", " << y << "), " << (inside ? "inside" : "outside");
+				}
+			}
+			EXPECT_EQ(wrong, 0) << what;
+			EXPECT_GT(filled, 100) << what;
+		}
+	};
+
+	TEST_F(FillBetweenTest, FillsToTheBaselineOnEitherSide)
+	{
+		const FLine line = { { 10, 60 }, { 30, 30 }, { 45, 55 }, { 70, 20 }, { 90, 45 } };
+
+		for (f32 baseline : { 90.0f, 5.0f, 42.0f }) // below, above and through the middle
+		{
+			Fill(line, baseline);
+			ExpectFilledOnce(line, { { 10, baseline }, { 90, baseline } }, "baseline at " + std::to_string(baseline));
+		}
+	}
+
+	TEST_F(FillBetweenTest, FillsBetweenTwoLines)
+	{
+		const FLine a = { { 10, 30 }, { 40, 15 }, { 65, 40 }, { 90, 20 } };
+		const FLine apart = { { 10, 70 }, { 40, 60 }, { 65, 85 }, { 90, 50 } };
+		const FLine crossing = { { 10, 70 }, { 40, 5 }, { 65, 85 }, { 90, 2 } };
+
+		Fill(a, apart);
+		ExpectFilledOnce(a, apart, "apart");
+		Fill(apart, a);
+		ExpectFilledOnce(apart, a, "swapped");
+		Fill(a, crossing);
+		ExpectFilledOnce(a, crossing, "crossing");
+	}
+
+	TEST_F(FillBetweenTest, CrossesAtAPoint)
+	{
+		const FLine a = { { 10, 20 }, { 50, 50 }, { 90, 80 } }, b = { { 10, 80 }, { 50, 50 }, { 90, 20 } };
+
+		Fill(a, b);
+		ExpectFilledOnce(a, b, "crossing at a point");
+	}
+
+	TEST_F(FillBetweenTest, JumpsStraightUpAndDown)
+	{
+		const FLine line = { { 10, 70 }, { 40, 70 }, { 40, 20 }, { 65, 20 }, { 65, 50 }, { 90, 50 } };
+
+		Fill(line, 90);
+		ExpectFilledOnce(line, { { 10, 90 }, { 90, 90 } }, "steps");
+
+		// The sides of a step are as soft as everything else, and a jump from the baseline is as sharp.
+		const FFrameReader frame = Fill({ { 10, 90 }, { 50, 90 }, { 50, 20 }, { 90, 20 } }, 90);
+		for (f32 y : { 30.1f, 55.1f, 80.1f })
+		{
+			EXPECT_NEAR(AlphaAt(frame, FVec2(49.4f, y)), 0, 0.01f) << y;
+			EXPECT_NEAR(AlphaAt(frame, FVec2(50, y)), 0.25f, 0.02f) << y;
+			EXPECT_NEAR(AlphaAt(frame, FVec2(50.6f, y)), 0.5f, 0.01f) << y;
+		}
+	}
+
+	TEST_F(FillBetweenTest, WorksInATransform)
+	{
+		const FLine line = { { -40, 10 }, { -10, -30 }, { 15, 20 }, { 40, -20 } };
+
+		for (f32 degrees : { 0.0f, 30.0f, 90.0f, 200.0f })
+		{
+			for (f32 flip : { 1.0f, -1.0f })
+			{
+				box->Transform = FAffineTransform::Translation(FVec2(50, 50)) * FAffineTransform::Rotation(FMath::Deg2Rad(degrees)) * FAffineTransform::Scale(FVec2(flip, 1));
+				Fill(line, 0.0f);
+				ExpectFilledOnce(line, { { -40, 0 }, { 40, 0 } }, std::to_string(degrees) + " degrees, flip " + std::to_string(flip));
+			}
+		}
+	}
+
+	TEST_F(FillBetweenTest, EdgesFadeOverOnePixel)
+	{
+		const FFrameReader frame = Fill({ { 10, 30 }, { 90, 30 } }, 70);
+
+		for (f32 beyond : { -0.6f, -0.3f, 0.0f, 0.3f, 0.6f })
+		{
+			const f32 expected = std::clamp(0.5f - beyond, 0.0f, 1.0f) * 0.5f;
+			for (FVec2 point : { FVec2(48.3f, 30 - beyond), FVec2(48.3f, 70 + beyond), FVec2(10 - beyond, 48.3f), FVec2(90 + beyond, 48.3f) })
+				EXPECT_NEAR(AlphaAt(frame, point), expected, 0.01f) << "at (" << point.x << ", " << point.y << ")";
+		}
+
+		box->AntiAliased = false;
+		const FFrameReader hard = Fill({ { 10, 30 }, { 90, 30 } }, 70);
+		EXPECT_NEAR(AlphaAt(hard, FVec2(48.3f, 30.01f)), 0.5f, 0.01f);
+		EXPECT_EQ(AlphaAt(hard, FVec2(48.3f, 29.99f)), 0);
+	}
+
+	// Or a value of 0 would draw a faint line along the baseline.
+	TEST_F(FillBetweenTest, NothingBetweenLinesThatTouch)
+	{
+		const FFrameReader frame = Fill({ { 10, 70 }, { 50, 70 }, { 60, 30 }, { 90, 30 } }, 70);
+
+		for (f32 y = 68.05f; y < 72; y += 0.1f)
+			EXPECT_LT(AlphaAt(frame, FVec2(30.3f, y)), 0.01f) << y;
+		EXPECT_NEAR(AlphaAt(frame, FVec2(75, 50)), 0.5f, 0.01f);
+	}
+
+	TEST_F(FillBetweenTest, ThinnerThanAPixelIsFainter)
+	{
+		for (f32 thickness : { 0.25f, 0.5f, 1.0f, 2.0f })
+		{
+			const FFrameReader frame = Fill({ { 10, 50 }, { 90, 50 } }, 50 + thickness);
+
+			f32 drawn = 0;
+			for (f32 y = 45.005f; y < 60; y += 0.01f)
+				drawn += AlphaAt(frame, FVec2(48.3f, y)) * 0.01f;
+
+			EXPECT_GT(drawn, 0) << thickness;
+			EXPECT_LE(drawn, thickness * 0.5f + 0.01f) << thickness;
+			if (thickness >= 1)
+			{
+				EXPECT_NEAR(drawn, thickness * 0.5f, 0.01f) << thickness;
+			}
+		}
+	}
+
+	// Rising from the baseline over a long way, only the first pixel of height may be fainter.
+	TEST_F(FillBetweenTest, StaysSolidNextToACrossing)
+	{
+		const FFrameReader frame = Fill({ { 10, 80 }, { 90, 20 } }, 50);
+
+		EXPECT_NEAR(AlphaAt(frame, FVec2(46, 51.5f)), 0.5f, 0.01f);
+		EXPECT_NEAR(AlphaAt(frame, FVec2(54, 48.5f)), 0.5f, 0.01f);
+	}
+
+	TEST_F(FillBetweenTest, GradientCoversTheWholeArea)
+	{
+		box->Brush = FGradient::Linear().AddStop(FColors::Red, 0).AddStop(FColors::Blue, 1);
+		const FFrameReader frame = Fill({ { 10, 40 }, { 50, 20 }, { 90, 40 } }, 60);
+
+		const std::vector<FCover> covers = frame.CoversAt(FVec2(30, 50));
+		ASSERT_EQ(covers.size(), 1u);
+		EXPECT_EQ(covers[0].Shader, EUIShaderType::LinearGradient);
+		EXPECT_NEAR(covers[0].UV.x, 0.25f, 0.02f);
+		EXPECT_NEAR(covers[0].UV.y, 0.75f, 0.02f);
+	}
+
+	TEST_F(FillBetweenTest, DrawsNothingWithoutAnArea)
+	{
+		for (const FLine& line : { FLine{}, FLine{ { 10, 50 } }, FLine{ { 10, 70 }, { 90, 70 } }, FLine{ { 50, 10 }, { 50, 90 } } })
+		{
+			Fill(line, 70);
+			EXPECT_EQ(LastFrame()->vertexArray.Size(), 0) << line.Size() << " points";
+		}
+	}
+
+#ifndef NDEBUG
+	TEST_F(FillBetweenTest, WarnsAboutWrongPoints)
+	{
+		// Kept between repeats of this test, because the library only warns once per run.
+		static int warnings = 0;
+
+		Fill({ { 10, 50 }, { 60, 30 }, { 40, 20 } }, 70);
+		Tick(5);
+		warnings += FTestApp::WarningCount();
+		EXPECT_EQ(warnings, 1);
+	}
+#endif
 }

@@ -71,6 +71,14 @@ namespace Fusion
 
         void DrawLine(const FVec2& p1, const FVec2& p2);
 
+        //! @brief Fills the space between two lines with the brush, such as a stacked area or a min/max band. They may cross.
+        //! Both need the same number of points, going left to right, and each pair of points the same x.
+        void FillBetween(const TArray<FVec2>& pointsA, const TArray<FVec2>& pointsB);
+
+        //! @brief Fills the space between a line and a flat baseline, which may be below, above or in the middle of it.
+        //! The points have to go left to right.
+        void FillBetween(const TArray<FVec2>& points, f32 baselineY);
+
         void StrokeShape(const FRect& rect, const FShape& shape);
         void FillShape(const FRect& rect, const FShape& shape);
         void FillAndStrokeShape(const FRect& rect, const FShape& shape);
@@ -111,6 +119,8 @@ namespace Fusion
         FUIDrawItem MakeGradientItem(const FGradient& gradient, FVec2 rectSize);
         //! @brief For the current brush's image. False if the image isn't in the atlas.
         bool MakeImageItem(FUIDrawItem& item, FVec2 rectSize) const;
+        //! @brief For the current brush. False if it has nothing to draw.
+        bool MakeBrushItem(FUIDrawItem& item, FVec2 rectSize);
         void AddGradientStops(FUIDrawItem& item, const FGradient& gradient);
 
         // - Path Internals -
@@ -122,6 +132,9 @@ namespace Fusion
         bool PathStrokeInternal(bool closed);
         void StrokeDashes(bool closed, u32 color, u32 drawItemIndex, bool isGradientArcLength, const FRect* gradientRect);
         bool PathFillInternal();
+
+        //! @param pointsB Null for a flat line at `baselineY`.
+        void FillBetweenInternal(const FVec2* pointsA, const FVec2* pointsB, f32 baselineY, int numPoints);
 
         using FPathArray = TStableGrowthArray<FVec2, 128>;
         using FFloatArray = TStableGrowthArray<f32, 128>;
@@ -146,6 +159,7 @@ namespace Fusion
 
         FFloatArray m_TempPoints;
         FPathArray m_DashPoints;
+        FPathArray m_FillPointsA, m_FillPointsB;
         FFloatArray m_DashGradientPositions;
         TStableGrowthArray<int, 32> m_DashStarts;
 

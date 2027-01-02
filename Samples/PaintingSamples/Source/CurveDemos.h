@@ -5,7 +5,7 @@
 // Copyright (c) 2026 Neil Mewada
 // SPDX-License-Identifier: MIT
 
-//! @brief Kept free for curve drawing, such as filling the area under a curve.
+//! @brief Areas filled with FPainter::FillBetween().
 class CurvesDemo : public PaintDemo
 {
 	FUSION_WIDGET(CurvesDemo, PaintDemo)
@@ -15,15 +15,68 @@ public:
 	{
 		Super::Paint(painter);
 
-		const FRect area = FRect::FromSize(FVec2(1, 1), GetLayoutSize() - FVec2(2, 2));
+		const FColor blue = FColor::RGBHex(0x199EC7);
+		const FColor purple = FColor::RGBHex(0x7C5CE6);
+		const FColor pink = FColor::RGBHex(0xF06A8C);
 
-		// Placeholder: replace everything below.
-		painter.SetPen(FPen::Dashed(TextColor(), 1.0f, 6.0f, 6.0f));
-		painter.StrokeRect(area, FVec4(1, 1, 1, 1) * 4.0f);
+		const FRect areaCell = GetCell(0, 3);
+		const FRect area = areaCell.Expand(-8.0f);
+		const TArray<FVec2> load = MakeLine(area, [] (f32 x) { return 0.5f + 0.25f * FMath::Sin(x * 9.0f) + 0.15f * FMath::Sin(x * 21.0f + 1.0f); });
 
-		painter.SetFont(FFont::Regular(FFont::kDefaultFamilyName, 13));
-		painter.SetPen(TextColor());
-		painter.DrawText(area, "Curve drawing goes here: CurvesDemo::Paint()", ETextWrap::None, EHAlign::Center, EVAlign::Center);
+		painter.SetBrush(FGradient::Linear(FMath::PI * 0.5f).AddStop(blue.WithAlpha(0.6f), 0.0f).AddStop(blue.WithAlpha(0.0f), 1.0f));
+		painter.FillBetween(load, area.bottom);
+		StrokeLine(painter, load, FPen(blue, 2.0f));
+		DrawCaption(painter, areaCell, "Area");
+
+		const FRect changeCell = GetCell(1, 3);
+		const FRect change = changeCell.Expand(-8.0f);
+		const f32 middle = change.GetCenter().y;
+		const TArray<FVec2> changes = MakeLine(change, [] (f32 x) { return 0.5f + 0.45f * FMath::Sin(x * 14.0f) * (1.0f - x * 0.6f); });
+
+		painter.SetBrush(purple.WithAlpha(0.35f));
+		painter.FillBetween(changes, middle);
+		painter.SetPen(FPen(LineColor(), 1.0f));
+		painter.DrawLine(FVec2(change.left, middle), FVec2(change.right, middle));
+		StrokeLine(painter, changes, FPen(purple, 2.0f));
+		DrawCaption(painter, changeCell, "Above and below");
+
+		const FRect bandCell = GetCell(2, 3);
+		const FRect band = bandCell.Expand(-8.0f);
+		auto average = [] (f32 x) { return 0.5f + 0.2f * FMath::Sin(x * 8.0f); };
+		auto spread = [] (f32 x) { return 0.08f + 0.2f * x; };
+
+		painter.SetBrush(pink.WithAlpha(0.3f));
+		painter.FillBetween(
+			MakeLine(band, [&] (f32 x) { return average(x) + spread(x); }),
+			MakeLine(band, [&] (f32 x) { return average(x) - spread(x); }));
+		StrokeLine(painter, MakeLine(band, average), FPen(pink, 2.0f));
+		DrawCaption(painter, bandCell, "Between two lines");
+	}
+
+private:
+
+	//! @param getValue Takes how far along the line it is, and returns the height. Both go from 0 to 1.
+	template<typename TGetValue>
+	static TArray<FVec2> MakeLine(const FRect& rect, const TGetValue& getValue)
+	{
+		constexpr int pointCount = 80;
+
+		TArray<FVec2> points;
+		for (int i = 0; i <= pointCount; i++)
+		{
+			const f32 x = (f32)i / (f32)pointCount;
+			points.Add(FVec2(rect.left + rect.GetWidth() * x, rect.bottom - rect.GetHeight() * getValue(x)));
+		}
+		return points;
+	}
+
+	static void StrokeLine(FPainter& painter, const TArray<FVec2>& points, const FPen& pen)
+	{
+		painter.PathClear();
+		for (FVec2 point : points)
+			painter.PathInsert(point);
+		painter.SetPen(pen);
+		painter.PathStroke(false);
 	}
 };
 
