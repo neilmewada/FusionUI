@@ -82,21 +82,9 @@ namespace Fusion
 
     private: // - Internal -
 
-        void SetWidgetFlagInternal(EWidgetFlags flag, bool set);
-
         TArray<Ref<FWidget>> m_Children;
 
     public: // - Fusion Properties -
-
-        FUSION_PROPERTY_SET(bool, ForcePaintBoundary)
-        {
-            if (self.TestWidgetFlags(EWidgetFlags::ForcePaintBoundary) == value)
-                return self;
-
-            self.SetWidgetFlagInternal(EWidgetFlags::ForcePaintBoundary, value);
-            self.UpdateBoundaryFlags();
-            return self;
-        }
 
         FUSION_PROPERTY(FShape, ClipShape);
         FUSION_PROPERTY(bool, ClipContent);

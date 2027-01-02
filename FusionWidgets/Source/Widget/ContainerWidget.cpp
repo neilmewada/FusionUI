@@ -67,9 +67,4 @@ namespace Fusion
 	    MarkPaintDirty();
 	}
 
-	void FContainerWidget::SetWidgetFlagInternal(EWidgetFlags flag, bool set)
-	{
-		SetWidgetFlag(flag, set);
-	}
-
 } // namespace Fusion

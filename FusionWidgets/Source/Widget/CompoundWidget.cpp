@@ -113,9 +113,4 @@ namespace Fusion
 		    m_Child->SetFaulted();
 		}
 	}
-
-	void FCompoundWidget::SetWidgetFlagInternal(EWidgetFlags flag, bool set)
-	{
-		SetWidgetFlag(flag, set);
-	}
 } // namespace Fusion

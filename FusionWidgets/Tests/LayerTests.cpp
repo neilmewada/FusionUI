@@ -75,6 +75,46 @@ namespace Fusion::Tests
 		return box;
 	}
 
+	// - Repainting -
+
+	//! @brief A widget that can't have children, such as a chart or a spinner.
+	class LeafWidget : public FWidget
+	{
+		FUSION_CLASS(LeafWidget, FWidget)
+	public:
+
+		int PaintCount = 0;
+
+		void Paint(FPainter&) override { PaintCount++; }
+	};
+
+	TEST_F(LayerTest, AWidgetWithoutChildrenCanHaveItsOwnLayer)
+	{
+		Ref<LeafWidget> leaf = NewObject<LeafWidget>(nullptr);
+		Ref<TestBox> root = Plain("Root");
+		root->AddChildWidget(leaf);
+		Show(root);
+
+		auto expectPaints = [&](const Ref<FWidget>& dirty, int rootPaints, int leafPaints)
+		{
+			Tick();
+			root->PaintCount = leaf->PaintCount = 0;
+			dirty->MarkPaintDirty();
+			Tick();
+			EXPECT_EQ(root->PaintCount, rootPaints);
+			EXPECT_EQ(leaf->PaintCount, leafPaints);
+		};
+
+		expectPaints(leaf, 1, 1); // one shared layer repaints together
+
+		leaf->ForcePaintBoundary(true);
+		expectPaints(leaf, 0, 1);
+		expectPaints(root, 1, 0);
+
+		leaf->ForcePaintBoundary(false);
+		expectPaints(leaf, 1, 1);
+	}
+
 	// - Drawing order -
 
 	TEST_F(LayerTest, OrderWithOneLayer)

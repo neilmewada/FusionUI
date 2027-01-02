@@ -406,6 +406,18 @@ namespace Fusion
                 .MaxHeight(value);
         }
 
+        //! @brief Gives this widget its own layer, so that it and the widgets around it repaint separately.
+        //! Use it on widgets that repaint often, or on large groups that rarely do. Each layer has a small cost.
+        FUSION_PROPERTY_SET(bool, ForcePaintBoundary)
+        {
+            if (self.TestWidgetFlags(EWidgetFlags::ForcePaintBoundary) == value)
+                return self;
+
+            static_cast<FWidget&>(self).SetWidgetFlag(EWidgetFlags::ForcePaintBoundary, value);
+            self.UpdateBoundaryFlags();
+            return self;
+        }
+
         FUSION_PROPERTY_GET(bool, Excluded)
         {
             return IsExcluded();
