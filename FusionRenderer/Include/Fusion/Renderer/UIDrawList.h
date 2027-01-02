@@ -11,7 +11,6 @@ namespace Fusion
     using FUIClipRectArray      = TStableGrowthArray<FUIClipRect,      64>;
     using FUIGradientStopArray  = TStableGrowthArray<FUIGradientStop,  64>;
     using FUIDrawCmdArray       = TStableGrowthArray<FUIDrawCmd,       64>;
-    using FUIMatrixArray	    = TStableGrowthArray<FMat4,            64>;
 
     //! @brief What an open line does at one of its ends. Flat by default.
     struct FUILineEnd

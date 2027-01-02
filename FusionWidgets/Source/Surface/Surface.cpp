@@ -1200,7 +1200,7 @@ namespace Fusion
 	}
 
 	void FSurface::CompositeLayer(IPtr<FRenderSnapshot> snapshot, Ref<FLayer> layer, int layerIndex, FMat4 surfaceTransform,
-		const TArray<FUIClipRect>& inheritedClips)
+		const TArray<FUIClipRect>& inheritedClips, f32 inheritedOpacity)
 	{
 		ZoneScoped;
 
@@ -1266,7 +1266,11 @@ namespace Fusion
 		SizeT prevSplit = 0;
 
 		FMat4 layerGlobalMatrix = layer->GetGlobalTransform().ToMat4();
-		snapshot->transformMatricesPerLayer.Insert(surfaceTransform * layerGlobalMatrix);
+
+		Ref<FWidget> owner = layer->GetOwningWidget();
+		const f32 opacity = inheritedOpacity * (owner ? owner->Opacity() : 1.0f);
+
+		snapshot->layerDataArray.Insert({ .Transform = surfaceTransform * layerGlobalMatrix, .Opacity = opacity });
 
 		for (u32 i = 0; i < drawCmdSplitCount; i++)
 		{
@@ -1302,7 +1306,7 @@ namespace Fusion
 			}
 
 			// Child's index in the split arrays = current count before it inserts
-			CompositeLayer(snapshot, splitPoint.ChildLayer, (int)snapshot->vertexSplits.Size(), surfaceTransform, childClips);
+			CompositeLayer(snapshot, splitPoint.ChildLayer, (int)snapshot->vertexSplits.Size(), surfaceTransform, childClips, opacity);
 		}
 
 		FUIRenderPass rp2 = {

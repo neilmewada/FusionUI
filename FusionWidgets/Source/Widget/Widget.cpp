@@ -162,7 +162,11 @@ namespace Fusion
 		}
 		else if (propertyName == opacityProperty)
 		{
+			m_Opacity = FMath::Clamp01(m_Opacity);
 			UpdateBoundaryFlags();
+
+			if (Ref<FSurface> surface = m_ParentSurface.Lock())
+				surface->MarkCompositeNeeded();
 		}
 		else if (propertyName == pivotProperty)
 		{

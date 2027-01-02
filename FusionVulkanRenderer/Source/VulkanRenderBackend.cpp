@@ -580,16 +580,16 @@ namespace Fusion::Vulkan
 			views.ViewData.ByteSize = sizeof(snapshot->viewData);
 			currentDrawBufferOffset += views.ViewData.ByteSize;
 
-			for (int i = 0; i < snapshot->transformMatricesPerLayer.Size(); i++)
+			for (int i = 0; i < snapshot->layerDataArray.Size(); i++)
 			{
 				currentDrawBufferOffset = FMappedBuffer::AlignUp(currentDrawBufferOffset, alignment);
 
-				views.LayerTransformBuffers.Add({
+				views.LayerDataBuffers.Add({
 					.StartOffset = currentDrawBufferOffset,
-					.ByteSize = sizeof(FMat4)
+					.ByteSize = sizeof(FUILayerData)
 				});
 
-				currentDrawBufferOffset += sizeof(FMat4);
+				currentDrawBufferOffset += sizeof(FUILayerData);
 			}
 
 			for (int i = 0; i < snapshot->drawItemSplits.Size(); i++)
@@ -797,25 +797,25 @@ namespace Fusion::Vulkan
 			// Layer Transforms
 
 			{
-				views.LayerTransformSets.Resize(views.LayerTransformBuffers.Size());
+				views.LayerDataSets.Resize(views.LayerDataBuffers.Size());
 
-				TArray<VkDescriptorBufferInfo> bufferInfos(views.LayerTransformBuffers.Size());
-				TArray<VkWriteDescriptorSet> setWrites(views.LayerTransformBuffers.Size());
+				TArray<VkDescriptorBufferInfo> bufferInfos(views.LayerDataBuffers.Size());
+				TArray<VkWriteDescriptorSet> setWrites(views.LayerDataBuffers.Size());
 
-				for (SizeT j = 0; j < views.LayerTransformBuffers.Size(); j++)
+				for (SizeT j = 0; j < views.LayerDataBuffers.Size(); j++)
 				{
-					views.LayerTransformSets[j] = pool->Allocate(layerTransformsSetLayout);
+					views.LayerDataSets[j] = pool->Allocate(layerTransformsSetLayout);
 
 					bufferInfos[j] = {
 						.buffer = drawBuffer->m_Buffer,
-						.offset = views.LayerTransformBuffers[j].StartOffset,
-						.range = views.LayerTransformBuffers[j].ByteSize
+						.offset = views.LayerDataBuffers[j].StartOffset,
+						.range = views.LayerDataBuffers[j].ByteSize
 					};
 
 					setWrites[j] = {
 						.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
 						.pNext = nullptr,
-						.dstSet = views.LayerTransformSets[j],
+						.dstSet = views.LayerDataSets[j],
 						.dstBinding = 0,
 						.dstArrayElement = 0,
 						.descriptorCount = 1,
@@ -825,9 +825,9 @@ namespace Fusion::Vulkan
 						.pTexelBufferView = nullptr
 					};
 
-					if (views.LayerTransformBuffers[j].ByteSize > 0)
+					if (views.LayerDataBuffers[j].ByteSize > 0)
 					{
-						memcpy(dataPtr + views.LayerTransformBuffers[j].StartOffset, (void*)&snapshot->transformMatricesPerLayer[j], views.LayerTransformBuffers[j].ByteSize);
+						memcpy(dataPtr + views.LayerDataBuffers[j].StartOffset, (void*)&snapshot->layerDataArray[j], views.LayerDataBuffers[j].ByteSize);
 
 						setWrites[j].pBufferInfo = &bufferInfos[j];
 					}
@@ -1193,7 +1193,7 @@ namespace Fusion::Vulkan
 
 						// Layer Transform
 						vkCmdBindDescriptorSets(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, m_MainPipeline->m_PipelineLayout, 
-							2, 1, &views.LayerTransformSets[layerIndex], 0, nullptr);
+							2, 1, &views.LayerDataSets[layerIndex], 0, nullptr);
 
 						for (SizeT drawCmdIndex = drawCmdStartIndex; drawCmdIndex < drawCmdStartIndex + drawCmdCount; drawCmdIndex++)
 						{
@@ -1838,7 +1838,7 @@ namespace Fusion::Vulkan
 				setLayoutCI.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
 
 				TArray<VkDescriptorSetLayoutBinding> bindings{};
-				bindings.Add({ // _LayerTransform
+				bindings.Add({ // _LayerData
 					.binding = 0,
 					.descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
 					.descriptorCount = 1,

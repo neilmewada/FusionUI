@@ -829,6 +829,63 @@ public:
 	}
 };
 
+//! @brief Overlapping shapes. The fading comes from the widget's Opacity, so nothing here has to know about it.
+class OpacityDemo : public PaintDemo
+{
+	FUSION_WIDGET(OpacityDemo, PaintDemo)
+public:
+
+	OpacityDemo()
+	{
+		m_FadesOnHover = false;
+	}
+
+	FUSION_PROPERTY(bool, FadesOnHover);
+
+	void Paint(FPainter& painter) override
+	{
+		Super::Paint(painter);
+
+		const FRect area = CenterInCell(FRect::FromSize(FVec2(), GetLayoutSize()), FVec2(124, 72));
+		const FVec4 corners = FVec4(1, 1, 1, 1) * 8.0f;
+
+		painter.SetBrush(FColor::RGBHex(0xF06A8C));
+		painter.FillRect(FRect::FromSize(area.left, area.top, 80, 48), corners);
+
+		const FRect front = FRect::FromSize(area.left + 44, area.top + 24, 80, 48);
+		painter.SetBrush(FillColor());
+		painter.FillRect(front, corners);
+
+		painter.SetFont(FFont::Bold(FFont::kDefaultFamilyName, 16));
+		painter.SetPen(LineColor());
+		painter.DrawText(front, "Text", ETextWrap::None, EHAlign::Center, EVAlign::Center);
+	}
+
+	void OnMouseEnter(FMouseEvent& event) override
+	{
+		Super::OnMouseEnter(event);
+
+		if (FadesOnHover())
+			FadeTo(0.1f);
+	}
+
+	void OnMouseLeave(FMouseEvent& event) override
+	{
+		Super::OnMouseLeave(event);
+
+		if (FadesOnHover())
+			FadeTo(1.0f);
+	}
+
+private:
+
+	// Without From(), it starts where the previous fade got to.
+	void FadeTo(f32 opacity)
+	{
+		FAnimate_Tween(this, Opacity).To(opacity).Duration(0.4f).Play();
+	}
+};
+
 class PaintingSampleWindow : public FScrollBox
 {
 	FUSION_WIDGET(PaintingSampleWindow, FScrollBox)
@@ -890,6 +947,18 @@ public:
 				CreateRow(
 					CreateCard("Analog clock", FNew(ClockDemo).AlwaysPlays(true).Height(kDemoHeight)),
 					CreateCard("Text", FNew(TextDemo).Height(kDemoHeight))
+				),
+
+				CreateCard("Opacity (each piece fades on its own, so overlaps show through)",
+					FNew(FHorizontalStack)
+					.Spacing(12)
+					(
+						CreateOpacityExample("100%", FNew(OpacityDemo)),
+						CreateOpacityExample("50%", FNew(OpacityDemo).Opacity(0.5f)),
+						CreateOpacityExample("25%", FNew(OpacityDemo).Opacity(0.25f)),
+						CreateOpacityExample("50% inside 50%", FNew(FDecoratedBox).Opacity(0.5f).Child(FNew(OpacityDemo).Opacity(0.5f))),
+						CreateOpacityExample("Point at it to fade", FNew(OpacityDemo).FadesOnHover(true))
+					)
 				)
 			)
 		);
@@ -914,6 +983,23 @@ private:
 
 					demo
 				)
+			);
+	}
+
+	//! @brief The caption is not part of the example, so that it doesn't fade with it.
+	FWidget& CreateOpacityExample(const FString& caption, FWidget& example)
+	{
+		return FNew(FVerticalStack)
+			.ContentHAlign(EHAlign::Fill)
+			.Spacing(4)
+			.FillRatio(1.0f)
+			(
+				example.Height(kDemoHeight - 22.0f),
+
+				FNew(FLabel)
+				.Text(caption)
+				.Style("Caption")
+				.HAlign(EHAlign::Center)
 			);
 	}
 
@@ -952,6 +1038,12 @@ public:
 				Background = theme->Get(PanelColor);
 				Shape      = FRoundedRectangle(theme->Get(CornerRadius));
 				Padding    = FMargin(1, 1, 1, 1) * 12.0f;
+			}
+
+			FUSION_STYLE(FLabel, "Caption", Font, Color)
+			{
+				Font  = FFont::Regular(FFont::kDefaultFamilyName, 11);
+				Color = theme->Get(FHeliumTheme::MutedTextColor);
 			}
 
 			FUSION_STYLE(PaintDemo, "PaintDemo", TextColor, LineColor, FillColor)

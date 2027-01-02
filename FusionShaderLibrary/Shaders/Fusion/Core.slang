@@ -88,6 +88,7 @@ cbuffer _ViewData
 cbuffer _LayerData
 {
     float4x4 _LayerTransform;
+    float    _LayerOpacity;
 };
 
 

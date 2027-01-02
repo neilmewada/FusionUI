@@ -67,13 +67,13 @@ namespace Fusion::Tests
 		if (!m_Frame)
 			return;
 
-		for (SizeT i = 0; i < m_Frame->transformMatricesPerLayer.Size(); i++)
-			m_WindowToLayer.push_back(m_Frame->transformMatricesPerLayer[i].GetInverse());
+		for (SizeT i = 0; i < m_Frame->layerDataArray.Size(); i++)
+			m_WindowToLayer.push_back(m_Frame->layerDataArray[i].Transform.GetInverse());
 
 		for (SizeT passIndex = 0; passIndex < m_Frame->renderPassArray.Size(); passIndex++)
 		{
 			const FUIRenderPass& pass = m_Frame->renderPassArray[passIndex];
-			const FMat4 layerToWindow = m_Frame->transformMatricesPerLayer[pass.LayerIndex];
+			const FMat4 layerToWindow = m_Frame->layerDataArray[pass.LayerIndex].Transform;
 
 			for (SizeT cmdIndex = pass.DrawCmdStartIndex; cmdIndex < pass.DrawCmdStartIndex + pass.DrawCmdCount; cmdIndex++)
 			{
@@ -194,6 +194,7 @@ namespace Fusion::Tests
 				cover.UV = cover.UV + vertex.uv * weights[k];
 			}
 
+			cover.Color.w *= m_Frame->layerDataArray[triangle.Layer].Opacity;
 			cover.ClipAlpha = ClipAlphaAt(triangle, point);
 			if (cover.ClipAlpha <= 0.5f || cover.Color.w < 0.5f * kColorStep)
 				continue;

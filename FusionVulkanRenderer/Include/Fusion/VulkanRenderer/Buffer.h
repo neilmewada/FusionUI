@@ -19,13 +19,13 @@ namespace Fusion::Vulkan
         FBufferView IndexBuffer;
         FBufferView ViewData;
 
-        TArray<FBufferView> LayerTransformBuffers;
+        TArray<FBufferView> LayerDataBuffers;
         TArray<FBufferView> DrawItemBuffers;
         TArray<FBufferView> ClipRectsBuffers;
         TArray<FBufferView> GradientStopBuffers;
 
         VkDescriptorSet ViewDataSet = VK_NULL_HANDLE;
-        TArray<VkDescriptorSet> LayerTransformSets;
+        TArray<VkDescriptorSet> LayerDataSets;
         TArray<VkDescriptorSet> DrawDataSets;
     };
     

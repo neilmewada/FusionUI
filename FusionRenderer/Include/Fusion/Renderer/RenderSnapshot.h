@@ -19,6 +19,16 @@ namespace Fusion
 	using FUISplitRangeArray = TStableGrowthArray<FSplitRange,   64>;
 	using FUIRenderPassArray = TStableGrowthArray<FUIRenderPass, 32>;
 
+	//! @brief What is the same for everything in a layer. Must match _LayerData in Core.slang.
+	struct FUILayerData
+	{
+		FMat4 Transform;
+		f32   Opacity = 1.0f; // includes the opacity of the layers it is in
+		f32   Padding[3] = {};
+	};
+
+	using FUILayerDataArray = TStableGrowthArray<FUILayerData, 64>;
+
     class FUSIONRENDERER_API FRenderSnapshot : public FIntrusiveBase
     {
     public:
@@ -48,7 +58,7 @@ namespace Fusion
 
 		FUIViewData viewData;
 
-		FUIMatrixArray transformMatricesPerLayer;
+		FUILayerDataArray layerDataArray;
 
     };
     

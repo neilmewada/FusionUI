@@ -382,7 +382,8 @@ namespace Fusion
 
         FUSION_LAYOUT_PROPERTY(f32, FillRatio);
 
-        FUSION_PROPERTY(f32, Opacity);
+        //! @brief Fades this widget and everything in it, from 0 to 1. Each piece fades on its own, so overlapping pieces show through each other.
+        FUSION_STATE_PROPERTY(f32, Opacity); // Only needs a new frame, not a repaint.
 
         FUSION_PROPERTY(FName, Style);
         FUSION_PROPERTY(FName, SubStyle);
