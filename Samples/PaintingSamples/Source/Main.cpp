@@ -35,6 +35,11 @@ public:
 				),
 
 				CreateRow(
+					CreateCard("Live chart", FNew(LiveChartDemo).AlwaysPlays(true).Duration(12.0f).Height(kDemoHeight)),
+					CreateCard("Stacked areas", FNew(StackedAreasDemo).AlwaysPlays(true).Duration(10.0f).Height(kDemoHeight))
+				),
+
+				CreateRow(
 					CreateCard("Aurora", FNew(AuroraDemo).AlwaysPlays(true).Duration(16.0f).Height(kTallDemoHeight)),
 					CreateCard("Orbs", FNew(OrbsDemo).AlwaysPlays(true).Duration(16.0f).Height(kTallDemoHeight))
 				),
