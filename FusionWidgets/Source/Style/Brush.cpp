@@ -41,7 +41,7 @@ namespace Fusion
 		case EBrushStyle::Image:
 			return m_ImagePath.IsValid();
 		case EBrushStyle::Gradient:
-			return m_Gradient.IsValid();
+			return GetGradient().IsValid();
 		case EBrushStyle::None:
 			break;
 		}

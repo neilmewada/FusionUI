@@ -45,7 +45,7 @@ namespace Fusion
 		// - Getters -
 
 		const FColor&    GetColor()          const { return m_Color; }
-		const FGradient& GetGradient()       const { return m_Gradient; }
+		const FGradient& GetGradient()       const { return m_Gradient.Get(); }
 		EPenStyle        GetStyle()          const { return m_Style; }
 		f32              GetThickness()      const { return m_Thickness; }
 		f32              GetDashLength()     const { return m_DashLength; }
@@ -55,7 +55,7 @@ namespace Fusion
 		EGradientSpace   GetGradientSpace()  const { return m_GradientSpace; }
 		EPenCap          GetCap()            const { return m_Cap; }
 
-		bool HasGradient() const { return m_Gradient.IsValid(); }
+		bool HasGradient() const { return GetGradient().IsValid(); }
 
 		bool IsValid() const
 		{
@@ -103,8 +103,8 @@ namespace Fusion
 
     private:
 
-		FGradient m_Gradient;
-		FColor    m_Color;
+		FSharedGradient m_Gradient;
+		FColor          m_Color;
 
 		f32 m_Thickness      = 0.0f;
 		f32 m_DashLength     = 5.0f;

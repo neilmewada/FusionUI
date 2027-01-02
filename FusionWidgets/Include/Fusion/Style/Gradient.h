@@ -80,4 +80,30 @@ namespace Fusion
         EGradientExtend       m_Extend = EGradientExtend::Clamp;
     };
 
+    //! @brief A gradient that copies share, in the size of a pointer. Nobody can change it, so sharing is safe.
+    class FUSIONWIDGETS_API FSharedGradient final
+    {
+    public:
+
+        FSharedGradient() = default;
+        FSharedGradient(const FGradient& gradient);
+
+        //! @brief An empty gradient if none was set.
+        const FGradient& Get() const;
+
+        bool operator==(const FSharedGradient& rhs) const;
+        bool operator!=(const FSharedGradient& rhs) const { return !(*this == rhs); }
+
+    private:
+
+        struct FData : FIntrusiveBase
+        {
+            FData(const FGradient& gradient) : Gradient(gradient) {}
+
+            const FGradient Gradient;
+        };
+
+        IPtr<FData> m_Data;
+    };
+
 } // namespace Fusion

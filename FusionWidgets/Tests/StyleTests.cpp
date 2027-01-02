@@ -577,4 +577,39 @@ namespace Fusion::Tests
 		property.SetInline(0);
 		EXPECT_EQ(property.Get(), 0);
 	}
+
+	TEST(SharedGradientTest, CopiesShareTheGradientAndStayEqual)
+	{
+		const FGradient gradient = FGradient::Linear(0.5f).AddStop(FColors::Red, 0).AddStop(FColors::White, 0.5f).AddStop(FColors::Blue, 1);
+
+		const FBrush brush = gradient;
+		FBrush brushCopy = brush;
+		EXPECT_EQ(brushCopy, brush);
+		EXPECT_EQ(&brushCopy.GetGradient(), &brush.GetGradient());
+		EXPECT_EQ(brush, FBrush(gradient)); // the same colors, but not shared
+
+		const FPen pen = FPen::Gradient(gradient, 2);
+		const FPen penCopy = pen;
+		EXPECT_EQ(penCopy, pen);
+		EXPECT_EQ(&penCopy.GetGradient(), &pen.GetGradient());
+		EXPECT_EQ(pen, FPen::Gradient(gradient, 2));
+
+		// A new gradient in one copy must not reach the other.
+		brushCopy = FGradient(gradient).AddStop(FColors::Black, 1);
+		EXPECT_NE(brushCopy, brush);
+		EXPECT_EQ(brush.GetGradient(), gradient);
+	}
+
+	TEST(SharedGradientTest, WithoutAGradientItReadsAsEmpty)
+	{
+		const FBrush brush = FColors::Red;
+		EXPECT_EQ(brush.GetGradient(), FGradient());
+		EXPECT_EQ(FBrush(), FBrush());
+
+		const FPen pen = FPen::Solid(FColors::Red);
+		EXPECT_FALSE(pen.HasGradient());
+		EXPECT_EQ(pen.GetGradient(), FGradient());
+		EXPECT_EQ(pen, FPen::Solid(FColors::Red));
+		EXPECT_NE(pen, FPen::Gradient(FGradient::Linear().AddStop(FColors::Red, 0).AddStop(FColors::Blue, 1)));
+	}
 }

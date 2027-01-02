@@ -77,4 +77,19 @@ namespace Fusion
         return false;
     }
 
+    FSharedGradient::FSharedGradient(const FGradient& gradient) : m_Data(new FData(gradient))
+    {
+    }
+
+    const FGradient& FSharedGradient::Get() const
+    {
+        static const FGradient empty;
+        return m_Data ? m_Data->Gradient : empty;
+    }
+
+    bool FSharedGradient::operator==(const FSharedGradient& rhs) const
+    {
+        return m_Data == rhs.m_Data || Get() == rhs.Get();
+    }
+
 } // namespace Fusion

@@ -57,8 +57,7 @@ namespace Fusion
 
 		EBrushStyle  GetBrushStyle()  const { return m_BrushStyle; }
 		EBrushTiling GetBrushTiling() const { return m_Tiling; }
-		const FGradient& GetGradient() const { return m_Gradient; }
-		FGradient& GetGradient()			 { return m_Gradient; }
+		const FGradient& GetGradient() const { return m_Gradient.Get(); }
 
 		// For SolidFill: the fill color. For Image/Gradient: the tint color (multiplied with texture/gradient output).
 		const FColor& GetColor()     const { return m_Color; }
@@ -93,9 +92,9 @@ namespace Fusion
 
     private:
 
-		FGradient m_Gradient;
-		FColor    m_Color;
-		FName     m_ImagePath;
+		FSharedGradient m_Gradient;
+		FColor          m_Color;
+		FName           m_ImagePath;
 
 		FVec2 m_BrushSize = FVec2(-1, -1);
 		FVec2 m_BrushPos  = FVec2(0.5f, 0.5f);
