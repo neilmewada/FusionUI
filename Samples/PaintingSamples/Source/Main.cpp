@@ -191,7 +191,7 @@ public:
 			painter.SetPen(FPen::Gradient(
 				FGradient::Linear().AddStop(left, 0.0f).AddStop(middle, 0.5f).AddStop(right, 1.0f),
 				wave.Thickness
-			));
+			).Cap(EPenCap::Round));
 			painter.PathStroke(false);
 		}
 	}
