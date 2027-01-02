@@ -603,6 +603,115 @@ namespace Fusion
 		}
 	}
 
+	FUIDrawItem FPainter::MakeDrawItem(EUIShaderType shaderType) const
+	{
+		FUIDrawItem item;
+		item.shaderType = shaderType;
+		item.clipRectIndex = GetCurrentClipIndex();
+		return item;
+	}
+
+	void FPainter::AddGradientStops(FUIDrawItem& item, const FGradient& gradient)
+	{
+		item.gradientStartIndex = (int)m_DrawList->gradientStopArray.Size();
+		item.gradientStopCount = (int)gradient.GetStops().Size();
+
+		for (const auto& stop : gradient.GetStops())
+		{
+			m_DrawList->gradientStopArray.Insert({ .packedColor = stop.Color.ToU32(), .position = stop.Position });
+		}
+	}
+
+	FUIDrawItem FPainter::MakeGradientItem(const FGradient& gradient, FVec2 rectSize)
+	{
+		FUIDrawItem item = MakeDrawItem(EUIShaderType::LinearGradient);
+		AddGradientStops(item, gradient);
+		item.gradientAngle = gradient.GetAngle();
+
+		switch (gradient.GetType())
+		{
+		case EGradientType::Linear:
+			item.gradientStart = gradient.GetStartPoint();
+			item.gradientEnd = gradient.GetEndPoint();
+			break;
+		case EGradientType::Radial:
+			item.shaderType = EUIShaderType::RadialGradient;
+			item.gradientCenter = gradient.GetCenter();
+			item.gradientRadius = gradient.GetRadius();
+			break;
+		case EGradientType::Conical:
+			item.shaderType = EUIShaderType::ConicGradient;
+			item.gradientCenter = gradient.GetCenter();
+			item.gradientRectSize = rectSize;
+			break;
+		}
+
+		return item;
+	}
+
+	bool FPainter::MakeImageItem(FUIDrawItem& item, FVec2 rectSize) const
+	{
+		FImageAtlas* imageAtlas = m_Application->GetImageAtlas().Get();
+		FUSION_ASSERT(imageAtlas != nullptr, "Image Atlas not found!");
+
+		const FImageAtlas::FAtlasItem image = imageAtlas->FindImage(m_CurrentBrush.GetImagePath());
+		if (!image.IsValid())
+			return false;
+
+		item = MakeDrawItem(EUIShaderType::Texture);
+		item.textureIndex = image.layerIndex;
+		item.imageUVMin = image.uvMin;
+		item.imageUVMax = image.uvMax;
+
+		const bool tileX = FEnumHasFlag(m_CurrentBrush.GetBrushTiling(), EBrushTiling::TileX);
+		const bool tileY = FEnumHasFlag(m_CurrentBrush.GetBrushTiling(), EBrushTiling::TileY);
+		if (tileX) item.drawItemFlags |= EUIDrawItemFlags::TextureTileX;
+		if (tileY) item.drawItemFlags |= EUIDrawItemFlags::TextureTileY;
+
+		// A negative size means the image's own size.
+		FVec2 brushSize = m_CurrentBrush.GetBrushSize();
+		if (brushSize.x < -FLT_EPSILON) brushSize.x = (f32)image.width / m_DpiScale;
+		if (brushSize.y < -FLT_EPSILON) brushSize.y = (f32)image.height / m_DpiScale;
+
+		// The size of one copy of the image, where 1 is the whole shape.
+		FVec2 fitSize = FVec2(1, 1);
+
+		switch (m_CurrentBrush.GetImageFit())
+		{
+		case EImageFit::Fill:
+			if (tileX) fitSize.x = brushSize.x / rectSize.x;
+			if (tileY) fitSize.y = brushSize.y / rectSize.y;
+			break;
+		case EImageFit::Auto:
+			if (brushSize.x > 0) fitSize.x = brushSize.x / rectSize.x;
+			if (brushSize.y > 0) fitSize.y = brushSize.y / rectSize.y;
+			break;
+		case EImageFit::Contain:
+			fitSize = brushSize * FMath::Min(rectSize.x / brushSize.x, rectSize.y / brushSize.y) / rectSize;
+			item.drawItemFlags |= EUIDrawItemFlags::ImageFitContain;
+			break;
+		case EImageFit::Cover:
+			fitSize = brushSize * FMath::Max(rectSize.x / brushSize.x, rectSize.y / brushSize.y) / rectSize;
+			item.drawItemFlags |= EUIDrawItemFlags::ImageFitCover;
+			break;
+		case EImageFit::NineSlice: // not implemented yet
+			break;
+		}
+
+		item.imageFitSize = fitSize;
+		item.imageFitOffset = (FVec2(1, 1) - fitSize) * m_CurrentBrush.GetBrushPosition(); // the position shares out the empty space
+
+		return true;
+	}
+
+	FUIDrawItem FPainter::MakeTextItem() const
+	{
+		FUIDrawItem item = MakeDrawItem(EUIShaderType::SDFText);
+		item.fontPixelRange = FFontAtlas::kPxRange;
+		item.fontAtlasSize = FFontAtlas::kAtlasSize;
+		return item;
+	}
+
 	bool FPainter::PathStrokeInternal(bool closed)
 	{
 		if (!m_CurrentPen.IsValid())
@@ -647,31 +756,20 @@ namespace Fusion
 
 		u32 color = penColor.ToU32();
 
-		FUIDrawItem drawItem{};
-		drawItem.clipRectIndex = GetCurrentClipIndex();
-
 		const bool hasGradient = m_CurrentPen.HasGradient();
 		const bool isGradientArcLength = hasGradient && m_CurrentPen.GetGradientSpace() == EGradientSpace::ArcLength;
 		const bool isGradientWorldSpace = hasGradient && m_CurrentPen.GetGradientSpace() == EGradientSpace::WorldSpace;
 
+		FUIDrawItem drawItem = MakeDrawItem(EUIShaderType::SolidColor);
+
 		if (hasGradient)
 		{
-			const FGradient& g = m_CurrentPen.GetGradient();
+			const FGradient& gradient = m_CurrentPen.GetGradient();
+
 			drawItem.shaderType = EUIShaderType::LinearGradient;
-			drawItem.gradientStartIndex = (int)m_DrawList->gradientStopArray.Size();
-			drawItem.gradientStopCount = (int)g.GetStops().Size();
-
-			for (const auto& stop : g.GetStops())
-			{
-				m_DrawList->gradientStopArray.Insert({ .packedColor = stop.Color.ToU32(), .position = stop.Position });
-			}
-
-			drawItem.data[0] = isGradientArcLength ? 0.0f : m_CurrentPen.GetGradient().GetAngle(); // angle=0: shader computes gradientT = uv.x directly
-			drawItem.data[3] = m_CurrentPen.GetGradientOffset(); // data[1] and data[2] hold a brush gradient's start and end
-		}
-		else
-		{
-			drawItem.shaderType = EUIShaderType::SolidColor;
+			AddGradientStops(drawItem, gradient);
+			drawItem.gradientAngle = isGradientArcLength ? 0.0f : gradient.GetAngle(); // along the line, uv.x is the position, as at 0 degrees
+			drawItem.gradientOffset = m_CurrentPen.GetGradientOffset();
 		}
 
 		u32 drawItemIndex = m_DrawList->AddDrawItem(drawItem);
@@ -851,9 +949,6 @@ namespace Fusion
 
 		u32 color = brushColor.ToU32();
 
-		// First item will always be a SolidFill shader.
-		u32 drawItemIndex = 0;
-
 		FAffineTransform inverseTransform = GetCurrentTransform().Inverse();
 
 		FDelegate<FVec2(FVec2)> uvDelegate = [this, inverseTransform](FVec2 point)
@@ -861,144 +956,28 @@ namespace Fusion
 				return (inverseTransform.TransformPoint(point) - m_LocalPathMin) / (m_LocalPathMax - m_LocalPathMin);
 			};
 
+		FUIDrawItem drawItem;
+
 		switch (m_CurrentBrush.GetBrushStyle())
 		{
-		case EBrushStyle::None:
-			return true;
 		case EBrushStyle::SolidFill:
-			{
-				FUIDrawItem drawItem{};
-				drawItem.clipRectIndex = GetCurrentClipIndex();
-				drawItem.shaderType = EUIShaderType::SolidColor;
-
-				drawItemIndex = m_DrawList->AddDrawItem(drawItem);
-			}
-		break;
+			drawItem = MakeDrawItem(EUIShaderType::SolidColor);
+			break;
 		case EBrushStyle::Image:
-			{
-				FUIDrawItem drawItem{};
-				drawItem.clipRectIndex = GetCurrentClipIndex();
-				drawItem.shaderType = EUIShaderType::Texture;
-				
-				FImageAtlas* imageAtlas = m_Application->GetImageAtlas().Get();
-				FUSION_ASSERT(imageAtlas != nullptr, "Image Atlas not found!");
-
-				FImageAtlas::FAtlasItem resolvedImage = imageAtlas->FindImage(m_CurrentBrush.GetImagePath());
-				if (!resolvedImage.IsValid())
-					return true;
-
-				drawItem.textureIndex = resolvedImage.layerIndex;
-				drawItem.drawItemFlags = EUIDrawItemFlags::None;
-
-				FVec2 brushPos = m_CurrentBrush.GetBrushPosition();
-				FVec2 brushSize = m_CurrentBrush.GetBrushSize();
-				EBrushTiling brushTiling = m_CurrentBrush.GetBrushTiling();
-				EImageFit imageFit = m_CurrentBrush.GetImageFit();
-
-				const bool tileX = FEnumHasFlag(brushTiling, EBrushTiling::TileX);
-				const bool tileY = FEnumHasFlag(brushTiling, EBrushTiling::TileY);
-
-				const bool autoSizeX = brushSize.x < -FLT_EPSILON;
-				const bool autoSizeY = brushSize.y < -FLT_EPSILON;
-
-				FVec2 imageSize = FVec2((f32)resolvedImage.width, (f32)resolvedImage.height) / m_DpiScale;
-
-				if (tileX) drawItem.drawItemFlags |= EUIDrawItemFlags::TextureTileX;
-				if (tileY) drawItem.drawItemFlags |= EUIDrawItemFlags::TextureTileY;
-
-				drawItem.data[0] = resolvedImage.uvMin.x; drawItem.data[1] = resolvedImage.uvMin.y;
-				drawItem.data[2] = resolvedImage.uvMax.x; drawItem.data[3] = resolvedImage.uvMax.y;
-
-				FVec2 fitOffset = FVec2(0, 0);
-				FVec2 fitSize = FVec2(1, 1);
-
-				// TODO: apply image fit + tiling
-
-				if (autoSizeX) brushSize.x = imageSize.x;
-				if (autoSizeY) brushSize.y = imageSize.y;
-
-				if (imageFit == EImageFit::Fill)
-				{
-					fitSize.x = tileX ? brushSize.x / localRectSize.x : 1.0f;
-					fitSize.y = tileY ? brushSize.y / localRectSize.y : 1.0f;
-
-					fitOffset.x = (1.0f - fitSize.x) * brushPos.x;
-					fitOffset.y = (1.0f - fitSize.y) * brushPos.y;
-				}
-				else if (imageFit == EImageFit::Auto)
-				{
-					fitSize.x = (brushSize.x > 0 && localRectSize.x > 0) ? (brushSize.x / localRectSize.x) : 1.0f;
-					fitSize.y = (brushSize.y > 0 && localRectSize.y > 0) ? (brushSize.y / localRectSize.y) : 1.0f;
-
-					fitOffset.x = (1.0f - fitSize.x) * brushPos.x;
-					fitOffset.y = (1.0f - fitSize.y) * brushPos.y;
-				}
-				else if (imageFit == EImageFit::Contain || imageFit == EImageFit::Cover)
-				{
-					const f32 scale = imageFit == EImageFit::Contain
-						? FMath::Min(localRectSize.x / brushSize.x, localRectSize.y / brushSize.y)
-						: FMath::Max(localRectSize.x / brushSize.x, localRectSize.y / brushSize.y);
-
-					fitSize.x = (brushSize.x * scale) / localRectSize.x;
-					fitSize.y = (brushSize.y * scale) / localRectSize.y;
-					fitOffset.x = (1.0f - fitSize.x) * brushPos.x;
-					fitOffset.y = (1.0f - fitSize.y) * brushPos.y;
-
-					drawItem.drawItemFlags |= imageFit == EImageFit::Contain
-						? EUIDrawItemFlags::ImageFitContain
-						: EUIDrawItemFlags::ImageFitCover;
-				}
-
-				drawItem.data[4] = fitOffset.x; drawItem.data[5] = fitOffset.y;
-				drawItem.data[6] = fitSize.x; drawItem.data[7] = fitSize.y;
-
-				drawItemIndex = m_DrawList->AddDrawItem(drawItem);
-			}
-		break;
+			if (!MakeImageItem(drawItem, localRectSize))
+				return true;
+			break;
 		case EBrushStyle::Gradient:
-			{
-				FUIDrawItem drawItem{};
-				drawItem.clipRectIndex = GetCurrentClipIndex();
-				drawItem.gradientStartIndex = (int)m_DrawList->gradientStopArray.Size();
-				drawItem.gradientStopCount = (int)m_CurrentBrush.GetGradient().GetStops().Size();
-
-				switch (m_CurrentBrush.GetGradient().GetType())
-				{
-				case EGradientType::Linear:
-					drawItem.shaderType = EUIShaderType::LinearGradient;
-					break;
-				case EGradientType::Radial:
-					drawItem.shaderType = EUIShaderType::RadialGradient;
-					break;
-				case EGradientType::Conical:
-					drawItem.shaderType = EUIShaderType::ConicGradient;
-					break;
-				}
-
-				if (drawItem.gradientStopCount < 2)
-					return true;
-
-				for (const auto& stop : m_CurrentBrush.GetGradient().GetStops())
-				{
-					m_DrawList->gradientStopArray.Insert({ .packedColor = stop.Color.ToU32(), .position = stop.Position });
-				}
-
-				const FGradient& gradient = m_CurrentBrush.GetGradient();
-				drawItem.data[0] = gradient.GetAngle();
-				drawItem.data[1] = gradient.IsLinear() ? gradient.GetStartPoint() : gradient.GetCenter().x;
-				drawItem.data[2] = gradient.IsLinear() ? gradient.GetEndPoint()   : gradient.GetCenter().y;
-				if (gradient.IsRadial())
-					drawItem.data[3] = gradient.GetRadius();
-				drawItem.data[4] = localRectSize.x; // only conical gradients need the size
-				drawItem.data[5] = localRectSize.y;
-
-				drawItemIndex = m_DrawList->AddDrawItem(drawItem);
-			}
-		break;
+			if (m_CurrentBrush.GetGradient().GetStops().Size() < 2)
+				return true;
+			drawItem = MakeGradientItem(m_CurrentBrush.GetGradient(), localRectSize);
+			break;
 		default:
 			return true;
 		}
-		
+
+		const u32 drawItemIndex = m_DrawList->AddDrawItem(drawItem);
+
 		m_DrawList->AddConvexPolyFilled(m_Path.Data(), (int)m_Path.Size(), color, m_AntiAliased, drawItemIndex, uvDelegate);
 
 		return true;
@@ -1019,20 +998,7 @@ namespace Fusion
 		f32 cursorX = pos.x;
 		f32 cursorY = pos.y;
 
-		FUIDrawItem drawItem = {
-			.shaderType = EUIShaderType::SDFText,
-			.textureIndex = 0,
-			.samplerIndex = 0,
-			.drawItemFlags = EUIDrawItemFlags::None,
-			.clipRectIndex = GetCurrentClipIndex(),
-			.gradientStartIndex = 0,
-			.gradientStopCount = 0,
-			.userFlags = 0,
-			.data = {}
-		};
-		drawItem.data[0] = FFontAtlas::kPxRange;
-		drawItem.data[1] = FFontAtlas::kAtlasSize;
-
+		FUIDrawItem drawItem = MakeTextItem();
 		u32 drawItemIndex = m_DrawList->AddDrawItem(drawItem);
 
 		for (char32_t codepoint : text.Codepoints())
@@ -1194,20 +1160,7 @@ namespace Fusion
 		const u32              color     = m_CurrentPen.GetColor().ToU32();
 		const FAffineTransform transform = GetCurrentTransform();
 
-		FUIDrawItem drawItem = {
-			.shaderType        = EUIShaderType::SDFText,
-			.textureIndex      = 0,
-			.samplerIndex      = 0,
-			.drawItemFlags     = EUIDrawItemFlags::None,
-			.clipRectIndex     = GetCurrentClipIndex(),
-			.gradientStartIndex = 0,
-			.gradientStopCount = 0,
-			.userFlags         = 0,
-			.data              = {}
-		};
-		drawItem.data[0] = FFontAtlas::kPxRange;
-		drawItem.data[1] = FFontAtlas::kAtlasSize;
-
+		FUIDrawItem drawItem = MakeTextItem();
 		u32 drawItemIndex = m_DrawList->AddDrawItem(drawItem);
 
 		for (int lineIdx = 0; lineIdx < (int)lines.Size(); lineIdx++)

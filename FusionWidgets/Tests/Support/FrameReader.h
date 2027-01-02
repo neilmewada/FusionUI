@@ -24,7 +24,7 @@ namespace Fusion::Tests
 		FVec4 Color;
 		FVec2 UV;
 		f32 ClipAlpha = 1.0f;
-		std::array<f32, 32> Data{};
+		std::array<f32, 52> Data{};
 		std::vector<FUIGradientStop> Stops;
 
 		bool Matches(const FCover& other) const;

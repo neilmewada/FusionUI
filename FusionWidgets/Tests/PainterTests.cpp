@@ -67,7 +67,7 @@ namespace Fusion::Tests
 			const IPtr<FRenderSnapshot> frame = LastFrame();
 			for (SizeT i = 0; i < frame->drawItemArray.Size(); i++)
 				if (frame->drawItemArray[i].shaderType == EUIShaderType::LinearGradient)
-					return frame->drawItemArray[i].data[3];
+					return frame->drawItemArray[i].gradientOffset;
 
 			ADD_FAILURE() << "no gradient was drawn";
 			return 0;
@@ -677,9 +677,9 @@ namespace Fusion::Tests
 		const FUIDrawItem item = SentToShader(FGradient::Radial(FVec2(0.25f, 0.75f), 0.4f));
 
 		EXPECT_EQ(item.shaderType, EUIShaderType::RadialGradient);
-		EXPECT_FLOAT_EQ(item.data[1], 0.25f);
-		EXPECT_FLOAT_EQ(item.data[2], 0.75f);
-		EXPECT_FLOAT_EQ(item.data[3], 0.4f);
+		EXPECT_FLOAT_EQ(item.gradientCenter.x, 0.25f);
+		EXPECT_FLOAT_EQ(item.gradientCenter.y, 0.75f);
+		EXPECT_FLOAT_EQ(item.gradientRadius, 0.4f);
 	}
 
 	// Without the size, the angles would be stretched on a box that isn't square.
@@ -688,10 +688,10 @@ namespace Fusion::Tests
 		const FUIDrawItem item = SentToShader(FGradient::Conical(FVec2(0.25f, 0.75f), 1.5f));
 
 		EXPECT_EQ(item.shaderType, EUIShaderType::ConicGradient);
-		EXPECT_FLOAT_EQ(item.data[0], 1.5f);
-		EXPECT_FLOAT_EQ(item.data[1], 0.25f);
-		EXPECT_FLOAT_EQ(item.data[2], 0.75f);
-		EXPECT_FLOAT_EQ(item.data[4], 80);
-		EXPECT_FLOAT_EQ(item.data[5], 40);
+		EXPECT_FLOAT_EQ(item.gradientAngle, 1.5f);
+		EXPECT_FLOAT_EQ(item.gradientCenter.x, 0.25f);
+		EXPECT_FLOAT_EQ(item.gradientCenter.y, 0.75f);
+		EXPECT_FLOAT_EQ(item.gradientRectSize.x, 80);
+		EXPECT_FLOAT_EQ(item.gradientRectSize.y, 40);
 	}
 }

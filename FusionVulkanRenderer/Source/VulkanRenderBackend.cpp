@@ -504,7 +504,119 @@ namespace Fusion::Vulkan
 
 	// ------------------------------------------------------------------------------------------------------------
 	// - Render Tick
-	
+
+	void FVulkanRenderBackend::UploadDrawData()
+	{
+		ZoneScoped;
+
+		// Everything goes into one buffer. First give each array its place in it, then copy.
+
+		const VkPhysicalDeviceLimits& limits = m_PhysicalDeviceProperties.limits;
+		const VkDeviceSize alignment = FMath::Max(limits.minUniformBufferOffsetAlignment, limits.minStorageBufferOffsetAlignment);
+		VkDeviceSize totalSize = 0;
+
+		auto reserve = [&] (SizeT byteSize) -> FBufferView
+		{
+			totalSize = FMappedBuffer::AlignUp(totalSize, alignment);
+			const FBufferView view{ .StartOffset = totalSize, .ByteSize = byteSize };
+			totalSize += byteSize;
+			return view;
+		};
+
+		m_OffsetDataPerSnapshot.Clear();
+
+		for (auto [renderTargetHandle, renderTarget] : m_RenderTargetsByHandle)
+		{
+			if (!renderTarget->Snapshot)
+				continue;
+
+			auto snapshot = renderTarget->Snapshot;
+
+			FDrawDataBufferViews views{};
+			views.Instance = renderTarget->Instance;
+			views.RenderTarget = renderTargetHandle;
+
+			views.VertexBuffer = reserve(snapshot->vertexArray.ByteSize());
+			views.IndexBuffer = reserve(snapshot->indexArray.ByteSize());
+			views.ViewData = reserve(sizeof(FUIViewData));
+
+			for (SizeT layer = 0; layer < snapshot->layerDataArray.Size(); layer++)
+			{
+				views.LayerDataBuffers.Add(reserve(sizeof(FUILayerData)));
+				views.DrawItemBuffers.Add(reserve(snapshot->drawItemSplits[layer].ByteSize));
+				views.ClipRectsBuffers.Add(reserve(snapshot->clipRectSplits[layer].ByteSize));
+				views.GradientStopBuffers.Add(reserve(snapshot->gradientStopSplits[layer].ByteSize));
+			}
+
+			m_OffsetDataPerSnapshot.Add(views);
+		}
+
+		FMappedBuffer* drawBuffer = m_UIDrawDataBuffers[m_FrameSlot];
+		drawBuffer->EnsureCapacity(totalSize);
+
+		auto upload = [&] (const FBufferView& to, const void* array, SizeT startOffset = 0)
+		{
+			if (to.ByteSize > 0)
+				memcpy(drawBuffer->m_MappedData + to.StartOffset, (const u8*)array + startOffset, to.ByteSize);
+		};
+
+		FDescriptorPool* pool = m_PoolsPerFrame[m_FrameSlot];
+		const auto& setLayouts = m_MainPipeline->m_SetLayouts;
+
+		for (FDrawDataBufferViews& views : m_OffsetDataPerSnapshot)
+		{
+			IPtr<FRenderSnapshot> snapshot = m_RenderTargetsByHandle[views.RenderTarget]->Snapshot;
+
+			upload(views.VertexBuffer, snapshot->vertexArray.Data());
+			upload(views.IndexBuffer, snapshot->indexArray.Data());
+			upload(views.ViewData, &snapshot->viewData);
+
+			views.ViewDataSet = pool->Allocate(setLayouts[kViewDataSetIndex]);
+			WriteBufferSet(views.ViewDataSet, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, { views.ViewData });
+
+			for (SizeT layer = 0; layer < views.LayerDataBuffers.Size(); layer++)
+			{
+				upload(views.LayerDataBuffers[layer], &snapshot->layerDataArray[layer]);
+				upload(views.DrawItemBuffers[layer], snapshot->drawItemArray.Data(), snapshot->drawItemSplits[layer].StartOffset);
+				upload(views.ClipRectsBuffers[layer], snapshot->clipRectArray.Data(), snapshot->clipRectSplits[layer].StartOffset);
+				upload(views.GradientStopBuffers[layer], snapshot->gradientStopArray.Data(), snapshot->gradientStopSplits[layer].StartOffset);
+
+				VkDescriptorSet layerDataSet = pool->Allocate(setLayouts[kLayerDataSetIndex]);
+				WriteBufferSet(layerDataSet, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, { views.LayerDataBuffers[layer] });
+				views.LayerDataSets.Add(layerDataSet);
+
+				// Same order as the bindings in Core.slang
+				VkDescriptorSet drawDataSet = pool->Allocate(setLayouts[kDrawDataSetIndex]);
+				WriteBufferSet(drawDataSet, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
+					{ views.DrawItemBuffers[layer], views.ClipRectsBuffers[layer], views.GradientStopBuffers[layer] });
+				views.DrawDataSets.Add(drawDataSet);
+			}
+		}
+	}
+
+	void FVulkanRenderBackend::WriteBufferSet(VkDescriptorSet set, VkDescriptorType type, std::initializer_list<FBufferView> buffers)
+	{
+		TArray<VkDescriptorBufferInfo> bufferInfos;
+
+		for (const FBufferView& buffer : buffers)
+		{
+			if (buffer.ByteSize > 0)
+				bufferInfos.Add({ .buffer = m_UIDrawDataBuffers[m_FrameSlot]->m_Buffer, .offset = buffer.StartOffset, .range = buffer.ByteSize });
+			else
+				bufferInfos.Add(m_NullBufferInfo); // Vulkan doesn't allow an empty range
+		}
+
+		// One write can fill several bindings in a row, as long as they have the same type.
+		VkWriteDescriptorSet write{};
+		write.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+		write.dstSet = set;
+		write.dstBinding = 0;
+		write.descriptorCount = (u32)bufferInfos.Size();
+		write.descriptorType = type;
+		write.pBufferInfo = bufferInfos.Data();
+
+		vkUpdateDescriptorSets(m_Device, 1, &write, 0, nullptr);
+	}
 
 	bool FVulkanRenderBackend::RenderTick()
 	{
@@ -544,298 +656,8 @@ namespace Fusion::Vulkan
 		// - Reset Descriptor Pool -
 
 		m_PoolsPerFrame[m_FrameSlot]->Reset();
-		FDescriptorPool* pool = m_PoolsPerFrame[m_FrameSlot];
 
-		// - Prepare Draw Buffer Offsets -
-
-		m_OffsetDataPerSnapshot.Clear();
-		VkDeviceSize currentDrawBufferOffset = 0;
-		VkDeviceSize alignment = FMath::Max(m_PhysicalDeviceProperties.limits.minUniformBufferOffsetAlignment, m_PhysicalDeviceProperties.limits.minStorageBufferOffsetAlignment);
-
-		for (auto [renderTargetHandle, renderTarget] : m_RenderTargetsByHandle)
-		{
-			if (!renderTarget->Snapshot)
-				continue;
-
-			auto snapshot = renderTarget->Snapshot;
-
-			if (currentDrawBufferOffset > 0)
-				currentDrawBufferOffset = FMappedBuffer::AlignUp(currentDrawBufferOffset, alignment);
-			
-			FDrawDataBufferViews views{};
-
-			views.Instance = renderTarget->Instance;
-			views.RenderTarget = renderTargetHandle;
-
-			views.VertexBuffer.StartOffset = currentDrawBufferOffset;
-			views.VertexBuffer.ByteSize = snapshot->vertexArray.ByteSize();
-			currentDrawBufferOffset += views.VertexBuffer.ByteSize;
-
-			views.IndexBuffer.StartOffset = currentDrawBufferOffset;
-			views.IndexBuffer.ByteSize = snapshot->indexArray.ByteSize();
-			currentDrawBufferOffset += views.IndexBuffer.ByteSize;
-
-			currentDrawBufferOffset = FMappedBuffer::AlignUp(currentDrawBufferOffset, alignment);
-			views.ViewData.StartOffset = currentDrawBufferOffset;
-			views.ViewData.ByteSize = sizeof(snapshot->viewData);
-			currentDrawBufferOffset += views.ViewData.ByteSize;
-
-			for (int i = 0; i < snapshot->layerDataArray.Size(); i++)
-			{
-				currentDrawBufferOffset = FMappedBuffer::AlignUp(currentDrawBufferOffset, alignment);
-
-				views.LayerDataBuffers.Add({
-					.StartOffset = currentDrawBufferOffset,
-					.ByteSize = sizeof(FUILayerData)
-				});
-
-				currentDrawBufferOffset += sizeof(FUILayerData);
-			}
-
-			for (int i = 0; i < snapshot->drawItemSplits.Size(); i++)
-			{
-				currentDrawBufferOffset = FMappedBuffer::AlignUp(currentDrawBufferOffset, alignment);
-
-				views.DrawItemBuffers.Add({
-					.StartOffset = currentDrawBufferOffset,
-					.ByteSize = snapshot->drawItemSplits[i].ByteSize
-				});
-
-				currentDrawBufferOffset += snapshot->drawItemSplits[i].ByteSize;
-			}
-
-			for (int i = 0; i < snapshot->clipRectSplits.Size(); i++)
-			{
-				currentDrawBufferOffset = FMappedBuffer::AlignUp(currentDrawBufferOffset, alignment);
-
-				views.ClipRectsBuffers.Add({
-					.StartOffset = currentDrawBufferOffset,
-					.ByteSize = snapshot->clipRectSplits[i].ByteSize
-				});
-
-				currentDrawBufferOffset += snapshot->clipRectSplits[i].ByteSize;
-			}
-
-			for (int i = 0; i < snapshot->gradientStopSplits.Size(); i++)
-			{
-				currentDrawBufferOffset = FMappedBuffer::AlignUp(currentDrawBufferOffset, alignment);
-
-				views.GradientStopBuffers.Add({
-					.StartOffset = currentDrawBufferOffset,
-					.ByteSize = snapshot->gradientStopSplits[i].ByteSize
-				});
-
-				currentDrawBufferOffset += snapshot->gradientStopSplits[i].ByteSize;
-			}
-
-			m_OffsetDataPerSnapshot.Add(views);
-		}
-
-		FMappedBuffer* drawBuffer = m_UIDrawDataBuffers[m_FrameSlot];
-
-		drawBuffer->EnsureCapacity(currentDrawBufferOffset);
-		u8* dataPtr = drawBuffer->m_MappedData;
-
-		// - Upload Draw Buffer Data -
-
-		for (SizeT i = 0; i < m_OffsetDataPerSnapshot.Size(); i++)
-		{
-			FDrawDataBufferViews& views = m_OffsetDataPerSnapshot[i];
-			IPtr<FRenderTarget> renderTarget = m_RenderTargetsByHandle[views.RenderTarget];
-			IPtr<FRenderSnapshot> snapshot = renderTarget->Snapshot;
-
-			VkDescriptorSetLayout viewDataSetLayout = m_MainPipeline->m_SetLayouts[kViewDataSetIndex];
-			VkDescriptorSetLayout layerTransformsSetLayout = m_MainPipeline->m_SetLayouts[kLayerTransformsSetIndex];
-			VkDescriptorSetLayout drawDataSetLayout = m_MainPipeline->m_SetLayouts[kDrawDataSetIndex];
-
-			views.ViewDataSet = pool->Allocate(viewDataSetLayout);
-
-			// Vertex & Index Data
-
-			if (views.VertexBuffer.ByteSize > 0)
-			{
-				memcpy(dataPtr + views.VertexBuffer.StartOffset, snapshot->vertexArray.Data(), views.VertexBuffer.ByteSize);
-			}
-
-			if (views.IndexBuffer.ByteSize > 0)
-			{
-				memcpy(dataPtr + views.IndexBuffer.StartOffset, snapshot->indexArray.Data(), views.IndexBuffer.ByteSize);
-			}
-
-			// View Data Set
-			{
-				VkDescriptorBufferInfo viewDataBufferInfo{
-					.buffer = drawBuffer->m_Buffer,
-					.offset = views.ViewData.StartOffset,
-					.range = views.ViewData.ByteSize
-				};
-
-				VkWriteDescriptorSet viewDataBufferWrite{
-					.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
-					.pNext = nullptr,
-					.dstSet = views.ViewDataSet,
-					.dstBinding = 0,
-					.dstArrayElement = 0,
-					.descriptorCount = 1,
-					.descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
-					.pImageInfo = nullptr,
-					.pBufferInfo = &m_NullBufferInfo,
-					.pTexelBufferView = nullptr
-				};
-
-				if (views.ViewData.ByteSize > 0)
-				{
-					memcpy(dataPtr + views.ViewData.StartOffset, (void*)&snapshot->viewData, views.ViewData.ByteSize);
-
-					viewDataBufferWrite.pBufferInfo = &viewDataBufferInfo;
-				}
-
-				vkUpdateDescriptorSets(m_Device, 1, &viewDataBufferWrite, 0, nullptr);
-			}
-
-			// Draw Data Set
-			{
-				views.DrawDataSets.Resize(views.DrawItemBuffers.Size());
-
-				TArray<VkDescriptorBufferInfo> bufferInfos(views.DrawItemBuffers.Size() * 3);
-				TArray<VkWriteDescriptorSet> setWrites(views.DrawItemBuffers.Size() * 3);
-
-				for (SizeT layerIdx = 0; layerIdx < views.DrawItemBuffers.Size(); layerIdx++)
-				{
-					views.DrawDataSets[layerIdx] = pool->Allocate(drawDataSetLayout);
-
-					SizeT setIdx = layerIdx * 3;
-
-					// - Draw Items -
-
-					bufferInfos[setIdx] = {
-						.buffer = drawBuffer->m_Buffer,
-						.offset = views.DrawItemBuffers[layerIdx].StartOffset,
-						.range = views.DrawItemBuffers[layerIdx].ByteSize
-					};
-
-					setWrites[setIdx] = {
-						.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
-						.pNext = nullptr,
-						.dstSet = views.DrawDataSets[layerIdx],
-						.dstBinding = 0,
-						.dstArrayElement = 0,
-						.descriptorCount = 1,
-						.descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
-						.pImageInfo = nullptr,
-						.pBufferInfo = &m_NullBufferInfo,
-						.pTexelBufferView = nullptr
-					};
-
-					// - Clip Rects -
-
-					bufferInfos[setIdx + 1] = {
-						.buffer = drawBuffer->m_Buffer,
-						.offset = views.ClipRectsBuffers[layerIdx].StartOffset,
-						.range = views.ClipRectsBuffers[layerIdx].ByteSize
-					};
-
-					setWrites[setIdx + 1] = {
-						.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
-						.pNext = nullptr,
-						.dstSet = views.DrawDataSets[layerIdx],
-						.dstBinding = 1,
-						.dstArrayElement = 0,
-						.descriptorCount = 1,
-						.descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
-						.pImageInfo = nullptr,
-						.pBufferInfo = &m_NullBufferInfo,
-						.pTexelBufferView = nullptr
-					};
-
-					// - Gradient Stops -
-
-					bufferInfos[setIdx + 2] = {
-						.buffer = drawBuffer->m_Buffer,
-						.offset = views.GradientStopBuffers[layerIdx].StartOffset,
-						.range = views.GradientStopBuffers[layerIdx].ByteSize
-					};
-
-					setWrites[setIdx + 2] = { 
-						.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
-						.pNext = nullptr,
-						.dstSet = views.DrawDataSets[layerIdx],
-						.dstBinding = 2,
-						.dstArrayElement = 0,
-						.descriptorCount = 1,
-						.descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
-						.pImageInfo = nullptr,
-						.pBufferInfo = &m_NullBufferInfo,
-						.pTexelBufferView = nullptr
-					};
-
-					if (views.DrawItemBuffers[layerIdx].ByteSize > 0)
-					{
-						memcpy(dataPtr + views.DrawItemBuffers[layerIdx].StartOffset, (u8*)snapshot->drawItemArray.Data() + snapshot->drawItemSplits[layerIdx].StartOffset, views.DrawItemBuffers[layerIdx].ByteSize);
-
-						setWrites[setIdx].pBufferInfo = &bufferInfos[setIdx];
-					}
-
-					if (views.ClipRectsBuffers[layerIdx].ByteSize > 0)
-					{
-						memcpy(dataPtr + views.ClipRectsBuffers[layerIdx].StartOffset, (u8*)snapshot->clipRectArray.Data() + snapshot->clipRectSplits[layerIdx].StartOffset, views.ClipRectsBuffers[layerIdx].ByteSize);
-
-						setWrites[setIdx + 1].pBufferInfo = &bufferInfos[setIdx + 1];
-					}
-
-					if (views.GradientStopBuffers[layerIdx].ByteSize > 0)
-					{
-						memcpy(dataPtr + views.GradientStopBuffers[layerIdx].StartOffset, (u8*)snapshot->gradientStopArray.Data() + snapshot->gradientStopSplits[layerIdx].StartOffset, views.GradientStopBuffers[layerIdx].ByteSize);
-
-						setWrites[setIdx + 2].pBufferInfo = &bufferInfos[setIdx + 2];
-					}
-				}
-
-				vkUpdateDescriptorSets(m_Device, (uint32_t)setWrites.Size(), setWrites.Data(), 0, nullptr);
-			}
-
-			// Layer Transforms
-
-			{
-				views.LayerDataSets.Resize(views.LayerDataBuffers.Size());
-
-				TArray<VkDescriptorBufferInfo> bufferInfos(views.LayerDataBuffers.Size());
-				TArray<VkWriteDescriptorSet> setWrites(views.LayerDataBuffers.Size());
-
-				for (SizeT j = 0; j < views.LayerDataBuffers.Size(); j++)
-				{
-					views.LayerDataSets[j] = pool->Allocate(layerTransformsSetLayout);
-
-					bufferInfos[j] = {
-						.buffer = drawBuffer->m_Buffer,
-						.offset = views.LayerDataBuffers[j].StartOffset,
-						.range = views.LayerDataBuffers[j].ByteSize
-					};
-
-					setWrites[j] = {
-						.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
-						.pNext = nullptr,
-						.dstSet = views.LayerDataSets[j],
-						.dstBinding = 0,
-						.dstArrayElement = 0,
-						.descriptorCount = 1,
-						.descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
-						.pImageInfo = nullptr,
-						.pBufferInfo = &m_NullBufferInfo,
-						.pTexelBufferView = nullptr
-					};
-
-					if (views.LayerDataBuffers[j].ByteSize > 0)
-					{
-						memcpy(dataPtr + views.LayerDataBuffers[j].StartOffset, (void*)&snapshot->layerDataArray[j], views.LayerDataBuffers[j].ByteSize);
-
-						setWrites[j].pBufferInfo = &bufferInfos[j];
-					}
-				}
-
-				vkUpdateDescriptorSets(m_Device, (uint32_t)setWrites.Size(), setWrites.Data(), 0, nullptr);
-			}
-		}
+		UploadDrawData();
 
 		// - Upload Atlas Regions -
 
@@ -1010,36 +832,25 @@ namespace Fusion::Vulkan
 
 				instance->GlobalSet = m_PoolsPerFrame[m_FrameSlot]->Allocate(m_MainPipeline->m_SetLayouts[kGlobalSetIndex]);
 
-				TStaticArray<VkDescriptorImageInfo, 2> imageInfos{};
-				TStaticArray<VkWriteDescriptorSet, 2> writeSets{};
+				auto writeTexture = [&] (u32 binding, const FTextureAtlas& atlas)
+				{
+					VkDescriptorImageInfo imageInfo{};
+					imageInfo.imageView = atlas.m_ImageView;
+					imageInfo.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
 
-				VkDescriptorImageInfo& imageAtlasInfo = imageInfos[0];
-				imageAtlasInfo.imageView = imageAtlas->m_ImageView;
-				imageAtlasInfo.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+					VkWriteDescriptorSet write{};
+					write.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+					write.dstSet = instance->GlobalSet;
+					write.dstBinding = binding;
+					write.descriptorCount = 1;
+					write.descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;
+					write.pImageInfo = &imageInfo;
 
-				VkWriteDescriptorSet& imageAtlasBinding = writeSets[0];
-				imageAtlasBinding.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-				imageAtlasBinding.descriptorCount = 1;
-				imageAtlasBinding.descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;
-				imageAtlasBinding.dstArrayElement = 0;
-				imageAtlasBinding.dstBinding = 1;
-				imageAtlasBinding.dstSet = instance->GlobalSet;
-				imageAtlasBinding.pImageInfo = &imageAtlasInfo;
+					vkUpdateDescriptorSets(m_Device, 1, &write, 0, nullptr);
+				};
 
-				VkDescriptorImageInfo& fontAtlasInfo = imageInfos[1];
-				fontAtlasInfo.imageView = fontAtlas->m_ImageView;
-				fontAtlasInfo.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-
-				VkWriteDescriptorSet& fontAtlasBinding = writeSets[1];
-				fontAtlasBinding.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-				fontAtlasBinding.descriptorCount = 1;
-				fontAtlasBinding.descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;
-				fontAtlasBinding.dstArrayElement = 0;
-				fontAtlasBinding.dstBinding = 2;
-				fontAtlasBinding.dstSet = instance->GlobalSet;
-				fontAtlasBinding.pImageInfo = &fontAtlasInfo;
-
-				vkUpdateDescriptorSets(m_Device, (u32)writeSets.Size(), writeSets.Data(), 0, nullptr);
+				writeTexture(kImageAtlasBinding, *imageAtlas);
+				writeTexture(kFontAtlasBinding, *fontAtlas);
 			}
 
 			// - Uploads -
@@ -1170,14 +981,16 @@ namespace Fusion::Vulkan
 
 					vkCmdBindPipeline(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, m_MainPipeline->m_Pipeline);
 
-					vkCmdBindDescriptorSets(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, m_MainPipeline->m_PipelineLayout,
-						kGlobalSetIndex, 1, &instance->GlobalSet, 0, nullptr);
+					auto bindSet = [&] (u32 setIndex, VkDescriptorSet set)
+					{
+						vkCmdBindDescriptorSets(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, m_MainPipeline->m_PipelineLayout, setIndex, 1, &set, 0, nullptr);
+					};
 
-					// View Data set
-					vkCmdBindDescriptorSets(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, m_MainPipeline->m_PipelineLayout,
-						kViewDataSetIndex, 1, &views.ViewDataSet, 0, nullptr);
+					bindSet(kGlobalSetIndex, instance->GlobalSet);
+					bindSet(kViewDataSetIndex, views.ViewDataSet);
 
 					// Vertex & Index Buffers
+					const FMappedBuffer* drawBuffer = m_UIDrawDataBuffers[m_FrameSlot];
 					vkCmdBindVertexBuffers(cmdBuffer, 0, 1, &drawBuffer->m_Buffer, (const VkDeviceSize*)&views.VertexBuffer.StartOffset);
 					vkCmdBindIndexBuffer(cmdBuffer, drawBuffer->m_Buffer, views.IndexBuffer.StartOffset, sizeof(FUIIndex) == 4 ? VK_INDEX_TYPE_UINT32 : VK_INDEX_TYPE_UINT16);
 
@@ -1187,13 +1000,8 @@ namespace Fusion::Vulkan
 						const SizeT drawCmdStartIndex = snapshot->renderPassArray[i].DrawCmdStartIndex;
 						const SizeT drawCmdCount = snapshot->renderPassArray[i].DrawCmdCount;
 
-						// Draw Data set
-						vkCmdBindDescriptorSets(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, m_MainPipeline->m_PipelineLayout,
-							3, 1, &views.DrawDataSets[layerIndex], 0, nullptr);
-
-						// Layer Transform
-						vkCmdBindDescriptorSets(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, m_MainPipeline->m_PipelineLayout, 
-							2, 1, &views.LayerDataSets[layerIndex], 0, nullptr);
+						bindSet(kLayerDataSetIndex, views.LayerDataSets[layerIndex]);
+						bindSet(kDrawDataSetIndex, views.DrawDataSets[layerIndex]);
 
 						for (SizeT drawCmdIndex = drawCmdStartIndex; drawCmdIndex < drawCmdStartIndex + drawCmdCount; drawCmdIndex++)
 						{
@@ -1633,325 +1441,7 @@ namespace Fusion::Vulkan
 		}
 
 
-		// - Main Graphics Pipeline -
-
-		{
-			const FShader* mainShader = Fusion::Shaders::FindShader("Fusion");
-			FUSION_ASSERT(mainShader != nullptr, "Failed to find the main Fusion.slang shader!");
-
-			const FShaderModule* vertexShader = mainShader->FindModule(FShaderStage::Vertex);
-			const FShaderModule* fragmentShader = mainShader->FindModule(FShaderStage::Fragment);
-
-			m_MainPipeline = new FGraphicsPipeline(m_Device);
-
-			VkShaderModuleCreateInfo vertexModuleCI{};
-			vertexModuleCI.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
-			vertexModuleCI.codeSize = vertexShader->m_SPIRVSize;
-			vertexModuleCI.pCode = (const uint32_t*)vertexShader->m_SPIRVData;
-			
-			result = vkCreateShaderModule(m_Device, &vertexModuleCI, VULKAN_CPU_ALLOCATOR, &m_MainPipeline->m_VertexModule);
-			VULKAN_CHECK(result, "Failed to load Vertex Shader.");
-
-			VkShaderModuleCreateInfo fragmentModuleCI{};
-			fragmentModuleCI.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
-			fragmentModuleCI.codeSize = fragmentShader->m_SPIRVSize;
-			fragmentModuleCI.pCode = (const uint32_t*)fragmentShader->m_SPIRVData;
-
-			result = vkCreateShaderModule(m_Device, &fragmentModuleCI, VULKAN_CPU_ALLOCATOR, &m_MainPipeline->m_FragmentModule);
-			VULKAN_CHECK(result, "Failed to load Fragment Shader.");
-
-			VkGraphicsPipelineCreateInfo graphicsPipelineCI{};
-			graphicsPipelineCI.sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
-
-			VkPipelineShaderStageCreateInfo stages[2] = {};
-
-			VkPipelineShaderStageCreateInfo& vertexStageCI = stages[0];
-			vertexStageCI.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
-			vertexStageCI.flags = 0;
-			vertexStageCI.pName = "main";
-			vertexStageCI.stage = VK_SHADER_STAGE_VERTEX_BIT;
-			vertexStageCI.module = m_MainPipeline->m_VertexModule;
-
-			VkPipelineShaderStageCreateInfo& fragmentStageCI = stages[1];
-			fragmentStageCI.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
-			fragmentStageCI.flags = 0;
-			fragmentStageCI.pName = "main";
-			fragmentStageCI.stage = VK_SHADER_STAGE_FRAGMENT_BIT;
-			fragmentStageCI.module = m_MainPipeline->m_FragmentModule;
-
-			graphicsPipelineCI.stageCount = 2;
-			graphicsPipelineCI.pStages = &stages[0];
-
-			VkPipelineVertexInputStateCreateInfo vertexInputState{};
-			vertexInputState.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
-			
-			VkVertexInputBindingDescription vertexInputBinding{};
-			vertexInputBinding.binding = 0;
-			vertexInputBinding.inputRate = VK_VERTEX_INPUT_RATE_VERTEX;
-			vertexInputBinding.stride = sizeof(FUIVertex);
-
-			vertexInputState.vertexBindingDescriptionCount = 1;
-			vertexInputState.pVertexBindingDescriptions = &vertexInputBinding;
-			
-			std::array<VkVertexInputAttributeDescription, 4> vertexAttributes{};
-			vertexAttributes[0].format = VK_FORMAT_R32G32_SFLOAT;
-			vertexAttributes[0].binding = 0;
-			vertexAttributes[0].location = 0;
-			vertexAttributes[0].offset = offsetof(FUIVertex, pos);
-
-			vertexAttributes[1].format = VK_FORMAT_R32G32_SFLOAT;
-			vertexAttributes[1].binding = 0;
-			vertexAttributes[1].location = 1;
-			vertexAttributes[1].offset = offsetof(FUIVertex, uv);
-
-			vertexAttributes[2].format = VK_FORMAT_R8G8B8A8_UNORM;
-			vertexAttributes[2].binding = 0;
-			vertexAttributes[2].location = 2;
-			vertexAttributes[2].offset = offsetof(FUIVertex, color);
-
-			vertexAttributes[3].format = VK_FORMAT_R32_UINT;
-			vertexAttributes[3].binding = 0;
-			vertexAttributes[3].location = 3;
-			vertexAttributes[3].offset = offsetof(FUIVertex, drawItemIndex);
-
-			vertexInputState.vertexAttributeDescriptionCount = (u32)vertexAttributes.size();
-			vertexInputState.pVertexAttributeDescriptions = vertexAttributes.data();
-
-			graphicsPipelineCI.pVertexInputState = &vertexInputState;
-
-			VkPipelineInputAssemblyStateCreateInfo inputAssemblyState{};
-			inputAssemblyState.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;
-			inputAssemblyState.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
-			
-			graphicsPipelineCI.pInputAssemblyState = &inputAssemblyState;
-
-			graphicsPipelineCI.renderPass = m_RenderPass;
-			graphicsPipelineCI.subpass = 0;
-
-			VkPipelineViewportStateCreateInfo viewportState{};
-			viewportState.sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO;
-			viewportState.viewportCount = 1;
-			viewportState.scissorCount = 1;
-
-			graphicsPipelineCI.pViewportState = &viewportState;
-
-			std::array dynamicStates = { VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR };
-
-			VkPipelineDynamicStateCreateInfo dynamicState{};
-			dynamicState.sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO;
-			dynamicState.dynamicStateCount = (uint32_t)dynamicStates.size();
-			dynamicState.pDynamicStates = dynamicStates.data();
-
-			graphicsPipelineCI.pDynamicState = &dynamicState;
-
-			VkPipelineLayoutCreateInfo pipelineLayoutCI{};
-			pipelineLayoutCI.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
-			pipelineLayoutCI.pushConstantRangeCount = 0;
-
-			// Set 0
-			{
-				VkDescriptorSetLayoutCreateInfo setLayoutCI{};
-				setLayoutCI.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
-				
-				TArray<VkDescriptorSetLayoutBinding> bindings{};
-
-				bindings.Add({ // _TextureArray
-					.binding = 1,
-					.descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,
-					.descriptorCount = 1,
-					.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT,
-					.pImmutableSamplers = nullptr
-				});
-
-				bindings.Add({ // _FontAtlas
-					.binding = 2,
-					.descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,
-					.descriptorCount = 1,
-					.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT,
-					.pImmutableSamplers = nullptr
-				});
-
-				VkSamplerCreateInfo fontSamplerCI{};
-				fontSamplerCI.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
-				fontSamplerCI.addressModeU = fontSamplerCI.addressModeV = fontSamplerCI.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER;
-				fontSamplerCI.borderColor = VK_BORDER_COLOR_FLOAT_TRANSPARENT_BLACK;
-				fontSamplerCI.maxAnisotropy = PickAnisotropy(m_PhysicalDeviceFeatures, m_PhysicalDeviceProperties.limits);
-				fontSamplerCI.anisotropyEnable = fontSamplerCI.maxAnisotropy > 0;
-				fontSamplerCI.compareEnable = VK_FALSE;
-				fontSamplerCI.minLod = 0;
-				fontSamplerCI.minFilter = VK_FILTER_LINEAR;
-				fontSamplerCI.magFilter = VK_FILTER_LINEAR;
-				fontSamplerCI.mipmapMode = VK_SAMPLER_MIPMAP_MODE_LINEAR;
-				fontSamplerCI.unnormalizedCoordinates = VK_FALSE;
-
-				VkSampler sampler = VK_NULL_HANDLE;
-				result = vkCreateSampler(m_Device, &fontSamplerCI, VULKAN_CPU_ALLOCATOR, &sampler);
-				VULKAN_CHECK(result, "Failed to create sampler.");
-
-				bindings.Add({ // _FontAtlasSampler
-					.binding = 3,
-					.descriptorType = VK_DESCRIPTOR_TYPE_SAMPLER,
-					.descriptorCount = 1,
-					.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT,
-					.pImmutableSamplers = &sampler
-				});
-
-				m_MainPipeline->m_ImmutableSamplers.Add(sampler);
-
-				setLayoutCI.bindingCount = (u32)bindings.Size();
-				setLayoutCI.pBindings = bindings.Data();
-
-				VkDescriptorSetLayout setLayout = nullptr;
-				result = vkCreateDescriptorSetLayout(m_Device, &setLayoutCI, VULKAN_CPU_ALLOCATOR, &setLayout);
-				VULKAN_CHECK(result, "Failed to create Set Layout.");
-				
-				m_MainPipeline->m_SetLayouts.Add(setLayout);
-			}
-			
-			// Set 1
-			{
-				VkDescriptorSetLayoutCreateInfo setLayoutCI{};
-				setLayoutCI.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
-				
-				TArray<VkDescriptorSetLayoutBinding> bindings{};
-				bindings.Add({ // _ViewData
-					.binding = 0,
-					.descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
-					.descriptorCount = 1,
-					.stageFlags = VK_SHADER_STAGE_VERTEX_BIT,
-					.pImmutableSamplers = nullptr
-				});
-
-				setLayoutCI.bindingCount = (uint32_t)bindings.Size();
-				setLayoutCI.pBindings = bindings.Data();
-				
-				VkDescriptorSetLayout setLayout = nullptr;
-				result = vkCreateDescriptorSetLayout(m_Device, &setLayoutCI, VULKAN_CPU_ALLOCATOR, &setLayout);
-				VULKAN_CHECK(result, "Failed to create Set Layout.");
-
-				m_MainPipeline->m_SetLayouts.Add(setLayout);
-			}
-
-			// Set 2
-			{
-				VkDescriptorSetLayoutCreateInfo setLayoutCI{};
-				setLayoutCI.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
-
-				TArray<VkDescriptorSetLayoutBinding> bindings{};
-				bindings.Add({ // _LayerData
-					.binding = 0,
-					.descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
-					.descriptorCount = 1,
-					.stageFlags = VK_SHADER_STAGE_VERTEX_BIT,
-					.pImmutableSamplers = nullptr
-				});
-
-				setLayoutCI.bindingCount = (uint32_t)bindings.Size();
-				setLayoutCI.pBindings = bindings.Data();
-
-				VkDescriptorSetLayout setLayout = nullptr;
-				result = vkCreateDescriptorSetLayout(m_Device, &setLayoutCI, VULKAN_CPU_ALLOCATOR, &setLayout);
-				VULKAN_CHECK(result, "Failed to create Set Layout.");
-
-				m_MainPipeline->m_SetLayouts.Add(setLayout);
-			}
-
-			// Set 3
-			{
-				VkDescriptorSetLayoutCreateInfo setLayoutCI{};
-				setLayoutCI.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
-
-				TArray<VkDescriptorSetLayoutBinding> bindings{};
-
-				bindings.Add({ // _DrawItems
-					.binding = 0,
-					.descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
-					.descriptorCount = 1,
-					.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT,
-					.pImmutableSamplers = nullptr
-				});
-
-				bindings.Add({ // _ClipRects
-					.binding = 1,
-					.descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
-					.descriptorCount = 1,
-					.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT,
-					.pImmutableSamplers = nullptr
-				});
-
-				bindings.Add({ // _GradientStops
-					.binding = 2,
-					.descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
-					.descriptorCount = 1,
-					.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT,
-					.pImmutableSamplers = nullptr
-				});
-
-				setLayoutCI.bindingCount = (uint32_t)bindings.Size();
-				setLayoutCI.pBindings = bindings.Data();
-
-				VkDescriptorSetLayout setLayout = nullptr;
-				result = vkCreateDescriptorSetLayout(m_Device, &setLayoutCI, VULKAN_CPU_ALLOCATOR, &setLayout);
-				VULKAN_CHECK(result, "Failed to create Set Layout.");
-
-				m_MainPipeline->m_SetLayouts.Add(setLayout);
-			}
-
-			pipelineLayoutCI.setLayoutCount = (uint32_t)m_MainPipeline->m_SetLayouts.Size();
-			pipelineLayoutCI.pSetLayouts = m_MainPipeline->m_SetLayouts.Data();
-
-			result = vkCreatePipelineLayout(m_Device, &pipelineLayoutCI, VULKAN_CPU_ALLOCATOR, &m_MainPipeline->m_PipelineLayout);
-			VULKAN_CHECK(result, "Failed to create Main Pipeline Layout.");
-
-			graphicsPipelineCI.layout = m_MainPipeline->m_PipelineLayout;
-
-			VkPipelineColorBlendStateCreateInfo colorBlendState{};
-			colorBlendState.sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;
-			
-			VkPipelineColorBlendAttachmentState colorBlendAttachment{};
-			colorBlendAttachment.blendEnable = VK_TRUE;
-			colorBlendAttachment.alphaBlendOp = VK_BLEND_OP_ADD;
-			colorBlendAttachment.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
-			colorBlendAttachment.dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
-			colorBlendAttachment.colorBlendOp = VK_BLEND_OP_ADD;
-			colorBlendAttachment.srcColorBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA;
-			colorBlendAttachment.dstColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
-			colorBlendAttachment.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
-
-			colorBlendState.attachmentCount = 1;
-			colorBlendState.pAttachments = &colorBlendAttachment;
-			
-			colorBlendState.logicOpEnable = VK_FALSE;
-			
-			graphicsPipelineCI.pColorBlendState = &colorBlendState;
-
-			VkPipelineRasterizationStateCreateInfo rasterizationState{};
-			rasterizationState.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO;
-			rasterizationState.cullMode = VK_CULL_MODE_NONE;
-			rasterizationState.frontFace = VK_FRONT_FACE_CLOCKWISE;
-			rasterizationState.depthBiasEnable = VK_FALSE;
-			rasterizationState.polygonMode = VK_POLYGON_MODE_FILL;
-			rasterizationState.lineWidth = 1.0f;
-			
-			graphicsPipelineCI.pRasterizationState = &rasterizationState;
-
-			VkPipelineMultisampleStateCreateInfo multisampleState{};
-			multisampleState.sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO;
-			multisampleState.rasterizationSamples = VK_SAMPLE_COUNT_1_BIT;
-
-			graphicsPipelineCI.pMultisampleState = &multisampleState;
-
-			VkPipelineDepthStencilStateCreateInfo depthStencilState{};
-			depthStencilState.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO;
-			depthStencilState.depthTestEnable = VK_FALSE;
-			depthStencilState.depthWriteEnable = VK_FALSE;
-			depthStencilState.stencilTestEnable = VK_FALSE;
-
-			graphicsPipelineCI.pDepthStencilState = &depthStencilState;
-
-			result = vkCreateGraphicsPipelines(m_Device, VK_NULL_HANDLE, 1, &graphicsPipelineCI, VULKAN_CPU_ALLOCATOR, &m_MainPipeline->m_Pipeline);
-			VULKAN_CHECK(result, "Failed to create Main Graphics Pipeline.");
-		}
+		CreateMainPipeline();
 
 		// - Mip Map Graphics Pipeline -
 		if (false) // Disabled for now
@@ -2152,6 +1642,242 @@ namespace Fusion::Vulkan
 
 		m_UploadArena.Grow();
 		m_BufferImageCopies.Grow();
+	}
+
+	VkShaderModule FVulkanRenderBackend::CreateShaderModule(const FShaderModule& shader)
+	{
+		VkShaderModuleCreateInfo moduleCI{};
+		moduleCI.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
+		moduleCI.codeSize = shader.m_SPIRVSize;
+		moduleCI.pCode = (const uint32_t*)shader.m_SPIRVData;
+
+		VkShaderModule module = VK_NULL_HANDLE;
+		VkResult result = vkCreateShaderModule(m_Device, &moduleCI, VULKAN_CPU_ALLOCATOR, &module);
+		VULKAN_CHECK(result, "Failed to load Shader.");
+		return module;
+	}
+
+	VkDescriptorSetLayout FVulkanRenderBackend::CreateSetLayout(VkShaderStageFlags stages, TArray<VkDescriptorSetLayoutBinding> bindings)
+	{
+		for (VkDescriptorSetLayoutBinding& binding : bindings)
+		{
+			binding.descriptorCount = 1;
+			binding.stageFlags = stages;
+		}
+
+		VkDescriptorSetLayoutCreateInfo setLayoutCI{};
+		setLayoutCI.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
+		setLayoutCI.bindingCount = (u32)bindings.Size();
+		setLayoutCI.pBindings = bindings.Data();
+
+		VkDescriptorSetLayout setLayout = VK_NULL_HANDLE;
+		VkResult result = vkCreateDescriptorSetLayout(m_Device, &setLayoutCI, VULKAN_CPU_ALLOCATOR, &setLayout);
+		VULKAN_CHECK(result, "Failed to create Set Layout.");
+		return setLayout;
+	}
+
+	VkSampler FVulkanRenderBackend::CreateMainSampler()
+	{
+		VkSamplerCreateInfo samplerCI{};
+		samplerCI.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
+		samplerCI.addressModeU = samplerCI.addressModeV = samplerCI.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER;
+		samplerCI.borderColor = VK_BORDER_COLOR_FLOAT_TRANSPARENT_BLACK;
+		samplerCI.maxAnisotropy = PickAnisotropy(m_PhysicalDeviceFeatures, m_PhysicalDeviceProperties.limits);
+		samplerCI.anisotropyEnable = samplerCI.maxAnisotropy > 0;
+		samplerCI.minFilter = VK_FILTER_LINEAR;
+		samplerCI.magFilter = VK_FILTER_LINEAR;
+		samplerCI.mipmapMode = VK_SAMPLER_MIPMAP_MODE_LINEAR;
+
+		VkSampler sampler = VK_NULL_HANDLE;
+		VkResult result = vkCreateSampler(m_Device, &samplerCI, VULKAN_CPU_ALLOCATOR, &sampler);
+		VULKAN_CHECK(result, "Failed to create sampler.");
+		return sampler;
+	}
+
+	void FVulkanRenderBackend::CreateMainPipeline()
+	{
+		const FShader* mainShader = Fusion::Shaders::FindShader("Fusion");
+		FUSION_ASSERT(mainShader != nullptr, "Failed to find the main Fusion.slang shader!");
+
+		const FShaderModule* vertexShader = mainShader->FindModule(FShaderStage::Vertex);
+		const FShaderModule* fragmentShader = mainShader->FindModule(FShaderStage::Fragment);
+
+		m_MainPipeline = new FGraphicsPipeline(m_Device);
+
+		m_MainPipeline->m_VertexModule = CreateShaderModule(*vertexShader);
+		m_MainPipeline->m_FragmentModule = CreateShaderModule(*fragmentShader);
+
+		VkGraphicsPipelineCreateInfo graphicsPipelineCI{};
+		graphicsPipelineCI.sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
+
+		VkPipelineShaderStageCreateInfo stages[2] = {};
+
+		VkPipelineShaderStageCreateInfo& vertexStageCI = stages[0];
+		vertexStageCI.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
+		vertexStageCI.flags = 0;
+		vertexStageCI.pName = "main";
+		vertexStageCI.stage = VK_SHADER_STAGE_VERTEX_BIT;
+		vertexStageCI.module = m_MainPipeline->m_VertexModule;
+
+		VkPipelineShaderStageCreateInfo& fragmentStageCI = stages[1];
+		fragmentStageCI.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
+		fragmentStageCI.flags = 0;
+		fragmentStageCI.pName = "main";
+		fragmentStageCI.stage = VK_SHADER_STAGE_FRAGMENT_BIT;
+		fragmentStageCI.module = m_MainPipeline->m_FragmentModule;
+
+		graphicsPipelineCI.stageCount = 2;
+		graphicsPipelineCI.pStages = &stages[0];
+
+		VkPipelineVertexInputStateCreateInfo vertexInputState{};
+		vertexInputState.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
+		
+		VkVertexInputBindingDescription vertexInputBinding{};
+		vertexInputBinding.binding = 0;
+		vertexInputBinding.inputRate = VK_VERTEX_INPUT_RATE_VERTEX;
+		vertexInputBinding.stride = sizeof(FUIVertex);
+
+		vertexInputState.vertexBindingDescriptionCount = 1;
+		vertexInputState.pVertexBindingDescriptions = &vertexInputBinding;
+		
+		std::array<VkVertexInputAttributeDescription, 4> vertexAttributes{};
+		vertexAttributes[0].format = VK_FORMAT_R32G32_SFLOAT;
+		vertexAttributes[0].binding = 0;
+		vertexAttributes[0].location = 0;
+		vertexAttributes[0].offset = offsetof(FUIVertex, pos);
+
+		vertexAttributes[1].format = VK_FORMAT_R32G32_SFLOAT;
+		vertexAttributes[1].binding = 0;
+		vertexAttributes[1].location = 1;
+		vertexAttributes[1].offset = offsetof(FUIVertex, uv);
+
+		vertexAttributes[2].format = VK_FORMAT_R8G8B8A8_UNORM;
+		vertexAttributes[2].binding = 0;
+		vertexAttributes[2].location = 2;
+		vertexAttributes[2].offset = offsetof(FUIVertex, color);
+
+		vertexAttributes[3].format = VK_FORMAT_R32_UINT;
+		vertexAttributes[3].binding = 0;
+		vertexAttributes[3].location = 3;
+		vertexAttributes[3].offset = offsetof(FUIVertex, drawItemIndex);
+
+		vertexInputState.vertexAttributeDescriptionCount = (u32)vertexAttributes.size();
+		vertexInputState.pVertexAttributeDescriptions = vertexAttributes.data();
+
+		graphicsPipelineCI.pVertexInputState = &vertexInputState;
+
+		VkPipelineInputAssemblyStateCreateInfo inputAssemblyState{};
+		inputAssemblyState.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;
+		inputAssemblyState.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
+		
+		graphicsPipelineCI.pInputAssemblyState = &inputAssemblyState;
+
+		graphicsPipelineCI.renderPass = m_RenderPass;
+		graphicsPipelineCI.subpass = 0;
+
+		VkPipelineViewportStateCreateInfo viewportState{};
+		viewportState.sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO;
+		viewportState.viewportCount = 1;
+		viewportState.scissorCount = 1;
+
+		graphicsPipelineCI.pViewportState = &viewportState;
+
+		std::array dynamicStates = { VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR };
+
+		VkPipelineDynamicStateCreateInfo dynamicState{};
+		dynamicState.sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO;
+		dynamicState.dynamicStateCount = (uint32_t)dynamicStates.size();
+		dynamicState.pDynamicStates = dynamicStates.data();
+
+		graphicsPipelineCI.pDynamicState = &dynamicState;
+
+		VkPipelineLayoutCreateInfo pipelineLayoutCI{};
+		pipelineLayoutCI.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
+		pipelineLayoutCI.pushConstantRangeCount = 0;
+
+		// - Descriptor Sets -
+		// The set and binding numbers must match Core.slang.
+
+		const VkSampler sampler = CreateMainSampler();
+		m_MainPipeline->m_ImmutableSamplers.Add(sampler);
+
+		auto& setLayouts = m_MainPipeline->m_SetLayouts;
+		setLayouts.Resize(4);
+
+		setLayouts[kGlobalSetIndex] = CreateSetLayout(VK_SHADER_STAGE_FRAGMENT_BIT, {
+			{ .binding = kImageAtlasBinding, .descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE }, // _TextureArray
+			{ .binding = kFontAtlasBinding, .descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE }, // _FontAtlas
+			{ .binding = kSamplerBinding, .descriptorType = VK_DESCRIPTOR_TYPE_SAMPLER, .pImmutableSamplers = &sampler }, // _Sampler
+		});
+
+		setLayouts[kViewDataSetIndex] = CreateSetLayout(VK_SHADER_STAGE_VERTEX_BIT, {
+			{ .binding = 0, .descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER }, // _ViewData
+		});
+
+		setLayouts[kLayerDataSetIndex] = CreateSetLayout(VK_SHADER_STAGE_VERTEX_BIT, {
+			{ .binding = 0, .descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER }, // _LayerData
+		});
+
+		setLayouts[kDrawDataSetIndex] = CreateSetLayout(VK_SHADER_STAGE_FRAGMENT_BIT, {
+			{ .binding = 0, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER }, // _DrawItems
+			{ .binding = 1, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER }, // _ClipRects
+			{ .binding = 2, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER }, // _GradientStops
+		});
+
+		pipelineLayoutCI.setLayoutCount = (uint32_t)m_MainPipeline->m_SetLayouts.Size();
+		pipelineLayoutCI.pSetLayouts = m_MainPipeline->m_SetLayouts.Data();
+
+		VkResult result = vkCreatePipelineLayout(m_Device, &pipelineLayoutCI, VULKAN_CPU_ALLOCATOR, &m_MainPipeline->m_PipelineLayout);
+		VULKAN_CHECK(result, "Failed to create Main Pipeline Layout.");
+
+		graphicsPipelineCI.layout = m_MainPipeline->m_PipelineLayout;
+
+		VkPipelineColorBlendStateCreateInfo colorBlendState{};
+		colorBlendState.sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;
+		
+		VkPipelineColorBlendAttachmentState colorBlendAttachment{};
+		colorBlendAttachment.blendEnable = VK_TRUE;
+		colorBlendAttachment.alphaBlendOp = VK_BLEND_OP_ADD;
+		colorBlendAttachment.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
+		colorBlendAttachment.dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
+		colorBlendAttachment.colorBlendOp = VK_BLEND_OP_ADD;
+		colorBlendAttachment.srcColorBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA;
+		colorBlendAttachment.dstColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
+		colorBlendAttachment.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
+
+		colorBlendState.attachmentCount = 1;
+		colorBlendState.pAttachments = &colorBlendAttachment;
+		
+		colorBlendState.logicOpEnable = VK_FALSE;
+		
+		graphicsPipelineCI.pColorBlendState = &colorBlendState;
+
+		VkPipelineRasterizationStateCreateInfo rasterizationState{};
+		rasterizationState.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO;
+		rasterizationState.cullMode = VK_CULL_MODE_NONE;
+		rasterizationState.frontFace = VK_FRONT_FACE_CLOCKWISE;
+		rasterizationState.depthBiasEnable = VK_FALSE;
+		rasterizationState.polygonMode = VK_POLYGON_MODE_FILL;
+		rasterizationState.lineWidth = 1.0f;
+		
+		graphicsPipelineCI.pRasterizationState = &rasterizationState;
+
+		VkPipelineMultisampleStateCreateInfo multisampleState{};
+		multisampleState.sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO;
+		multisampleState.rasterizationSamples = VK_SAMPLE_COUNT_1_BIT;
+
+		graphicsPipelineCI.pMultisampleState = &multisampleState;
+
+		VkPipelineDepthStencilStateCreateInfo depthStencilState{};
+		depthStencilState.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO;
+		depthStencilState.depthTestEnable = VK_FALSE;
+		depthStencilState.depthWriteEnable = VK_FALSE;
+		depthStencilState.stencilTestEnable = VK_FALSE;
+
+		graphicsPipelineCI.pDepthStencilState = &depthStencilState;
+
+		result = vkCreateGraphicsPipelines(m_Device, VK_NULL_HANDLE, 1, &graphicsPipelineCI, VULKAN_CPU_ALLOCATOR, &m_MainPipeline->m_Pipeline);
+		VULKAN_CHECK(result, "Failed to create Main Graphics Pipeline.");
 	}
 
 	void FVulkanRenderBackend::ShutdownVulkan()

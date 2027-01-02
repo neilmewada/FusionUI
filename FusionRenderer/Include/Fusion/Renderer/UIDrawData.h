@@ -75,6 +75,7 @@ namespace Fusion
 		f32 position = 0;
 	};
 
+	//! @brief How the shader colors a group of triangles. Must match FUIDrawItem in Core.slang.
 	struct alignas(4) FUIDrawItem
 	{
 		EUIShaderType shaderType = EUIShaderType::SolidColor;
@@ -87,10 +88,33 @@ namespace Fusion
 		int gradientStopCount = 0;
 		u32 userFlags = 0;
 
-		// 128 bytes: per-shader payload
-		f32 data[32] = {};
+		// Everything below is only read by the shader type named above it.
+
+		// = Texture =
+		FVec2 imageUVMin;              // where the image is in the texture atlas
+		FVec2 imageUVMax;
+		FVec2 imageFitOffset;          // where one copy of the image is in the shape (0 to 1)
+		FVec2 imageFitSize;
+
+		// = Gradients =
+		FVec2 gradientCenter;          // radial and conic
+		FVec2 gradientRectSize;        // conic: the shape's size
+		f32 gradientAngle = 0;         // linear: direction, conic: start angle
+		f32 gradientRadius = 0;        // radial
+		f32 gradientOffset = 0;        // linear: moves the colors along, only pens have one
+		f32 gradientStart = 0;         // linear: not used by the shader yet
+		f32 gradientEnd = 0;           // linear: not used by the shader yet
+
+		// = SDFText =
+		f32 fontPixelRange = 0;        // how many atlas pixels the distance field covers
+		f32 fontAtlasSize = 0;
+
+		f32 _pad = 0;                  // customData starts at a multiple of 16 bytes
+
+		// = Custom =
+		f32 customData[32] = {};      // not used yet
 	};
-	static_assert(sizeof(FUIDrawItem) == 160);
+	static_assert(sizeof(FUIDrawItem) == 240, "The struct in Core.slang must change too.");
 
 	struct FUIDrawCmd
 	{

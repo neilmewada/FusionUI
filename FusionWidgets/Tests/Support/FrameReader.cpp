@@ -5,6 +5,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstring>
 #include <format>
 
 namespace Fusion::Tests
@@ -203,11 +205,15 @@ namespace Fusion::Tests
 			const SizeT stopBase = m_Frame->gradientStopSplits[triangle.Layer].StartOffset / sizeof(FUIGradientStop);
 			const FUIDrawItem& item = m_Frame->drawItemArray[itemBase + triangle.DrawItem];
 
+			// The item's numbers start here, after its indices and flags.
+			constexpr SizeT kFirstValue = offsetof(FUIDrawItem, imageUVMin);
+			static_assert(kFirstValue + sizeof(cover.Data) == sizeof(FUIDrawItem));
+
 			cover.Shader = item.shaderType;
 			cover.Blend = m_Frame->drawCmdArray[triangle.DrawCmd].BlendMode;
 			cover.Flags = item.drawItemFlags;
 			cover.TextureIndex = item.textureIndex;
-			std::ranges::copy(item.data, cover.Data.begin());
+			std::memcpy(cover.Data.data(), (const u8*)&item + kFirstValue, sizeof(cover.Data));
 			for (int i = 0; i < item.gradientStopCount; i++)
 				cover.Stops.push_back(m_Frame->gradientStopArray[stopBase + item.gradientStartIndex + i]);
 

@@ -104,6 +104,15 @@ namespace Fusion
             return m_ClipEnabled ? GetInnermostClipIndex() : kClipIndexNone;
         }
 
+        // - Draw Items -
+
+        FUIDrawItem MakeDrawItem(EUIShaderType shaderType) const;
+        FUIDrawItem MakeTextItem() const;
+        FUIDrawItem MakeGradientItem(const FGradient& gradient, FVec2 rectSize);
+        //! @brief For the current brush's image. False if the image isn't in the atlas.
+        bool MakeImageItem(FUIDrawItem& item, FVec2 rectSize) const;
+        void AddGradientStops(FUIDrawItem& item, const FGradient& gradient);
+
         // - Path Internals -
 
         void PathMinMax(FVec2 point, FVec2 localPoint);

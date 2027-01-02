@@ -143,10 +143,15 @@ namespace Fusion::Vulkan
 
         static constexpr SizeT kUploadArenaGrowSize = 1_MB;
 
+        // Set and binding numbers. Must match Core.slang.
         static constexpr int kGlobalSetIndex = 0;
         static constexpr int kViewDataSetIndex = 1;
-        static constexpr int kLayerTransformsSetIndex = 2;
+        static constexpr int kLayerDataSetIndex = 2;
         static constexpr int kDrawDataSetIndex = 3;
+
+        static constexpr u32 kImageAtlasBinding = 1;
+        static constexpr u32 kFontAtlasBinding = 2;
+        static constexpr u32 kSamplerBinding = 3;
 
         FVulkanRenderBackend(IFPlatformBackend* platformBackend) : IFRenderBackend(platformBackend)
         {
@@ -248,6 +253,26 @@ namespace Fusion::Vulkan
 		void InitializeVulkan();
 
 		void ShutdownVulkan();
+
+        // - Main Pipeline -
+
+        //! @brief Creates the pipeline that draws the whole UI with Fusion.slang.
+        void CreateMainPipeline();
+
+        VkShaderModule CreateShaderModule(const FShaderModule& shader);
+
+        VkSampler CreateMainSampler();
+
+        //! @brief The bindings don't need a count or stage flags: all get a count of 1 and these stages.
+        VkDescriptorSetLayout CreateSetLayout(VkShaderStageFlags stages, TArray<VkDescriptorSetLayoutBinding> bindings);
+
+        // - Draw Data -
+
+        //! @brief Copies all snapshots to the GPU and creates the descriptor sets that let the shader read them.
+        void UploadDrawData();
+
+        //! @brief Points a set's bindings 0, 1, 2... at these parts of the draw buffer.
+        void WriteBufferSet(VkDescriptorSet set, VkDescriptorType type, std::initializer_list<FBufferView> buffers);
 
         void TransitionImageLayout(VkCommandBuffer cmdBuffer, VkImage image, VkImageLayout curLayout, VkImageLayout toLayout, VkImageSubresourceRange subresourceRange);
 

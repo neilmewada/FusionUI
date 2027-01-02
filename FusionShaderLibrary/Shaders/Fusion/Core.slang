@@ -1,9 +1,11 @@
 
+// The structs and enums here must match UIDrawData.h, and _LayerData must match FUILayerData in RenderSnapshot.h.
+
 static const uint MAX_CLIP_RECT_DEPTH = 8;
 
 // = Data Structures =
 
-enum class FUIShaderType : uint
+enum class EUIShaderType : uint
 {
     SolidColor = 0,
     Texture,
@@ -14,7 +16,7 @@ enum class FUIShaderType : uint
     Custom
 };
 
-enum class FUIDrawItemFlags : uint
+enum class EUIDrawItemFlags : uint
 {
     None = 0,
     TextureTileX = 1 << 0,
@@ -25,18 +27,41 @@ enum class FUIDrawItemFlags : uint
 
 struct FUIDrawItem
 {
-    FUIShaderType shaderType;
+    EUIShaderType shaderType;
     uint textureIndex;
     uint samplerIndex;
-    FUIDrawItemFlags flags;
+    EUIDrawItemFlags drawItemFlags;
 
     int clipRectIndex;
     int gradientStartIndex;
     int gradientStopCount;
     uint userFlags;
 
-    // 128 bytes: per-shader payload
-    float data[32];
+    // Everything below is only read by the shader type named above it.
+
+    // = Texture =
+    float2 imageUVMin;       // where the image is in the texture atlas
+    float2 imageUVMax;
+    float2 imageFitOffset;   // where one copy of the image is in the shape (0 to 1)
+    float2 imageFitSize;
+
+    // = Gradients =
+    float2 gradientCenter;   // radial and conic
+    float2 gradientRectSize; // conic: the shape's size
+    float gradientAngle;     // linear: direction, conic: start angle
+    float gradientRadius;    // radial
+    float gradientOffset;    // linear: moves the colors along, only pens have one
+    float gradientStart;     // linear: not used by the shader yet
+    float gradientEnd;       // linear: not used by the shader yet
+
+    // = SDFText =
+    float fontPixelRange;    // how many atlas pixels the distance field covers
+    float fontAtlasSize;
+
+    float _pad;              // customData starts at a multiple of 16 bytes
+
+    // = Custom =
+    float customData[32];    // not used yet
 };
 
 struct FUIClipRect
@@ -55,10 +80,9 @@ struct FUIGradientStop
 };
 
 // --------------------------------------------------------------
-// = Per Application Resources =
+// [[vk::binding(binding, set)]]: FVulkanRenderBackend has the same numbers.
 
-//[[vk::binding(0, 0)]]
-//SamplerState _Samplers[16];
+// = Per Application Resources =
 
 [[vk::binding(1, 0)]]
 Texture2DArray<float4> _TextureArray;
@@ -81,8 +105,7 @@ cbuffer _ViewData
     float2   _PixelResolution;
 };
 
-// -------------------------------
-// = Per Layer Transforms =
+// = Per Layer Data =
 
 [[vk::binding(0, 2)]]
 cbuffer _LayerData
@@ -91,9 +114,7 @@ cbuffer _LayerData
     float    _LayerOpacity;
 };
 
-
-// -------------------------------
-// = Draw Items (Per Layer) =
+// = Per Layer Draw Items =
 
 [[vk::binding(0, 3)]]
 StructuredBuffer<FUIDrawItem> _DrawItems;
@@ -107,7 +128,7 @@ StructuredBuffer<FUIGradientStop> _GradientStops;
 // ---------------------------------------------------------
 // - Utility Functions -
 
-
+//! Distance from p to the edge of a rounded rectangle around (0, 0). Negative inside.
 float SDFRoundedRect(float2 p, float2 halfSize, float4 radii)
 {
     float r = p.x > 0.0
@@ -117,9 +138,10 @@ float SDFRoundedRect(float2 p, float2 halfSize, float4 radii)
     return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
 }
 
+//! 0xAABBGGRR to a color
 inline float4 UnpackColor(uint packedColor)
 {
-    return float4((float)((packedColor) & 0xFF) / 255.0, (float)((packedColor >> 8) & 0xFF) / 255.0, (float)((packedColor >> 16) & 0xFF) / 255.0, (float)((packedColor >> 24) & 0xFF) / 255.0);
+    return float4((uint4(packedColor) >> uint4(0, 8, 16, 24)) & 0xFF) / 255.0;
 }
 
 inline float2 sqr(float2 x) { return x * x; }
