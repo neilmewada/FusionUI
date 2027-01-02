@@ -174,7 +174,7 @@ namespace Fusion
         if (!delegate)
             return Super::OnMouseMove(event);
 
-        FVec2 localMousePos = GetGlobalTransform().Inverse().TransformPoint(event.MousePosition);
+        FVec2 localMousePos = GlobalToLocalPoint(event.MousePosition);
 
         int prevHoveredCellIndex = m_HoveredCellIndex;
         EHoveredCellItem prevHoveredCellItem = m_HoveredCellItem;
@@ -218,7 +218,7 @@ namespace Fusion
         if (!delegate)
             return;
 
-        FVec2 localMousePos = GetGlobalTransform().Inverse().TransformPoint(event.MousePosition);
+        FVec2 localMousePos = GlobalToLocalPoint(event.MousePosition);
     }
 
     FEventReply FTreeViewRow::OnMouseButtonDown(FMouseEvent& event)
@@ -238,7 +238,7 @@ namespace Fusion
         {
             if (treeView)
             {
-                FVec2 localMousePos = GetGlobalTransform().Inverse().TransformPoint(event.MousePosition);
+                FVec2 localMousePos = GlobalToLocalPoint(event.MousePosition);
 
                 for (SizeT i = 0; i < m_CellLayouts.Size(); ++i)
                 {

@@ -112,7 +112,7 @@ namespace Fusion
 		if (!event.IsLeftButton())
 			return Super::OnMouseButtonDown(event);
 
-		FVec2 localPos = GetGlobalTransform().Inverse().TransformPoint(event.MousePosition);
+		FVec2 localPos = GlobalToLocalPoint(event.MousePosition);
 
 		ESystemCursor resizeCursor = Direction() == EStackDirection::Horizontal
 			? ESystemCursor::SizeHorizontal
@@ -170,7 +170,7 @@ namespace Fusion
 	    if (!CanResizeSplitter())
 	        return;
 
-		FVec2 localPos = GetGlobalTransform().Inverse().TransformPoint(event.MousePosition);
+		FVec2 localPos = GlobalToLocalPoint(event.MousePosition);
 
 		bool hovered = false;
 		int draggedRect = -1;
@@ -201,7 +201,7 @@ namespace Fusion
 	    if (!CanResizeSplitter())
 	        return FEventReply::Unhandled();
 
-		FVec2 localPos = GetGlobalTransform().Inverse().TransformPoint(event.MousePosition);
+		FVec2 localPos = GlobalToLocalPoint(event.MousePosition);
 
 		bool hovered = false;
 		int draggedRect = -1;

@@ -1366,7 +1366,7 @@ namespace Fusion
         // Walk up from hovered widget until a non-Inherited cursor is found
         while (current != nullptr)
         {
-            FVec2 localPos = current->GetGlobalTransform().Inverse().TransformPoint(surfaceMousePos);
+            FVec2 localPos = current->GlobalToLocalPoint(surfaceMousePos);
             FCursor c = current->GetActiveCursorAt(localPos);
             if (!c.IsInherited())
             {

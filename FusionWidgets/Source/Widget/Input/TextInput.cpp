@@ -494,7 +494,7 @@ namespace Fusion
         if (!event.IsLeftButton())
             return FEventReply::Unhandled();
 
-        FVec2 localPos = GetGlobalTransform().Inverse().TransformPoint(event.MousePosition);
+        FVec2 localPos = GlobalToLocalPoint(event.MousePosition);
         f32 textX      = localPos.x - m_TextAreaLeft;
 
         if (event.ClickCount >= 3)
@@ -571,7 +571,7 @@ namespace Fusion
         if (!m_IsDragging)
             return FEventReply::Unhandled();
 
-        FVec2 localPos = GetGlobalTransform().Inverse().TransformPoint(event.MousePosition);
+        FVec2 localPos = GlobalToLocalPoint(event.MousePosition);
         f32   textX    = localPos.x - m_TextAreaLeft;
 
         int newPos = HitTestCursorIndex(textX);
